@@ -184,7 +184,13 @@ and extension checklists.
    "In production" mode so tokens don't expire every 7 days; Xiaomi
    battery "No restrictions" and Autostart; PC install).
 
-## 8. Not included (possible later, only on request)
+## 8. TODO after milestone 7 (requested extras)
+
+- **Cover art.** Show the image embedded in audio files (e.g. the ID3 `APIC`
+  picture in .mp3). The Android app currently shows no images at all. Covers
+  must also sync between devices (phone ↔ PC) through Drive.
+
+## 9. Not included (possible later, only on request)
 
 Editing song metadata, queue/"play
 next", equaliser, lyrics, iOS.
