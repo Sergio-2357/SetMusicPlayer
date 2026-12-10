@@ -10,12 +10,27 @@ android {
         applicationId = "app.setmusicplayer"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
+    }
+
+    // A fixed key, kept in the repo, so every build (from any machine) installs as an
+    // update over the last one. Fine for a personal app; never use it to publish.
+    signingConfigs {
+        create("personal") {
+            storeFile = file("signing/personal.jks")
+            storePassword = "setmusicplayer"
+            keyAlias = "personal"
+            keyPassword = "setmusicplayer"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("personal")
+        }
         release {
+            signingConfig = signingConfigs.getByName("personal")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

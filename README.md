@@ -9,6 +9,11 @@ symmetric difference).
 - Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Specs: [`spec/`](spec) (data format, semantics, sync), with shared test cases in `spec/testcases/`
 
+## Install
+
+The Android app is ready to try: see [`docs/INSTALL.md`](docs/INSTALL.md)
+(APK in [`dist/`](dist)). The PC version is not built yet (milestone 6).
+
 ## Status
 
 - **Milestone 1 (done):** the shared core logic in Kotlin (`android/core`) and Python
