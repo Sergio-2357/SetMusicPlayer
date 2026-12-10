@@ -12,6 +12,7 @@ import app.setmusicplayer.R
 import app.setmusicplayer.core.Command
 import app.setmusicplayer.core.CommandError
 import app.setmusicplayer.core.CommandResult
+import app.setmusicplayer.core.Expr
 import app.setmusicplayer.core.Ids
 import app.setmusicplayer.core.Op
 import app.setmusicplayer.ui.player.PlayerRemote
@@ -79,6 +80,18 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
             if (songIds.isNotEmpty()) {
                 run(Command.AddSongs(id, songsToAdd(songIds))) { message(R.string.added_to_playlist, name.trim()) }
             }
+        }
+    }
+
+    /** Creates a dynamic playlist; [onDone] runs if it worked (errors become messages). */
+    fun createDynamicPlaylist(name: String, expr: Expr, onDone: () -> Unit) =
+        run(Command.CreateDynamicPlaylist(name, expr)) { onDone() }
+
+    /** Saves the editor: the sets first (they are checked), then the name if it changed. */
+    fun updateDynamicPlaylist(playlistId: String, name: String, expr: Expr, onDone: () -> Unit) {
+        run(Command.SetExpression(playlistId, expr)) {
+            val current = catalog.value?.playlist(playlistId)?.name
+            if (name.trim() != current) run(Command.RenamePlaylist(playlistId, name)) { onDone() } else onDone()
         }
     }
 

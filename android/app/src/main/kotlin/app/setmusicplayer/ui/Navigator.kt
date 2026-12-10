@@ -6,6 +6,9 @@ import androidx.fragment.app.Fragment
 interface Navigator {
     fun openPlaylist(playlistId: String)
     fun openPlayer()
+
+    /** The dynamic playlist editor; [playlistId] null creates a new one. */
+    fun openDynamicEditor(playlistId: String?)
     fun back()
 }
 

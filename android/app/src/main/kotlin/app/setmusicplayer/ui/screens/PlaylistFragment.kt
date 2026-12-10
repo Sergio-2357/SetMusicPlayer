@@ -14,6 +14,7 @@ import app.setmusicplayer.ui.common.Row
 import app.setmusicplayer.ui.common.RowAction
 import app.setmusicplayer.ui.common.RowActions
 import app.setmusicplayer.ui.common.Rows
+import app.setmusicplayer.ui.common.SetFormula
 import app.setmusicplayer.ui.navigator
 
 /**
@@ -63,6 +64,14 @@ class PlaylistFragment : ListScreen() {
         binding.toolbar.more.isVisible = playlist != null
         binding.headerButton.isVisible = playlist?.kind == PlaylistKind.STATIC
         binding.playButton.isEnabled = playlist != null && playlist.songCount > 0
+        // Dynamic playlists show what they are made of (or why they can't be calculated).
+        val dynamic = playlist?.kind == PlaylistKind.DYNAMIC
+        binding.progress.isVisible = dynamic
+        if (dynamic) {
+            binding.progress.text = if (playlist.broken) getString(R.string.playlist_broken_detail)
+            else SetFormula.describe(requireContext(), catalog, catalog.view.playlists[playlistId]?.expr)
+            binding.progress.setTextColor(requireContext().getColor(if (playlist.broken) R.color.warning else R.color.text_secondary))
+        }
     }
 
     /** Tapping a song plays the playlist from it. */

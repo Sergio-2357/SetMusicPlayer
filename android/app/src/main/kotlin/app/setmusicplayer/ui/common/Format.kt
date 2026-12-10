@@ -40,6 +40,14 @@ object Format {
     fun error(context: Context, error: CommandError, catalog: Catalog?): String = when (error.code) {
         "blank_name" -> context.getString(R.string.error_blank_name)
         "not_found" -> context.getString(R.string.error_not_found)
+        "invalid_expression" -> {
+            val ref = error.detail["ref"]?.jsonPrimitive?.content
+            when (error.detail["reason"]?.jsonPrimitive?.content) {
+                "too_few_args" -> context.getString(R.string.error_too_few_args)
+                "cycle" -> context.getString(R.string.error_cycle, ref?.let { catalog?.playlist(it)?.name } ?: "?")
+                else -> context.getString(R.string.error_unknown_ref)
+            }
+        }
         "in_use" -> {
             val names = error.detail["playlists"]?.jsonArray
                 ?.map { id -> catalog?.playlist(id.jsonPrimitive.content)?.name ?: id.jsonPrimitive.content }

@@ -19,7 +19,7 @@ class PlaylistsFragment : ListScreen() {
     override fun setUp() {
         binding.toolbar.title.setText(R.string.tab_playlists)
         binding.fab.isVisible = true
-        binding.fab.setOnClickListener { PlaylistActions.create(this, vm) }
+        binding.fab.setOnClickListener { PlaylistActions.createAny(this, vm) }
     }
 
     override fun content(catalog: Catalog, query: String, playing: String?) = ListContent(

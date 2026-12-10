@@ -5,6 +5,7 @@ import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
 import app.setmusicplayer.R
 import app.setmusicplayer.ui.MainViewModel
+import app.setmusicplayer.ui.navigator
 import app.setmusicplayer.ui.screens.PlaylistPickerSheet
 
 /** Song actions offered on several screens, so they behave the same everywhere. */
@@ -44,6 +45,17 @@ object SongActions {
 
 /** Playlist actions shared by the Playlists tab and the playlist screen. */
 object PlaylistActions {
+    /** The + on the Playlists tab: a normal playlist, or a dynamic one made from other playlists. */
+    fun createAny(fragment: Fragment, vm: MainViewModel) {
+        val context = fragment.requireContext()
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.new_playlist_kind_title)
+            .setItems(arrayOf(context.getString(R.string.kind_static), context.getString(R.string.kind_dynamic))) { _, which ->
+                if (which == 0) create(fragment, vm) else fragment.navigator.openDynamicEditor(null)
+            }
+            .show()
+    }
+
     fun create(fragment: Fragment, vm: MainViewModel, songIds: Collection<String> = emptyList()) {
         Dialogs.name(fragment.requireContext(), R.string.new_playlist, R.string.create) { vm.createPlaylist(it, songIds) }
     }
@@ -82,13 +94,16 @@ object PlaylistActions {
     }
 
     fun showMenu(fragment: Fragment, vm: MainViewModel, playlistId: String, anchor: View, onDeleted: () -> Unit = {}) {
+        val dynamic = vm.catalog.value?.playlist(playlistId)?.kind == app.setmusicplayer.core.PlaylistKind.DYNAMIC
         PopupMenu(fragment.requireContext(), anchor).apply {
-            menu.add(0, 1, 0, R.string.rename)
-            menu.add(0, 2, 1, R.string.delete)
+            if (dynamic) menu.add(0, 3, 0, R.string.edit_sets)
+            menu.add(0, 1, 1, R.string.rename)
+            menu.add(0, 2, 2, R.string.delete)
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> rename(fragment, vm, playlistId)
                     2 -> delete(fragment, vm, playlistId, onDeleted)
+                    3 -> fragment.navigator.openDynamicEditor(playlistId)
                 }
                 true
             }

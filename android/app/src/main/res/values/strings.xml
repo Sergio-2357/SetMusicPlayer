@@ -89,8 +89,38 @@
     <string name="timer_explanation">Music fades out and stops after this many minutes of playing. The countdown waits while music is paused.</string>
     <string name="timer_preset">%1$d min</string>
 
+    <!-- Dynamic playlists -->
+    <string name="new_playlist_kind_title">New playlist</string>
+    <string name="kind_static">Normal playlist</string>
+    <string name="kind_dynamic">Dynamic playlist (made from other playlists)</string>
+    <string name="new_dynamic_playlist">New dynamic playlist</string>
+    <string name="edit_dynamic_playlist">Edit dynamic playlist</string>
+    <string name="edit_sets">Edit sets</string>
+    <string name="combine_with">Combine</string>
+    <string name="op_union">Union</string>
+    <string name="op_intersection">Intersection</string>
+    <string name="op_difference">Difference</string>
+    <string name="op_symmetric_difference">Symmetric difference</string>
+    <string name="op_union_help">Songs in any of the playlists.</string>
+    <string name="op_intersection_help">Only songs that are in all of the playlists.</string>
+    <string name="op_difference_help">Songs of the first playlist that are in none of the others.</string>
+    <string name="op_symmetric_difference_help">Songs in one playlist but not both (with more playlists: in an odd number of them).</string>
+    <string name="operands">Playlists</string>
+    <string name="add_playlist">Add playlist</string>
+    <string name="remove">Remove</string>
+    <string name="operand_keep">Songs come from this one</string>
+    <string name="operand_remove">Its songs are taken out</string>
+    <string name="pick_operand_title">Use playlist</string>
+    <string name="deleted_playlist">(deleted playlist)</string>
+    <string name="playlist_formula">%1$s of %2$s</string>
+    <string name="empty_operands">Add at least two playlists.</string>
+    <string name="playlist_broken_detail">This playlist can\'t be calculated: a playlist it uses was deleted, or playlists use each other in a loop. Tap ⋮ → Edit sets.</string>
+
     <!-- Errors (SEMANTICS §6) -->
     <string name="error_blank_name">The name can\'t be empty.</string>
     <string name="error_not_found">That playlist no longer exists.</string>
+    <string name="error_too_few_args">Pick at least two playlists.</string>
+    <string name="error_cycle">\"%1$s\" is already built from this playlist, so it can\'t be used here.</string>
+    <string name="error_unknown_ref">A playlist you picked was deleted.</string>
     <string name="error_generic">Couldn\'t do that (%1$s).</string>
 </resources>
