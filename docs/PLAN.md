@@ -59,10 +59,13 @@ Details: [`ARCHITECTURE.md`](ARCHITECTURE.md).
   contain songs).
 
 ### 4.2 Song identity
-`songId` = SHA-256 of (file size + first 256 KB + last 256 KB), computed once
-per file and cached by (path, size, modified-time). It is the same on every device and
-deduplicates the same song downloaded twice, at a fraction of the cost of
-hashing whole files on first scan.
+`songId` = SHA-256 over the **audio data only, ignoring tags**: payload size +
+first 256 KB + last 256 KB of the payload. It is computed once per file and cached by
+(path, size, modified-time). The same audio has the same id on every device,
+even if its tags differ. This is how duplicates are avoided: a song added on the PC
+that already exists on the phone (e.g. exported from the old player, unmarked)
+**reuses the phone's file** instead of downloading a second copy. Rules:
+[`spec/FORMAT.md`](../spec/FORMAT.md) §1.1 and [`spec/SYNC.md`](../spec/SYNC.md) §4.
 
 ### 4.3 Entities
 - **Song** (synced): `id`, `title`, `artist`, `durationMs`, `ext`,

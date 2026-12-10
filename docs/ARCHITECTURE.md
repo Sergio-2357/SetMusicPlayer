@@ -48,7 +48,8 @@ each language's conventions.
 
 | Module | Responsibility | Spec |
 |---|---|---|
-| `ids` | id generation, fingerprint function (takes a byte reader) | FORMAT §1 |
+| `ids` | id generation | FORMAT §1 |
+| `fingerprint` | container parsers (MP3/ID3, FLAC, MP4, WAV) → payload range → songId; works on a random-access byte reader | FORMAT §1.1 |
 | `clock` | `Hlc`, `HlcClock` (generate / observe) | SEMANTICS §1 |
 | `model` | `Register`, `SongRecord`, `PlaylistRecord`, `Member`, `LibraryState`, `Op` (sealed type) | FORMAT §3–6 |
 | `codec` | JSON ↔ model, canonical JSON, unknown-field preservation | FORMAT |
@@ -195,7 +196,7 @@ desktop/
       store.py                 LibraryStore (all mutations on the event loop)
       file_index.py            files/index.json
       watcher.py               FolderWatcher: rescans watchFolder every 30 s
-      importer.py              dropped uploads → audio/<songId>.<ext> → mark
+      importer.py              dropped uploads → (already present? just mark) else audio/<songId>.<ext> → mark
     sync/
       engine.py                SyncEngine (same steps as Android)
       scheduler.py             30 s pull loop + 3 s debounced push
@@ -251,7 +252,7 @@ command to core makes it available to the page with no new route.
 
 ```
 spec/testcases/
-  fingerprint/   small binary fixtures + expected songIds
+  fingerprint/   small audio fixtures + expected songIds (incl. same audio with different tags → same id)
   merge/         op sets → expected canonical state (all permutations must agree)
   view/          state → expected visible songs, playlists, counted members
   expr/          state + expression → expected ordered list / broken flags / validation errors

@@ -68,10 +68,28 @@ that arrives during a sync marks it "run again".
 Run after the state is up to date. Each item is retried on later syncs if it
 fails.
 
+**Reuse before download (no duplicates).** A song marked on another device
+may already exist on this device as an unmarked file, e.g. a file exported
+from an old player that is still on the phone. Because ids are content-based
+(FORMAT §1.1), that file has the same `songId`, so it simply becomes the song's
+local file and nothing is downloaded. To guarantee this:
+
+1. **Scan barrier:** downloads run only when the local scan is complete:
+   every file found by the scanner has been fingerprinted. While fingerprints
+   are still pending (e.g. the first scan of a large library), downloads wait
+   for the next sync.
+2. **Link first:** when a song becomes marked (locally or by a merged op), the
+   file index is checked for a file with that `songId`. If one exists, it is the
+   song's local file (keeping `owner: "user"`).
+3. **Prefer the user's copy:** if a song has both a `user` file and an `app`
+   copy (e.g. the old file was found after a download), the `app` copy is deleted.
+4. **Drops on the PC:** a dropped file whose `songId` already has a local file
+   is marked without copying it again.
+
 | Situation | Action |
 |---|---|
 | Song marked, not on Drive, local file exists | **upload** `songs/<songId>.<ext>` with `appProperties.songId` |
-| Song marked, no local file, on Drive | **download**: Android via MediaStore into `Music/SetMusicPlayer/`, PC into `audio/`; index with `owner: "app"` |
+| Song marked, no local file (after the scan barrier), on Drive | **download**: Android via MediaStore into `Music/SetMusicPlayer/`, PC into `audio/`; index with `owner: "app"` |
 | Song unmarked, on Drive | **delete** the Drive file |
 | Song unmarked, local file with `owner: "app"` | **delete** the local copy |
 | Song unmarked, local file with `owner: "user"` | keep it; it becomes a candidate again |

@@ -28,14 +28,32 @@ General rules:
 | `"all"` | literal | `"all"` | Reserved id of the built-in **All songs** playlist |
 
 ### 1.1 Song fingerprint
+The fingerprint covers the **audio payload only, not the tags**. Two copies
+of the same audio with different tags (title, artist, cover…) get the **same
+id**. This lets a song added on the PC match a file already on the phone even
+if one of the copies had its tags edited.
+
 ```
-input  = u64_big_endian(file_size) ‖ first 256 KiB ‖ last 256 KiB
-         (if file_size ≤ 512 KiB: u64_big_endian(file_size) ‖ whole file)
-songId = lowercase_hex(SHA-256(input))[0:32]
+payload = audio data range of the file (table below)
+input   = u64_big_endian(len(payload)) ‖ first 256 KiB of payload ‖ last 256 KiB of payload
+          (if len(payload) ≤ 512 KiB: u64_big_endian(len(payload)) ‖ whole payload)
+songId  = lowercase_hex(SHA-256(input))[0:32]
 ```
-The fingerprint is computed once per file and cached (§6.3). The same bytes
-always give the same id on every device. A second download of the same song
-has the same id, so it is automatically the same song.
+
+| Container (detected by content, not extension) | Payload |
+|---|---|
+| MP3 / ADTS AAC | file minus every leading ID3v2 tag (header `ID3`, size + footer) and minus trailing ID3v1 (`TAG`, 128 B) and APEv2 (`APETAGEX`) tags |
+| FLAC (`fLaC`) | everything after the last metadata block |
+| MP4 / M4A (top-level boxes) | content of the `mdat` box (the largest one if several) |
+| WAV (`RIFF…WAVE`) | content of the `data` chunk |
+| Anything else (Ogg, Opus, …) or a parse error | whole file |
+
+- Only box/tag headers and the two 256 KiB windows are read, with random access.
+  The cost is the same as before: about 0.5 MiB read per file.
+- The fingerprint is computed once per file and cached (§7.2).
+- Re-encoded audio (different bitrate or format) is different data and gets a
+  different id. Detecting that would need acoustic fingerprinting, which is out of scope.
+- Changing this algorithm changes ids, so it requires a format version bump (SYNC §7).
 
 ## 2. Clock (HLC)
 
