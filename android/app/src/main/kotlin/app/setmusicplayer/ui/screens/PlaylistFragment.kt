@@ -1,0 +1,82 @@
+package app.setmusicplayer.ui.screens
+
+import android.view.View
+import android.os.Bundle
+import androidx.core.view.isVisible
+import app.setmusicplayer.R
+import app.setmusicplayer.core.PlaylistKind
+import app.setmusicplayer.library.Catalog
+import app.setmusicplayer.library.search
+import app.setmusicplayer.ui.common.ListContent
+import app.setmusicplayer.ui.common.ListScreen
+import app.setmusicplayer.ui.common.PlaylistActions
+import app.setmusicplayer.ui.common.Row
+import app.setmusicplayer.ui.common.RowAction
+import app.setmusicplayer.ui.common.RowActions
+import app.setmusicplayer.ui.common.Rows
+import app.setmusicplayer.ui.navigator
+
+/**
+ * One playlist's songs in order. Normal playlists can be reordered by the drag
+ * handle (not while searching) and songs added or removed.
+ */
+class PlaylistFragment : ListScreen() {
+    private val playlistId: String get() = requireArguments().getString(ARG_ID)!!
+
+    override val rowsClickable = false
+
+    override fun setUp() {
+        binding.toolbar.back.isVisible = true
+        binding.toolbar.back.setOnClickListener { navigator.back() }
+        binding.toolbar.more.isVisible = true
+        binding.toolbar.more.setOnClickListener { anchor ->
+            PlaylistActions.showMenu(this, vm, playlistId, anchor) { navigator.back() }
+        }
+        binding.headerButton.setText(R.string.add_songs)
+        binding.headerButton.setOnClickListener {
+            SongPickerSheet.newInstance(playlistId).show(childFragmentManager, "song-picker")
+        }
+        adapter.enableDrag(binding.list) { row, toIndex -> vm.moveSong(playlistId, row.id, toIndex) }
+    }
+
+    override fun content(catalog: Catalog, query: String): ListContent {
+        val playlist = catalog.playlist(playlistId)
+            ?: return ListContent(emptyList(), appContext.getString(R.string.playlist_gone))
+        val isStatic = playlist.kind == PlaylistKind.STATIC
+        val songs = catalog.playlistSongs(playlistId)
+        val reorderable = isStatic && query.isBlank()
+        val actions = if (isStatic) listOf(RowActions.MORE) else emptyList()
+        return ListContent(
+            rows = songs.search(query).map { Rows.song(it, actions, draggable = reorderable) },
+            emptyText = when {
+                query.isNotBlank() -> appContext.getString(R.string.no_results)
+                isStatic -> appContext.getString(R.string.empty_playlist)
+                else -> appContext.getString(R.string.empty_dynamic_playlist)
+            },
+        )
+    }
+
+    override fun onCatalog(catalog: Catalog) {
+        val playlist = catalog.playlist(playlistId)
+        binding.toolbar.title.text = playlist?.name.orEmpty()
+        binding.toolbar.more.isVisible = playlist != null
+        binding.headerButton.isVisible = playlist?.kind == PlaylistKind.STATIC
+    }
+
+    override fun onRowAction(row: Row, action: RowAction, anchor: View) {
+        androidx.appcompat.widget.PopupMenu(requireContext(), anchor).apply {
+            menu.add(R.string.remove_from_playlist)
+            setOnMenuItemClickListener {
+                vm.removeSong(playlistId, row.id)
+                true
+            }
+            show()
+        }
+    }
+
+    companion object {
+        private const val ARG_ID = "playlist"
+
+        fun newInstance(playlistId: String) = PlaylistFragment().apply { arguments = Bundle().apply { putString(ARG_ID, playlistId) } }
+    }
+}

@@ -1,0 +1,45 @@
+/* Generated from design/tokens.json by design/generate.py. Do not edit. */
+:root {
+  --color-background: #101215;
+  --color-surface: #181B20;
+  --color-surface-raised: #22262C;
+  --color-outline: #2E333B;
+  --color-text-primary: #ECEFF3;
+  --color-text-secondary: #9AA3AF;
+  --color-accent: #3DDC97;
+  --color-on-accent: #06281A;
+  --color-accent-soft: #1B3A2E;
+  --color-danger: #FF6B6B;
+  --color-warning: #F5B84C;
+  --color-scrim: rgba(0, 0, 0, 0.702);
+  --text-title-large: 22px;
+  --weight-title-large: 700;
+  --text-title: 18px;
+  --weight-title: 600;
+  --text-body: 16px;
+  --weight-body: 400;
+  --text-body-small: 14px;
+  --weight-body-small: 400;
+  --text-label: 13px;
+  --weight-label: 500;
+  --text-caption: 12px;
+  --weight-caption: 400;
+  --space-xs: 4px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-l: 16px;
+  --space-xl: 24px;
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 20px;
+  --radius-pill: 24px;
+  --size-toolbar: 56px;
+  --size-row: 64px;
+  --size-row-icon: 40px;
+  --size-icon: 24px;
+  --size-touch: 48px;
+  --size-search: 44px;
+  --size-nav-bar: 64px;
+  --size-fab: 56px;
+  --size-content-max-width: 760px;
+}

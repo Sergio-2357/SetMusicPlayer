@@ -1,0 +1,24 @@
+{
+ "androidPaths": [
+  {"path": "Download/", "excluded": false},
+  {"path": "Download/YouTube Downloads/", "excluded": false},
+  {"path": "Music/SetMusicPlayer/", "excluded": false},
+  {"path": "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Voice Notes/202612/", "excluded": true},
+  {"path": "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Audio/", "excluded": true},
+  {"path": "Telegram/Telegram Audio/", "excluded": true},
+  {"path": "Recordings/Call/", "excluded": true},
+  {"path": "MIUI/sound_recorder/call_rec/", "excluded": true},
+  {"path": "Notifications/", "excluded": true},
+  {"path": "Ringtones", "excluded": true},
+  {"path": "Alarms/", "excluded": true},
+  {"path": "Music/Callum Scott/", "excluded": false},
+  {"path": "", "excluded": false}
+ ],
+ "pcFiles": [
+  {"name": "Song.MP3", "audio": true, "extension": "mp3", "title": "Song"},
+  {"name": "a.b.flac", "audio": true, "extension": "flac", "title": "a.b"},
+  {"name": "notes.txt", "audio": false, "extension": "txt", "title": "notes"},
+  {"name": ".hidden", "audio": false, "extension": "", "title": ".hidden"},
+  {"name": "noext", "audio": false, "extension": "", "title": "noext"}
+ ]
+}

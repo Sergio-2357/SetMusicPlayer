@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pill-shaped search field, 44 high. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/size_search"
+    android:layout_marginHorizontal="@dimen/space_l"
+    android:layout_marginBottom="@dimen/space_s"
+    android:background="@drawable/bg_search"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/space_m"
+    android:paddingEnd="@dimen/space_xs">
+
+    <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_search"
+        app:tint="@color/text_secondary" />
+
+    <EditText
+        android:id="@+id/input"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/space_s"
+        android:layout_weight="1"
+        android:autofillHints=""
+        android:background="@null"
+        android:hint="@string/search_hint"
+        android:imeOptions="actionSearch|flagNoExtractUi"
+        android:inputType="text"
+        android:maxLines="1"
+        android:textColor="@color/text_primary"
+        android:textColorHint="@color/text_secondary"
+        android:textSize="@dimen/text_body" />
+
+    <ImageButton
+        android:id="@+id/clear"
+        style="@style/Widget.SetMusicPlayer.IconButton"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:padding="@dimen/space_s"
+        android:contentDescription="@string/cancel"
+        android:src="@drawable/ic_close"
+        android:visibility="gone" />
+</LinearLayout>

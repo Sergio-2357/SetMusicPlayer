@@ -1,0 +1,74 @@
+# UI design (phone and PC)
+
+The phone app and the PC page **look and behave the same**. One design source
+keeps them in step:
+
+- [`design/tokens.json`](../design/tokens.json) holds colors, text sizes,
+  spacing, corner radii, sizes and icons.
+- `python3 design/generate.py` turns it into Android resources
+  (`values/tokens.xml`, `drawable/ic_*.xml`) and web files
+  (`desktop/web/generated/tokens.css`, `icons.js`).
+- A test fails if the generated files are out of date.
+
+Units: Android `dp`/`sp` = CSS `px`.
+
+## 1. Look
+
+- **Dark theme only.** It's easier on the eyes at night, when the sleep timer is used.
+- **Font:** system sans-serif (Roboto on Android; `system-ui` → Segoe UI on Windows).
+- **Accent** (mint) marks the active tab, primary buttons, selection checkmarks
+  and the playing song.
+- **Lists are the main element:** full-width rows of 64, an icon or 40 × 40
+  tile on the left, two lines of text, and one trailing action.
+
+## 2. Layout (same on both)
+
+```
+┌──────────────────────────────┐
+│ Title               [⋮]      │  toolbar 56 (detail screens: [←] Title [⋮])
+│ ( 🔍 Search…            )    │  search field 44, pill
+├──────────────────────────────┤
+│ ▢  Song title                │
+│    Artist · 3:25        [+]  │  rows 64
+│ …                            │
+│                        (＋)  │  FAB 56 where a screen creates something
+├──────────────────────────────┤
+│ (mini player — milestone 3)  │
+├──────────────────────────────┤
+│ Playlists │ All songs │ New  │  bottom navigation 64, icon + label
+└──────────────────────────────┘
+```
+
+- **PC:** the same column, centered, at most 760 wide, with the bottom
+  navigation inside it. Nothing moves to a sidebar, so the PC page looks like the phone.
+- **Dialogs and pickers:** bottom sheets on the phone, centered modal cards with the
+  same content on the PC.
+
+## 3. Screens
+
+| Screen | Content | Row action | Other actions |
+|---|---|---|---|
+| **Playlists** (tab) | Visible playlists, sorted by name. Icon: `playlist` for normal, `set` for dynamic, `warning` tint if broken. Second line: "N songs". | tap → playlist | FAB: new playlist (name dialog); row `⋮`: Rename, Delete |
+| **All songs** (tab) | Marked songs, newest first. Second line: "Artist · m:ss". | `⋮`: Add to playlist…, Delete from library… | — |
+| **New** (tab) | Unmarked audio files found on the device (PC: in the watched folder), newest first. | `+`: Add to playlist… (marks it); `✓`: add to All songs only | Permission card if access to music isn't granted yet; scan progress line while fingerprinting |
+| **Playlist** (detail) | Songs in playlist order; drag handle on the right (normal playlists, not while searching). | `⋮`: Remove from playlist | Toolbar `⋮`: Rename, Delete; button "Add songs" |
+| **Song picker** (sheet) | All songs, then New files (with a "new" label); songs already in the playlist are left out; search | tap toggles a checkmark | "Add (N)" button |
+| **Playlist picker** (sheet) | Normal playlists; search | tap → adds the song to that playlist | "New playlist" row at the top |
+
+**Confirmations:**
+- **"Delete from library"** always asks first: *"Delete "<title>" from your
+  library? It will be removed from all playlists on all devices. The file on this
+  phone is kept."*
+- **Delete playlist:** asks first. If dynamic playlists use the playlist, it
+  says which ones instead and deletes nothing.
+
+**Search** filters the current list as you type, ignoring accents and capital
+letters. Every list screen and picker has one.
+
+**Empty states:** one centered line of secondary text, e.g. *"No playlists yet. Tap + to create one."*
+
+## 4. Screenshots
+
+`ScreensTest` (Robolectric, no emulator needed) walks through the phone screens and
+saves screenshots to `android/app/build/outputs/roborazzi/`. A selection is kept
+in [`docs/screenshots/android/`](screenshots/android) to compare with the PC page.

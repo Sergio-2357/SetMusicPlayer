@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from design/tokens.json by design/generate.py. Do not edit. -->
+<resources>
+    <color name="background">#101215</color>
+    <color name="surface">#181B20</color>
+    <color name="surface_raised">#22262C</color>
+    <color name="outline">#2E333B</color>
+    <color name="text_primary">#ECEFF3</color>
+    <color name="text_secondary">#9AA3AF</color>
+    <color name="accent">#3DDC97</color>
+    <color name="on_accent">#06281A</color>
+    <color name="accent_soft">#1B3A2E</color>
+    <color name="danger">#FF6B6B</color>
+    <color name="warning">#F5B84C</color>
+    <color name="scrim">#B3000000</color>
+    <dimen name="text_title_large">22sp</dimen>
+    <dimen name="text_title">18sp</dimen>
+    <dimen name="text_body">16sp</dimen>
+    <dimen name="text_body_small">14sp</dimen>
+    <dimen name="text_label">13sp</dimen>
+    <dimen name="text_caption">12sp</dimen>
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_s">8dp</dimen>
+    <dimen name="space_m">12dp</dimen>
+    <dimen name="space_l">16dp</dimen>
+    <dimen name="space_xl">24dp</dimen>
+    <dimen name="radius_s">8dp</dimen>
+    <dimen name="radius_m">12dp</dimen>
+    <dimen name="radius_l">20dp</dimen>
+    <dimen name="radius_pill">24dp</dimen>
+    <dimen name="size_toolbar">56dp</dimen>
+    <dimen name="size_row">64dp</dimen>
+    <dimen name="size_row_icon">40dp</dimen>
+    <dimen name="size_icon">24dp</dimen>
+    <dimen name="size_touch">48dp</dimen>
+    <dimen name="size_search">44dp</dimen>
+    <dimen name="size_nav_bar">64dp</dimen>
+    <dimen name="size_fab">56dp</dimen>
+    <dimen name="size_content_max_width">760dp</dimen>
+</resources>

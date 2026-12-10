@@ -1,0 +1,218 @@
+package app.setmusicplayer.ui
+
+import android.Manifest
+import android.app.Application
+import android.os.Looper
+import android.view.View
+import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
+import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.RecyclerView
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.setmusicplayer.App
+import app.setmusicplayer.AppContainer
+import app.setmusicplayer.R
+import app.setmusicplayer.core.BytesSource
+import app.setmusicplayer.core.ByteSource
+import app.setmusicplayer.core.Command
+import app.setmusicplayer.library.Catalog
+import app.setmusicplayer.ui.common.SongActions
+import app.setmusicplayer.library.FileOpener
+import app.setmusicplayer.library.MediaSource
+import app.setmusicplayer.library.ScannedFile
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
+
+/** Fake phone: a few audio files, read as their key's bytes. */
+class TestApp : App() {
+    override fun createContainer() = AppContainer(this, FakeMedia, FakeOpener)
+
+    object FakeMedia : MediaSource {
+        val files = listOf(
+            file("1", "Morning Run", "The Pacers", 201_000),
+            file("2", "Canción de la noche", "Luna Roja", 245_000),
+            file("3", "Slow Tide", "Harbor Lights", 312_000),
+            file("4", "Paper Planes", "Northbound", 188_000),
+            file("5", "Night Drive", "Neon Avenue", 276_000),
+            file("6", "Interlude", "", 93_000),
+        )
+
+        override fun query() = files
+
+        private fun file(key: String, title: String, artist: String, ms: Long) =
+            ScannedFile(key, "$title.mp3", 100, 1, key.toLong(), title, artist, ms)
+    }
+
+    object FakeOpener : FileOpener {
+        override fun <T> open(key: String, block: (ByteSource) -> T): T = block(BytesSource(("audio-$key").toByteArray()))
+    }
+}
+
+/**
+ * Walks through the step-2 screens like a user would, checking the results
+ * and saving screenshots to app/build/screenshots (for comparing with the PC page).
+ */
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = TestApp::class, sdk = [35], qualifiers = "w393dp-h851dp-xhdpi")
+class ScreensTest {
+    private val app get() = ApplicationProvider.getApplicationContext<TestApp>()
+    private val container get() = app.container
+    private val catalog: Catalog get() = container.catalog.value!!
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    private fun waitFor(what: String, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + 10_000
+        while (true) {
+            idle()
+            if (condition()) break
+            check(System.currentTimeMillis() < end) { "timed out waiting for $what" }
+            Thread.sleep(20)
+        }
+        Thread.sleep(50)
+        idle()
+    }
+
+    private fun shot(name: String) {
+        idle()
+        captureScreenRoboImage("$name.png")
+    }
+
+    private fun MainActivity.screen(): Fragment =
+        supportFragmentManager.fragments.last { it.isVisible && it.id == R.id.content }
+
+    private fun Fragment.list(): RecyclerView = requireView().findViewById(R.id.list)
+
+    private fun RecyclerView.row(title: String): View {
+        idle()
+        measureAndLayout()
+        val adapter = adapter!!
+        for (i in 0 until adapter.itemCount) {
+            val holder = findViewHolderForAdapterPosition(i) ?: continue
+            if (holder.itemView.findViewById<android.widget.TextView>(R.id.title).text == title) return holder.itemView
+        }
+        error("no row \"$title\"")
+    }
+
+    private fun View.measureAndLayout() {
+        val root = rootView
+        root.measure(View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, root.width, root.height)
+    }
+
+    private fun MainActivity.tab(id: Int) {
+        findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.nav).selectedItemId = id
+        idle()
+    }
+
+    private fun Fragment.sheet(tag: String): DialogFragment = childFragmentManager.findFragmentByTag(tag) as DialogFragment
+
+    private fun latestAlert(): AlertDialog = ShadowDialog.getLatestDialog() as AlertDialog
+
+    @Test
+    fun walkthrough() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { a ->
+                waitFor("library") { container.catalog.value != null }
+                shot("01_playlists_empty")
+
+                a.tab(R.id.tab_new)
+                shot("02_new_permission")
+
+                shadowOf(app as Application).grantPermissions(Manifest.permission.READ_MEDIA_AUDIO)
+                container.scanner.requestScan()
+                waitFor("scan") { catalog.newSongs.size == TestApp.FakeMedia.files.size }
+                runBlocking {
+                    for (name in listOf("Workout", "Road trip", "Chill")) container.library.execute(Command.CreateStaticPlaylist(name))
+                }
+                a.screen().onResume()
+                shot("03_new_songs")
+
+                // ✓ adds to All songs only.
+                for (title in listOf("Morning Run", "Canción de la noche")) {
+                    a.screen().list().row(title).findViewById<View>(R.id.action2).performClick()
+                    waitFor("mark $title") { catalog.allSongs.any { it.title == title } }
+                }
+                // + opens the playlist picker; picking a playlist marks the song and adds it.
+                a.screen().list().row("Slow Tide").findViewById<View>(R.id.action1).performClick()
+                idle()
+                val picker = a.screen().sheet("playlist-picker")
+                waitFor("playlist picker") { picker.requireView().findViewById<RecyclerView>(R.id.list).adapter!!.itemCount == 4 }
+                shot("04_playlist_picker")
+                picker.requireView().findViewById<RecyclerView>(R.id.list).row("Road trip").performClick()
+                waitFor("add to Road trip") { catalog.playlists.first { it.name == "Road trip" }.songCount == 1 }
+                assertEquals(listOf("Slow Tide", "Canción de la noche", "Morning Run"), catalog.allSongs.map { it.title })
+                shot("05_new_after_marking")
+
+                a.tab(R.id.tab_all_songs)
+                shot("06_all_songs")
+                SongActions.deleteFromLibrary(a.screen(), ViewModelAccess.vm(a), catalog.allSongs.first { it.title == "Morning Run" }.id)
+                shot("08_delete_confirmation")
+                latestAlert().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                waitFor("unmark") { catalog.allSongs.none { it.title == "Morning Run" } }
+                assertEquals(true, catalog.newSongs.any { it.title == "Morning Run" })
+
+                // Search ignores accents and case.
+                a.screen().requireView().findViewById<EditText>(R.id.input).setText("CANCION")
+                waitFor("search") { a.screen().list().adapter!!.itemCount == 1 }
+                shot("09_all_songs_search")
+                a.screen().requireView().findViewById<EditText>(R.id.input).setText("")
+
+                a.tab(R.id.tab_playlists)
+                shot("10_playlists")
+                a.screen().requireView().findViewById<View>(R.id.fab).performClick()
+                idle()
+                latestAlert().findViewById<EditText>(R.id.name)!!.setText("Focus")
+                shot("11_new_playlist_dialog")
+                latestAlert().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                waitFor("create Focus") { catalog.playlists.any { it.name == "Focus" } }
+
+                a.screen().list().row("Road trip").performClick()
+                waitFor("detail") { a.screen().javaClass.simpleName == "PlaylistFragment" }
+                shot("12_playlist_detail")
+                a.screen().requireView().findViewById<View>(R.id.headerButton).performClick()
+                idle()
+                val songPicker = a.screen().sheet("song-picker")
+                val pickerList = songPicker.requireView().findViewById<RecyclerView>(R.id.list)
+                waitFor("song picker") { pickerList.adapter!!.itemCount == 5 }
+                pickerList.row("Canción de la noche").performClick()
+                pickerList.row("Night Drive").performClick()
+                waitFor("selection") { songPicker.requireView().findViewById<android.widget.Button>(R.id.confirm).isEnabled }
+                shot("13_song_picker")
+                songPicker.requireView().findViewById<View>(R.id.confirm).performClick()
+                val roadTrip = catalog.playlists.first { it.name == "Road trip" }.id
+                waitFor("add two") { catalog.playlistSongs(roadTrip).size == 3 }
+                assertEquals(listOf("Slow Tide", "Canción de la noche", "Night Drive"), catalog.playlistSongs(roadTrip).map { it.title })
+                shot("14_playlist_detail_filled")
+
+                // Back returns to the Playlists tab.
+                a.onBackPressedDispatcher.onBackPressed()
+                idle()
+                assertEquals("PlaylistsFragment", a.screen().javaClass.simpleName)
+
+                // Last, as the popup stays open: a playlist's ⋮ menu.
+                a.screen().list().row("Workout").findViewById<View>(R.id.action1).performClick()
+                shot("15_playlist_menu")
+            }
+        }
+    }
+}
+
+/** Gets the activity's view model the way fragments do. */
+object ViewModelAccess {
+    fun vm(activity: MainActivity): MainViewModel =
+        androidx.lifecycle.ViewModelProvider(activity, MainViewModel.Factory)[MainViewModel::class.java]
+}

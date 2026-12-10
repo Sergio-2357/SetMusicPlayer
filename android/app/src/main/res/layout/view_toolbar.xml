@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Toolbar shared by every screen: [←] Title [⋮]. Same as the PC page's header. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/size_toolbar"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/space_xs">
+
+    <ImageButton
+        android:id="@+id/back"
+        style="@style/Widget.SetMusicPlayer.IconButton"
+        android:contentDescription="@string/back"
+        android:src="@drawable/ic_back"
+        android:visibility="gone"
+        app:tint="@color/text_primary" />
+
+    <TextView
+        android:id="@+id/title"
+        style="@style/Text.TitleLarge"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/space_m"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1" />
+
+    <ImageButton
+        android:id="@+id/more"
+        style="@style/Widget.SetMusicPlayer.IconButton"
+        android:contentDescription="@string/more"
+        android:src="@drawable/ic_more_vert"
+        android:visibility="gone" />
+</LinearLayout>

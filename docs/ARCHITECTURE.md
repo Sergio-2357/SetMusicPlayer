@@ -89,34 +89,37 @@ app/
   App.kt                 Application: builds AppContainer
   AppContainer.kt        manual dependency injection: creates and wires every service once
   data/
-    files/   JsonFileStore (atomic writes), OutboxFile (append + fsync)
-    media/   MediaStoreSource (queries, exclusions), MediaObserver, AppAudioWriter (Music/SetMusicPlayer)
-    drive/   DriveApi (REST over OkHttp: list, create, resumable upload, download, delete, changes)
-    auth/    GoogleAuth (AuthorizationClient → access token)
+    JsonFiles            atomic JSON writes (tmp + fsync + rename)
+    OutboxFile           append + fsync, replayed at startup
+    DeviceFile           device.json: deviceId, name, last clock
+    media/   MediaStoreSource (queries, exclusions), ContentResolverOpener, MediaObserver
+             AppAudioWriter (Music/SetMusicPlayer)                         [milestone 5]
+    drive/   DriveApi (REST over OkHttp)                                    [milestone 5]
+    auth/    GoogleAuth (AuthorizationClient → access token)                [milestone 5]
   library/
     LibraryStore         owns LibraryState; executes commands; StateFlow<LibraryView>
-    FileIndex            files/index.json: local files ↔ songIds, candidates
-    Fingerprinter        background, one file at a time, low thread priority
-    ScanService          scans MediaStore, links files to songs, finds new candidates
-  sync/
-    SyncEngine           SYNC.md §2–5, written against the DriveApi/GoogleAuth interfaces
-    SyncWorker           WorkManager entry point → SyncEngine
-    SyncScheduler        debounced push, periodic pull, app-foreground pull
-  playback/
-    PlaybackService      MediaSessionService + ExoPlayer (audio offload enabled when supported)
-    QueueAdapter         core QueueBuilder → ExoPlayer media items
-    SleepTimerDriver     core SleepTimer + Handler scheduling + volume fade
-    PlaybackCommands     custom session commands: SET_MODE, SET_TIMER, CANCEL_TIMER
+    FileIndex            files/index.json: local files ↔ songIds (fingerprint cache)
+    ScanService          scans MediaStore, fingerprints new files one at a time on a
+                         low-priority thread
+    Catalog              LibraryView + file index → what screens list (songs, New, playlists)
+  sync/                  SyncEngine, SyncWorker, SyncScheduler              [milestone 5]
+  playback/              PlaybackService, QueueAdapter, SleepTimerDriver    [milestone 3]
   ui/
-    MainActivity         single activity, bottom navigation: Playlists · All songs · New
-    common/              base adapters (ListAdapter + DiffUtil), SearchBar, confirm dialogs
-    playlists/           PlaylistsFragment, PlaylistFragment (drag to reorder), DynamicEditorFragment
-    songs/               AllSongsFragment, NewFragment, SongPickerSheet
-    picker/              PlaylistPickerSheet (operands, "add to playlist")
-    player/              MiniPlayerView, PlayerFragment (mode toggle, timer), TimerDialog
-    settings/            SettingsFragment (Google account, sync status, last error)
-    *ViewModel           one per screen: maps LibraryView/player state → UI state
+    MainActivity         single activity, bottom navigation: Playlists · All songs · New;
+                         playlist screens open on top (Navigator)
+    MainViewModel        the screens' one entry point: catalog, scan progress, actions
+    common/              Row + RowAdapter (the one list row), ListScreen and PickerSheet
+                         base classes, SearchField, Dialogs, SongActions/PlaylistActions,
+                         Format (durations, error messages)
+    screens/             PlaylistsFragment, AllSongsFragment, NewSongsFragment,
+                         PlaylistFragment (drag to reorder), SongPickerSheet, PlaylistPickerSheet
+                         DynamicEditor, Player, Settings                    [milestones 3–5]
 ```
+
+Every list screen extends `ListScreen` and only says which rows to show and
+what tapping them does. Rows are plain data (`Row`), built off the main thread
+and only while the screen is visible. The PC page renders the same rows, so the
+two look alike.
 
 ### 3.3 Data flow of a user action
 

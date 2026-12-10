@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SetMusicPlayer</string>
+
+    <!-- Tabs -->
+    <string name="tab_playlists">Playlists</string>
+    <string name="tab_all_songs">All songs</string>
+    <string name="tab_new">New</string>
+
+    <!-- Common -->
+    <string name="search_hint">Search</string>
+    <string name="back">Back</string>
+    <string name="more">More options</string>
+    <string name="cancel">Cancel</string>
+    <string name="create">Create</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="ok">OK</string>
+    <string name="no_results">Nothing matches your search.</string>
+
+    <!-- Playlists -->
+    <string name="new_playlist">New playlist</string>
+    <string name="playlist_name_hint">Playlist name</string>
+    <string name="rename">Rename</string>
+    <string name="rename_playlist">Rename playlist</string>
+    <plurals name="song_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <string name="playlist_broken">Can\'t be calculated</string>
+    <string name="empty_playlists">No playlists yet. Tap + to create one.</string>
+    <string name="delete_playlist_title">Delete playlist?</string>
+    <string name="delete_playlist_message">Delete \"%1$s\"? The songs stay in your library.</string>
+    <string name="playlist_in_use_title">Can\'t delete \"%1$s\"</string>
+    <string name="playlist_in_use_message">These playlists are built from it: %1$s. Change or delete them first.</string>
+
+    <!-- Playlist detail -->
+    <string name="add_songs">Add songs</string>
+    <string name="remove_from_playlist">Remove from playlist</string>
+    <string name="empty_playlist">This playlist is empty. Tap \"Add songs\".</string>
+    <string name="empty_dynamic_playlist">No songs match this playlist\'s sets.</string>
+    <string name="playlist_gone">This playlist was deleted.</string>
+
+    <!-- Songs -->
+    <string name="add_to_playlist">Add to playlist…</string>
+    <string name="add_to_library">Add to All songs</string>
+    <string name="delete_from_library">Delete from library…</string>
+    <string name="delete_song_title">Delete from library?</string>
+    <string name="delete_song_message">Delete \"%1$s\" from your library? It will be removed from all playlists on all devices. The file on this phone is kept.</string>
+    <string name="empty_all_songs">No songs yet. Add some from the New tab.</string>
+    <string name="empty_new">No new audio files found.</string>
+    <string name="new_label">new</string>
+    <string name="added_to_library">Added \"%1$s\" to All songs</string>
+    <string name="added_to_playlist">Added to \"%1$s\"</string>
+
+    <!-- Scanning -->
+    <string name="permission_title">Allow access to your music</string>
+    <string name="permission_message">SetMusicPlayer needs access to audio files to find your downloads.</string>
+    <string name="permission_button">Allow</string>
+    <string name="permission_settings">Open settings</string>
+    <string name="scan_progress">Checking new files… %1$d / %2$d</string>
+
+    <!-- Pickers -->
+    <string name="pick_songs_title">Add songs</string>
+    <string name="pick_playlist_title">Add to playlist</string>
+    <string name="add_count">Add (%1$d)</string>
+    <string name="no_static_playlists">No playlists yet.</string>
+
+    <!-- Errors (SEMANTICS §6) -->
+    <string name="error_blank_name">The name can\'t be empty.</string>
+    <string name="error_not_found">That playlist no longer exists.</string>
+    <string name="error_generic">Couldn\'t do that (%1$s).</string>
+</resources>

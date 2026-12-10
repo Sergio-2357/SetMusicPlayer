@@ -324,4 +324,20 @@ class SpecTest {
             )
         }
     }
+
+    // --- candidates ---------------------------------------------------------------------------
+
+    @Test
+    fun candidates() {
+        val data = load("candidates.json")
+        for (case in data.getValue("androidPaths").jsonArray.map { it.jsonObject }) {
+            assertEquals(case.getValue("excluded").jsonPrimitive.boolean, Candidates.isExcludedAndroidPath(case.str("path")), case.str("path"))
+        }
+        for (case in data.getValue("pcFiles").jsonArray.map { it.jsonObject }) {
+            val name = case.str("name")
+            assertEquals(case.getValue("audio").jsonPrimitive.boolean, Candidates.isPcAudioFile(name), name)
+            assertEquals(case.str("extension"), Candidates.extension(name), name)
+            assertEquals(case.str("title"), Candidates.titleFromFileName(name), name)
+        }
+    }
 }

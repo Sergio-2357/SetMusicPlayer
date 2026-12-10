@@ -11,13 +11,26 @@ symmetric difference).
 
 ## Status
 
-Milestone 1 is done: the shared core logic in Kotlin (`android/core`) and Python
-(`desktop/setmusicplayer/core`), both passing the same test cases.
+- **Milestone 1 (done):** the shared core logic in Kotlin (`android/core`) and Python
+  (`desktop/setmusicplayer/core`), both passing the same test cases.
+- **Milestone 2 (done):** the Android app finds audio files, lists them under
+  *New*, and lets you add them to *All songs* and to playlists; playlists can be
+  created, renamed, deleted and reordered; every list has a search bar.
+  Playback comes in milestone 3. Screenshots: [`docs/screenshots/android`](docs/screenshots/android).
 
 ## Running the tests
 
 ```bash
-cd android && ./gradlew :core:test
+cd android && ./gradlew :core:test :app:testDebugUnitTest
+```
+
+The app tests include a walkthrough of the screens (Robolectric) that saves
+screenshots to `android/app/build/outputs/roborazzi/`.
+
+Build the app (needs the Android SDK; `ANDROID_HOME` or `android/local.properties`):
+
+```bash
+cd android && ./gradlew :app:assembleDebug
 ```
 
 ```bash

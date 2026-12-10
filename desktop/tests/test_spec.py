@@ -334,3 +334,20 @@ def test_normalize(case):
 @pytest.mark.parametrize("case", load("search.json")["matches"], ids=lambda c: c["query"])
 def test_matches(case):
     assert matches(query_words(case["query"]), normalize(case["text"])) == case["expected"]
+
+
+# --- candidates -------------------------------------------------------------------------------
+
+from setmusicplayer.core import candidates  # noqa: E402
+
+
+@pytest.mark.parametrize("case", load("candidates.json")["androidPaths"], ids=lambda c: c["path"])
+def test_android_exclusions(case):
+    assert candidates.is_excluded_android_path(case["path"]) == case["excluded"]
+
+
+@pytest.mark.parametrize("case", load("candidates.json")["pcFiles"], ids=lambda c: c["name"])
+def test_pc_files(case):
+    assert candidates.is_pc_audio_file(case["name"]) == case["audio"]
+    assert candidates.extension(case["name"]) == case["extension"]
+    assert candidates.title_from_file_name(case["name"]) == case["title"]
