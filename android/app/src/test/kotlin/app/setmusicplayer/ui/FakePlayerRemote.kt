@@ -23,7 +23,7 @@ class FakePlayerRemote(private val container: AppContainer) : PlayerRemote, Audi
 
     private var track: Track? = null
     private var playing = false
-    var positionMs = 83_000L
+    override var positionMs = 83_000L
 
     init {
         engine.onChange = ::publish
@@ -69,6 +69,11 @@ class FakePlayerRemote(private val container: AppContainer) : PlayerRemote, Audi
     override fun setVolume(volume: Float) = Unit
 
     override val playWhenReady: Boolean get() = playing
+
+    override fun seekToStart() {
+        positionMs = 0
+        publish()
+    }
 
     private fun setPlaying(value: Boolean) {
         playing = value

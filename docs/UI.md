@@ -50,7 +50,7 @@ Units: Android `dp`/`sp` = CSS `px`.
 |---|---|---|---|
 | **Playlists** (tab) | Visible playlists, sorted by name. Icon: `playlist` for normal, `set` for dynamic, `warning` tint if broken. Second line: "N songs". | tap → playlist | FAB: new playlist (name dialog); row `⋮`: Rename, Delete |
 | **All songs** (tab) | Marked songs, newest first. Second line: "Artist · m:ss". | tap → plays All songs from it; `⋮`: Add to playlist…, Delete from library… | Button "Play" |
-| **New** (tab) | Unmarked audio files found on the device (PC: in the watched folder), newest first. | `+`: Add to playlist… (marks it); `✓`: add to All songs only | Permission card if access to music isn't granted yet; scan progress line while fingerprinting |
+| **New** (tab) | Unmarked audio files found on the device (PC: in the watched folder), newest first. | tap → plays it (and the other New files) to try it; `+`: Add to playlist… (marks it); `✓`: add to All songs only | Permission card if access to music isn't granted yet; scan progress line while fingerprinting |
 | **Playlist** (detail) | Songs in playlist order; drag handle on the right (normal playlists, not while searching). | tap → plays the playlist from it; `⋮`: Remove from playlist | Toolbar `⋮`: Rename, Delete; buttons "Play", "Add songs" |
 | **Now playing** (opens from the mini player) | Song title and artist, progress bar (drag to seek), previous / play-pause / next, play mode (In order · Shuffle · Repeat one), sleep timer button | — | Back closes it |
 | **Song picker** (sheet) | All songs, then New files (with a "new" label); songs already in the playlist are left out; search | tap toggles a checkmark | "Add (N)" button |
@@ -67,6 +67,8 @@ Units: Android `dp`/`sp` = CSS `px`.
 (15/30/45/60/90 min) and a minutes field, set to the last value used. While a timer runs, the button
 reads "Stops in 12:34" (accent), or "… (paused)" while music is paused. Tapping it
 offers *Cancel timer* or *Change*.
+
+**Previous** restarts the song if more than 5 s of it has played, otherwise goes to the previous song.
 
 **The playing song** is shown in the accent color in every list.
 

@@ -23,6 +23,11 @@ interface AudioOutput {
 
     /** True when playback should be running (also while buffering). */
     val playWhenReady: Boolean
+
+    /** How far into the current track playback is. */
+    val positionMs: Long
+
+    fun seekToStart()
 }
 
 /** Monotonic time and one pending wake-up. */
@@ -82,7 +87,10 @@ class PlaybackEngine(
 
     fun next() = move { it.next() }
 
-    fun previous() = move { it.previous() }
+    /** Like most players: past the first seconds, Previous restarts the song. */
+    fun previous() {
+        if (current != null && output.positionMs > RESTART_THRESHOLD_MS) output.seekToStart() else move { it.previous() }
+    }
 
     /** The current track finished on its own (never happens in repeat-one: the output loops it). */
     fun onTrackEnded() {
@@ -187,5 +195,8 @@ class PlaybackEngine(
     companion object {
         /** Volume steps during the fade-out. */
         const val FADE_STEP_MS = 50L
+
+        /** Previous restarts the current song after this much of it has played. */
+        const val RESTART_THRESHOLD_MS = 5_000L
     }
 }

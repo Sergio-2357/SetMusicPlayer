@@ -85,8 +85,8 @@ class Catalog(val view: LibraryView, files: List<FileEntry>) {
     /** Songs of a playlist, or of All songs for [app.setmusicplayer.core.Ids.ALL]. */
     fun playlistSongs(id: String): List<SongItem> = view.evaluate(id).songs.mapNotNull(songsById::get)
 
-    /** What to play for a playlist (or All songs): its songs that have a file on this device (SEMANTICS §7). */
-    fun tracks(listId: String): List<Track> = playlistSongs(listId).mapNotNull { song ->
+    /** What to play for a playlist, All songs, or [NEW_LIST] (to try New files before adding them): its songs that have a file on this device (SEMANTICS §7). */
+    fun tracks(listId: String): List<Track> = (if (listId == NEW_LIST) newSongs else playlistSongs(listId)).mapNotNull { song ->
         localFiles[song.id]?.let { Track(song.id, it, song.title, song.artist) }
     }
 
@@ -111,3 +111,6 @@ fun List<PlaylistItem>.searchPlaylists(query: String): List<PlaylistItem> {
     val words = Search.queryWords(query)
     return if (words.isEmpty()) this else filter { Search.matches(words, it.searchText) }
 }
+
+/** List id for playing the New files (not a playlist: never stored or synced). */
+const val NEW_LIST = "new"

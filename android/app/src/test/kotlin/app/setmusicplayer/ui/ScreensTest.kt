@@ -158,6 +158,11 @@ class ScreensTest {
                 a.screen().onResume()
                 shot("03_new_songs")
 
+                // A New file can be played to try it, without adding it.
+                a.screen().list().row("Paper Planes").performClick()
+                waitFor("trying a new file") { vm(a).player.state.value.title == "Paper Planes" }
+                assertEquals(true, catalog.allSongs.none { it.title == "Paper Planes" })
+
                 // ✓ adds to All songs only.
                 for (title in listOf("Morning Run", "Canción de la noche")) {
                     a.screen().list().row(title).findViewById<View>(R.id.action2).performClick()

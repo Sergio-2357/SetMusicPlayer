@@ -19,6 +19,13 @@ class FakeOutput : AudioOutput {
     var loopsOne = false
     var pauses = 0
     override var playWhenReady = false
+    override var positionMs = 0L
+    var restarts = 0
+
+    override fun seekToStart() {
+        restarts++
+        positionMs = 0
+    }
 
     override fun load(track: Track, play: Boolean) {
         loaded += track.songId
@@ -117,6 +124,17 @@ class PlaybackEngineTest {
         engine.previous()
         engine.previous()
         assertEquals(listOf("b", "c", "b", "a"), output.loaded)
+    }
+
+    @Test
+    fun `previous restarts the song after 5 seconds`() {
+        start("b")
+        output.positionMs = 5_001
+        engine.previous()
+        assertEquals(listOf("b"), output.loaded)
+        assertEquals(1, output.restarts)
+        engine.previous()
+        assertEquals(listOf("b", "a"), output.loaded)
     }
 
     @Test

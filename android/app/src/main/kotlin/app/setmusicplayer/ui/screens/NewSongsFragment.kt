@@ -13,6 +13,7 @@ import app.setmusicplayer.R
 import app.setmusicplayer.data.media.audioPermission
 import app.setmusicplayer.data.media.hasAudioPermission
 import app.setmusicplayer.library.Catalog
+import app.setmusicplayer.library.NEW_LIST
 import app.setmusicplayer.library.ScanProgress
 import app.setmusicplayer.library.search
 import app.setmusicplayer.ui.common.ListContent
@@ -26,11 +27,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Tab: audio files found on the phone that aren't songs yet, newest first.
- * `+` adds one to a playlist (marking it), `✓` adds it to All songs only.
+ * Tap plays it, `+` adds it to a playlist (marking it), `✓` adds it to All songs only.
  */
 class NewSongsFragment : ListScreen() {
-    override val rowsClickable = false
-
     /** Set after the user refused: Android won't ask again, so the button opens settings. */
     private var askedOnce = false
 
@@ -75,10 +74,15 @@ class NewSongsFragment : ListScreen() {
     }
 
     override fun content(catalog: Catalog, query: String, playing: String?) = ListContent(
-        rows = catalog.newSongs.search(query).map { Rows.song(it, listOf(RowActions.ADD_TO_PLAYLIST, RowActions.ADD_TO_LIBRARY)) },
+        rows = catalog.newSongs.search(query).map {
+            Rows.song(it, listOf(RowActions.ADD_TO_PLAYLIST, RowActions.ADD_TO_LIBRARY), playing = it.id == playing)
+        },
         // Without access the permission card explains why the list is empty.
         emptyText = if (hasAudioPermission(appContext)) emptyText(query, R.string.empty_new) else "",
     )
+
+    /** Tapping a file plays it (and then the other New files) to try it before adding it. */
+    override fun onRowClick(row: Row) = vm.play(NEW_LIST, row.id)
 
     override fun onRowAction(row: Row, action: RowAction, anchor: View) {
         when (action) {

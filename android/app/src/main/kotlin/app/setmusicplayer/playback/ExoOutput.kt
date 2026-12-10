@@ -57,6 +57,10 @@ class ExoOutput(private val player: ExoPlayer) : AudioOutput {
     }
 
     override val playWhenReady: Boolean get() = player.playWhenReady
+
+    override val positionMs: Long get() = player.currentPosition
+
+    override fun seekToStart() = player.seekTo(0)
 }
 
 fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
