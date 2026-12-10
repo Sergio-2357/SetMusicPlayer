@@ -20,6 +20,9 @@ import app.setmusicplayer.core.BytesSource
 import app.setmusicplayer.core.ByteSource
 import app.setmusicplayer.core.Command
 import app.setmusicplayer.core.PlayMode
+import app.setmusicplayer.core.PlaylistKind
+import app.setmusicplayer.core.SetOperators
+import app.setmusicplayer.ui.common.PlaylistActions
 import app.setmusicplayer.library.Catalog
 import app.setmusicplayer.ui.common.SongActions
 import app.setmusicplayer.library.FileOpener
@@ -197,6 +200,10 @@ class ScreensTest {
                 shot("10_playlists")
                 a.screen().requireView().findViewById<View>(R.id.fab).performClick()
                 idle()
+                a.clearSnackbars()
+                shot("10b_new_playlist_kind")
+                latestAlert().listView.let { it.performItemClick(it, 0, 0) }
+                idle()
                 latestAlert().findViewById<EditText>(R.id.name)!!.setText("Focus")
                 shot("11_new_playlist_dialog")
                 latestAlert().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
@@ -264,6 +271,56 @@ class ScreensTest {
                 a.onBackPressedDispatcher.onBackPressed()
                 idle()
                 assertEquals("PlaylistsFragment", a.screen().javaClass.simpleName)
+
+                // Dynamic playlist: All songs minus Road trip, made in the editor.
+                runBlocking {
+                    val paper = catalog.newSongs.first { it.title == "Paper Planes" }.id
+                    container.library.execute(Command.MarkSong(paper, catalog.candidateMeta(paper)!!))
+                }
+                waitFor("Paper Planes marked") { catalog.allSongs.any { it.title == "Paper Planes" } }
+                a.tab(R.id.tab_playlists)
+                a.screen().requireView().findViewById<View>(R.id.fab).performClick()
+                idle()
+                latestAlert().listView.let { it.performItemClick(it, 1, 1) }
+                idle()
+                waitFor("editor") { a.screen().javaClass.simpleName == "DynamicEditorFragment" }
+                val editor = a.screen()
+                editor.requireView().findViewById<EditText>(R.id.name).setText("Not on the road")
+                editor.requireView().findViewWithTag<View>(SetOperators.DIFFERENCE).performClick()
+                for (pick in listOf("All songs", "Road trip")) {
+                    editor.requireView().findViewById<View>(R.id.addOperand).performClick()
+                    idle()
+                    val sheet = editor.sheet("operand-picker")
+                    val list = sheet.requireView().findViewById<RecyclerView>(R.id.list)
+                    waitFor("operand picker") { list.adapter!!.itemCount > 0 }
+                    list.row(pick).performClick()
+                    idle()
+                }
+                assertEquals(true, editor.requireView().findViewById<View>(R.id.save).isEnabled)
+                shot("20_dynamic_editor")
+                editor.requireView().findViewById<View>(R.id.save).performClick()
+                waitFor("dynamic created") { catalog.playlists.any { it.name == "Not on the road" } }
+                waitFor("editor closed") { a.screen().javaClass.simpleName == "PlaylistsFragment" }
+                val dynamic = catalog.playlists.first { it.name == "Not on the road" }
+                assertEquals(PlaylistKind.DYNAMIC, dynamic.kind)
+                assertEquals(listOf("Paper Planes"), catalog.playlistSongs(dynamic.id).map { it.title })
+                a.clearSnackbars()
+                shot("21_playlists_with_dynamic")
+
+                a.screen().list().row("Not on the road").performClick()
+                waitFor("dynamic detail") { a.screen().javaClass.simpleName == "PlaylistFragment" }
+                assertEquals("Difference of All songs, Road trip", a.screen().requireView().findViewById<android.widget.TextView>(R.id.progress).text.toString())
+                shot("22_dynamic_detail")
+                a.onBackPressedDispatcher.onBackPressed()
+                idle()
+
+                // Road trip can't be deleted while the dynamic playlist uses it.
+                PlaylistActions.delete(a.screen(), vm(a), catalog.playlists.first { it.name == "Road trip" }.id)
+                idle()
+                shot("23_delete_in_use")
+                latestAlert().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                idle()
+                assertEquals(true, catalog.playlists.any { it.name == "Road trip" })
 
                 // Last, as the popup stays open: a playlist's ⋮ menu.
                 a.screen().list().row("Workout").findViewById<View>(R.id.action1).performClick()

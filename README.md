@@ -20,6 +20,10 @@ symmetric difference).
 - **Milestone 3 (done):** playback in the background with notification and
   lock-screen controls; In order / Shuffle / Repeat one; sleep timer with a
   2.5 s fade-out whose countdown waits while music is paused.
+- **Milestone 4 (done):** dynamic playlists. Pick an operation (union,
+  intersection, difference, symmetric difference) and the playlists to combine,
+  *All songs* included; a dynamic playlist can use other dynamic ones. Playlists
+  used by a dynamic one can't be deleted, and loops are refused.
 
 ## Running the tests
 

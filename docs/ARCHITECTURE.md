@@ -120,9 +120,17 @@ app/
                          base classes, SearchField, Dialogs, SongActions/PlaylistActions,
                          Format (durations, error messages)
     screens/             PlaylistsFragment, AllSongsFragment, NewSongsFragment,
-                         PlaylistFragment (drag to reorder), SongPickerSheet, PlaylistPickerSheet
-                         DynamicEditor, Settings                            [milestones 4–5]
+                         PlaylistFragment (drag to reorder), SongPickerSheet, PlaylistPickerSheet,
+                         DynamicEditorFragment + OperandPickerSheet
+                         Settings                                           [milestone 5]
 ```
+
+The dynamic editor edits a flat `SetFormula` (one operation over a list of
+playlist refs, `ui/common/SetFormula`) and saves it as an `Expr`. Deeper nesting
+comes from using another dynamic playlist as an operand, so the editor never
+needs a tree view. Validation (too few operands, unknown refs, loops) is the
+core's `validateExpression`; the operand picker already hides choices that would
+loop, using `view.reaches`.
 
 Every list screen extends `ListScreen` and only says which rows to show and
 what tapping them does. Rows are plain data (`Row`), built off the main thread
