@@ -5,6 +5,9 @@ app), synchronised through **Google Drive**. Its distinguishing feature is
 **dynamic playlists** built with set operations.
 
 Status: plan agreed, no code yet.
+Detailed specs: [`spec/FORMAT.md`](../spec/FORMAT.md),
+[`spec/SEMANTICS.md`](../spec/SEMANTICS.md), [`spec/SYNC.md`](../spec/SYNC.md),
+[`docs/ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ---
 
@@ -32,19 +35,13 @@ Status: plan agreed, no code yet.
 ## 3. Repository layout
 
 ```
-/spec/                 Data format + operation semantics (source of truth)
-  testcases/*.json     Shared input → expected output vectors
-/android/
-  core/                Pure Kotlin (no Android): model, set algebra, op log, reducer, search
-  app/                 Android: scanner, store, sync, playback, UI
-/desktop/
-  setmusicplayer/      Python package
-    core/              Mirror of android/core, tested against the same vectors
-    store/ scanner/ drive/ sync/ server/
-  web/                 index.html + ES modules
-  start_setmusicplayer.pyw   Startup-folder launcher (no console window)
-/docs/                 PLAN.md, SETUP.md (Google Cloud, Xiaomi settings, PC install)
+/spec/          FORMAT.md, SEMANTICS.md, SYNC.md + testcases/ (source of truth)
+/android/       :core (pure Kotlin) + :app (Android)
+/desktop/       setmusicplayer/ (Python package) + web/ + start_setmusicplayer.pyw
+/docs/          PLAN.md, ARCHITECTURE.md, SETUP.md
 ```
+
+Details: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## 4. Concepts and data model
 
@@ -69,10 +66,12 @@ hashing whole files on first scan.
 
 ### 4.3 Entities
 - **Song** (synced): `id`, `title`, `artist`, `durationMs`, `ext`,
-  `originalName`, `markedAt`, `driveFileId`.
+  `originalName`, marked flag (unmarked songs stay as tombstones).
+  Exact schema: [`spec/FORMAT.md`](../spec/FORMAT.md) §4.
 - **Local file map** (per device, not synced): `songId → local path/URI`.
 - **Playlist** (synced): `id`, `name`, `kind`:
-  - `static`: ordered list of song ids (new songs appended).
+  - `static`: ordered set of song ids (no duplicates; new songs go to the end;
+    **manual reordering** by drag & drop on phone and PC).
   - `dynamic`: an expression.
 - **All songs**: a built-in, read-only playlist = all marked songs, newest marked first.
 
@@ -131,20 +130,20 @@ Case- and accent-insensitive substring match on title, artist and filename. Avai
 
 ### 5.5 Google Drive sync
 - One sign-in per device. Scope `drive.file`: the app only sees files it created.
-- Drive folder `SetMusicPlayer/`:
-  - `songs/<songId>.<ext>`: audio of marked songs,
-  - `log/<deviceId>.jsonl`: each device's **own** change log,
-  - `snapshot.json`: periodic compaction.
-- **Conflict-free design:** devices never write the same file. State = fold of
-  all logs ordered by (hybrid logical clock, deviceId). Each field and each
-  playlist membership is last-writer-wins, so offline edits on phone and PC merge.
+- Drive folder `SetMusicPlayer/`: `songs/` (audio of marked songs), `ops/`
+  (immutable batches of changes, one file per batch, named by device),
+  `snapshots/` (one per device, for compaction). See [`spec/FORMAT.md`](../spec/FORMAT.md) §5.
+- **Conflict-free design:** devices never write the same file. Each field and each
+  playlist membership is a last-writer-wins register stamped with a hybrid logical
+  clock, so offline edits on phone and PC merge in any order. See
+  [`spec/SEMANTICS.md`](../spec/SEMANTICS.md) §2 and [`spec/SYNC.md`](../spec/SYNC.md).
 - **Operations:** `song.mark`, `song.unmark`, `playlist.create`,
   `playlist.rename`, `playlist.delete`, `playlist.addSong`,
-  `playlist.removeSong`, `playlist.setExpression`. Unmark invalidates
+  `playlist.removeSong`, `playlist.moveSong`, `playlist.setExpression`. Unmark invalidates
   memberships added before it.
 - **Phone triggers:** app open/foreground, a few seconds after a local
-  change, and one periodic WorkManager job. Nothing runs while idle. Audio
-  transfers on Wi-Fi only; metadata on any network.
+  change, and one periodic WorkManager job. Nothing runs while idle. Any
+  network (Wi-Fi or mobile data) is used.
 - **Phone downloads:** songs marked elsewhere (e.g. PC) download to
   `Music/SetMusicPlayer/`. If such a song is later unmarked, the app removes
   the copy it downloaded. Files the user downloaded are never deleted.
@@ -166,20 +165,9 @@ Case- and accent-insensitive substring match on title, artist and filename. Avai
 
 ## 6. Code structure
 
-**android/core** (pure Kotlin, unit-tested with the shared vectors)
-`model/`, `expr/` (evaluate, validate, cycle check), `oplog/` (ops, HLC,
-reducer), `search/` (normalisation, matching).
-
-**android/app**
-`scanner/` (MediaStore query, exclusions, observer, hash cache) ·
-`store/` (JSON persistence) · `auth/` · `sync/` (DriveClient, SyncEngine,
-SyncWorker) · `playback/` (PlaybackService, QueueBuilder, SleepTimer) ·
-`ui/` (New, All songs, Playlists, Playlist detail, Dynamic editor, pickers,
-mini-player, timer dialog).
-
-**desktop/setmusicplayer**: the same layering: `core/`, `store/`, `scanner/`
-(folder watcher), `drive/`, `sync/`, `server/` (REST API + audio streaming),
-plus `web/`.
+See [`ARCHITECTURE.md`](ARCHITECTURE.md): layers (core → data → services → ui),
+module lists for Android and PC, data flow, playback, HTTP API, shared test cases,
+and extension checklists.
 
 ## 7. Milestones
 
@@ -195,5 +183,5 @@ plus `web/`.
 
 ## 8. Not included (possible later, only on request)
 
-Manual reordering of static playlists, editing song metadata, queue/"play
+Editing song metadata, queue/"play
 next", equaliser, lyrics, iOS.

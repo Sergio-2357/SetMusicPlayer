@@ -1,0 +1,278 @@
+# Data format (format version 1)
+
+This file defines **what is stored**: identifiers, clocks, the library state,
+operations, and the files on Google Drive and on each device. **How** the data
+is interpreted (merging, playlist evaluation, ordering) is in
+[`SEMANTICS.md`](SEMANTICS.md). **When and how** it moves between devices is
+in [`SYNC.md`](SYNC.md).
+
+Both implementations (Kotlin on Android, Python on PC) must follow this spec
+exactly. The shared test cases in `spec/testcases/` are the executable version.
+
+General rules:
+- All files are UTF-8 JSON. Object key order has no meaning.
+- Every top-level file has `"format": 1`. A reader that finds a higher number
+  must not write anything to that store (see SYNC.md §7).
+- Unknown fields must be preserved when a file is rewritten and otherwise
+  ignored. This lets future versions add fields without breaking older apps.
+
+---
+
+## 1. Identifiers
+
+| Name | Format | Example | Notes |
+|---|---|---|---|
+| `songId` | 32 lowercase hex chars | `"9f2c…e1"` | Content fingerprint, §1.1 |
+| `playlistId` | 26 chars, Crockford base32, lowercase | `"01hz3k…"` | Random 128-bit |
+| `deviceId` | 10 chars `[a-z0-9]` | `"k3p9x0a2mz"` | Random, created on first run |
+| `"all"` | literal | `"all"` | Reserved id of the built-in **All songs** playlist |
+
+### 1.1 Song fingerprint
+```
+input  = u64_big_endian(file_size) ‖ first 256 KiB ‖ last 256 KiB
+         (if file_size ≤ 512 KiB: u64_big_endian(file_size) ‖ whole file)
+songId = lowercase_hex(SHA-256(input))[0:32]
+```
+The fingerprint is computed once per file and cached (§6.3). The same bytes
+always give the same id on every device. A second download of the same song
+has the same id, so it is automatically the same song.
+
+## 2. Clock (HLC)
+
+Every change carries a **hybrid logical clock** timestamp: a string that sorts
+correctly with plain string comparison.
+
+```
+hlc = <millis: 13 decimal digits, zero-padded> "-" <counter: 4 hex digits> "-" <deviceId>
+e.g. "1765400000000-0000-k3p9x0a2mz"
+```
+
+- `millis` is wall-clock milliseconds since the Unix epoch.
+- `counter` breaks ties within the same millisecond.
+- `deviceId` makes every clock unique.
+- The rules for generating and advancing clocks are in SEMANTICS.md §1.
+
+## 3. Registers
+
+A **register** is a value tagged with the clock of the change that set it:
+
+```json
+{"v": <value>, "c": "<hlc>"}
+```
+
+On merge, the register with the greater `c` wins (SEMANTICS.md §2).
+
+## 4. Library state
+
+The full synced state. The same schema is used for Drive snapshots (§5.3) and
+the local state cache (§6.2).
+
+```json
+{
+  "format": 1,
+  "songs": {
+    "<songId>": {
+      "meta":       {"v": {"title": "…", "artist": "…", "durationMs": 215000,
+                           "ext": "mp3", "originalName": "Song.mp3"},
+                     "c": "<hlc>"},
+      "marked":     {"v": true, "c": "<hlc>"},
+      "unmarkedAt": "<hlc>" | null
+    }
+  },
+  "playlists": {
+    "<playlistId>": {
+      "kind":      "static" | "dynamic",
+      "createdAt": "<hlc>",
+      "name":      {"v": "Chill", "c": "<hlc>"},
+      "deleted":   {"v": false, "c": "<hlc>"},
+      "expr":      {"v": <Expr> | null, "c": "<hlc>"},
+      "members": {
+        "<songId>": {
+          "in":  {"v": true, "c": "<hlc>"},
+          "pos": {"v": "a0V", "c": "<hlc>"}
+        }
+      }
+    }
+  }
+}
+```
+
+Field notes:
+- `songs` contains every song that was **ever** marked; unmarked ones stay as
+  tombstones (`marked.v = false`). Tombstones are what stop a deleted song from
+  coming back from another device.
+- `meta` is read from the file's tags when the song is first marked. `title`
+  falls back to the file name without its extension; `artist` may be `""`.
+- `unmarkedAt` is the greatest clock of any unmark of this song (SEMANTICS.md §3).
+- `kind` and `createdAt` never change after creation.
+- `expr` is used only when `kind = "dynamic"`; `members` only when `kind = "static"`.
+- `members` keeps removed entries (`in.v = false`) as tombstones.
+- `pos` is a fractional-index key (SEMANTICS.md §5).
+- A playlist contains a song at most once; it is a set.
+
+### 4.1 Expression (`Expr`)
+
+```json
+{"ref": "<playlistId>" | "all"}
+{"op": "union" | "intersection" | "difference" | "symmetric_difference",
+ "args": [<Expr>, <Expr>, ...]}
+```
+
+- Every operator takes at least 2 `args`.
+- `difference` means `args[0] − args[1] − args[2] …`.
+- `symmetric_difference` is a left fold over `args`.
+
+Example: "All songs except Sad and Workout":
+
+```json
+{"op": "difference", "args": [{"ref": "all"}, {"ref": "01hz…sad"}, {"ref": "01hz…wrk"}]}
+```
+
+## 5. Google Drive layout
+
+All files live under one folder in the user's My Drive. They are created by
+the app, which is required by the `drive.file` permission scope.
+
+```
+SetMusicPlayer/
+  format.json                      {"format": 1}
+  devices/<deviceId>.json          {"format":1, "name":"Phone", "platform":"android", "lastSync":"<hlc>"}
+  ops/<deviceId>-<seq>.json        one batch of operations (§5.2), immutable
+  snapshots/<deviceId>.json        that device's full state (§5.3), overwritten by its owner only
+  songs/<songId>.<ext>             audio of marked songs, immutable
+```
+
+**Ownership rule:** a device creates or overwrites only files with its own
+`deviceId` in the name. `songs/` and `format.json` are the exceptions:
+`songs/` files are immutable and named by content, so concurrent creation is
+harmless, and duplicates are cleaned up (SYNC.md §4). Because of this rule, two
+devices can never overwrite each other's work.
+
+Each `songs/` file also carries Drive `appProperties`: `{"songId": "<songId>"}`.
+
+### 5.1 Sequence numbers
+`seq` is a per-device counter starting at 1, written as 8 digits
+(`k3p9x0a2mz-00000042.json`). A file with a given name is written once and never
+modified.
+
+### 5.2 Operation batch file
+
+```json
+{
+  "format": 1,
+  "device": "k3p9x0a2mz",
+  "seq": 42,
+  "ops": [ <Op>, ... ]
+}
+```
+
+### 5.3 Snapshot file
+The library state (§4) plus:
+
+```json
+{
+  "format": 1,
+  "device": "k3p9x0a2mz",
+  "covers": {"k3p9x0a2mz": 42, "pc0000abcd": 17},
+  "songs": {…},
+  "playlists": {…}
+}
+```
+
+`covers[d] = n` means the snapshot already includes every operation in
+`ops/d-00000001 … ops/d-n`.
+
+## 6. Operations
+
+Every change to the library is an operation. Operations are the only way
+state changes, on every device. Every op has `t` (type) and `c` (HLC).
+
+| `t` | Fields | Effect (details in SEMANTICS.md §3) |
+|---|---|---|
+| `song.mark` | `song`, `meta` | marked := true; meta := meta |
+| `song.unmark` | `song` | marked := false; unmarkedAt := max(unmarkedAt, c) |
+| `playlist.create` | `pl`, `kind`, `name`, `expr?` | creates the playlist |
+| `playlist.rename` | `pl`, `name` | name := name |
+| `playlist.delete` | `pl` | deleted := true |
+| `playlist.setExpression` | `pl`, `expr` | expr := expr (dynamic only) |
+| `playlist.addSong` | `pl`, `song`, `pos` | member.in := true; member.pos := pos |
+| `playlist.removeSong` | `pl`, `song` | member.in := false |
+| `playlist.moveSong` | `pl`, `song`, `pos` | member.pos := pos |
+
+Example:
+
+```json
+{"t": "playlist.addSong", "c": "1765400000000-0000-k3p9x0a2mz",
+ "pl": "01hz3k5m7q9s1t3v5w7x9y0a2b", "song": "9f2c…e1", "pos": "a0V"}
+```
+
+Adding a candidate to a playlist emits two ops, `song.mark` then
+`playlist.addSong`, each with its own clock (increasing).
+
+## 7. Device-local files
+
+These files are never synced. They live in the app's private storage: Android
+`filesDir/`, PC `%APPDATA%\SetMusicPlayer\`. They are always written
+atomically (write `*.tmp`, fsync, rename), except the outbox, which is
+append-only.
+
+```
+device.json            {"format":1, "deviceId":"…", "name":"Phone", "lastHlc":"<hlc>", "nextSeq":43}
+library/state.json     cached library state (§4) — fast startup, rebuilt if lost
+library/outbox.jsonl   one Op per line, applied locally but not yet uploaded
+sync/sync.json         see §7.1
+files/index.json       see §7.2
+settings.json          {"format":1, "playMode":"in_order", "lastTimerMinutes":30}
+```
+
+PC only:
+
+```
+config.json            {"format":1, "port":8765, "watchFolder":"C:\\Users\\…\\Downloads"}
+token.json             Google OAuth refresh token (never put inside a synced folder)
+audio/<songId>.<ext>   app-owned audio: dropped files and downloaded songs
+logs/app.log           rotating log (no console under pythonw)
+```
+
+Android: app-owned audio (downloaded from Drive) is stored through MediaStore in
+`Music/SetMusicPlayer/<title> - <songId[0:8]>.<ext>`. Android's Google sign-in
+manages the Drive authorization itself, so there is no token file.
+
+### 7.1 `sync/sync.json`
+
+```json
+{
+  "format": 1,
+  "driveFolders": {"root": "<fileId>", "ops": "<fileId>", "snapshots": "<fileId>",
+                   "songs": "<fileId>", "devices": "<fileId>"},
+  "changesPageToken": "…",
+  "applied": {"k3p9x0a2mz": 42, "pc0000abcd": 17},
+  "ownSnapshotSeq": 40,
+  "driveSongs": {"<songId>": "<fileId>"}
+}
+```
+
+- `applied[d]` is the highest seq of device `d` whose ops are merged locally.
+- `driveSongs` caches which songs already have audio on Drive.
+
+### 7.2 `files/index.json`
+Links local files to fingerprints. It is also the fingerprint cache.
+
+```json
+{
+  "format": 1,
+  "files": {
+    "<local key>": {
+      "size": 5321456, "mtime": 1765400000, "songId": "9f2c…e1",
+      "title": "…", "artist": "…", "durationMs": 215000,
+      "addedAt": 1765400000, "owner": "user" | "app"
+    }
+  }
+}
+```
+
+- The local key is the MediaStore content URI on Android and the absolute path on PC.
+- If `size` or `mtime` changed, the file is fingerprinted again.
+- `owner: "app"` marks copies the app downloaded or received by drop. Only those
+  may be deleted by the app (SYNC.md §4).
+- Candidates are the entries whose `songId` is not currently marked.
