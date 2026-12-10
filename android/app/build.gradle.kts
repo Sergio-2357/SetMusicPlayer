@@ -10,8 +10,8 @@ android {
         applicationId = "app.setmusicplayer"
         minSdk = 29
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.4.1"
     }
 
     // A fixed key, kept in the repo, so every build (from any machine) installs as an

@@ -100,6 +100,10 @@ class PlaybackServiceTest {
         assertEquals(true, result)
         waitFor("playing") { remote.state.value.songId != null }
         val first = remote.state.value.songId
+        // The screens must hear that music plays (progress bar), and the service must
+        // be in the foreground so it survives the app going to the background.
+        waitFor("screens see playing") { remote.state.value.isPlaying }
+        waitFor("foreground") { shadowOf(service).lastForegroundNotification != null }
         assertEquals(container.catalog.value!!.allSongs.first().id, first)
         assertNull(remote.state.value.timer)
 

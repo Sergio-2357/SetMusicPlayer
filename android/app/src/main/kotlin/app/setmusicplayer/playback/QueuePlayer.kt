@@ -2,6 +2,8 @@ package app.setmusicplayer.playback
 
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Proxy
 
 /**
  * The player the media session (notification, lock screen, headphones) sees:
@@ -23,11 +25,27 @@ class QueuePlayer(player: Player, private val engine: PlaybackEngine) : Forwardi
 
     // ForwardingPlayer passes ExoPlayer's own command list to listeners; the
     // session would then forget next/previous. Report ours instead.
+    // A Proxy, not Kotlin's `by listener`: delegation skips Player.Listener's Java
+    // default methods (onIsPlayingChanged, ...), so the session would never hear
+    // that music is playing and would not keep the service in the foreground.
     override fun addListener(listener: Player.Listener) {
-        val wrapper = object : Player.Listener by listener {
-            override fun onAvailableCommandsChanged(availableCommands: Player.Commands) =
-                listener.onAvailableCommandsChanged(this@QueuePlayer.availableCommands)
-        }
+        val wrapper = Proxy.newProxyInstance(
+            Player.Listener::class.java.classLoader,
+            arrayOf(Player.Listener::class.java),
+        ) { proxy, method, args ->
+            when (method.name) {
+                // Identity, so removeListener finds the wrapper again.
+                "equals" -> return@newProxyInstance proxy === args?.get(0)
+                "hashCode" -> return@newProxyInstance System.identityHashCode(proxy)
+                "toString" -> return@newProxyInstance "QueuePlayer.Listener($listener)"
+            }
+            val forwarded = if (method.name == "onAvailableCommandsChanged") arrayOf<Any>(availableCommands) else args
+            try {
+                method.invoke(listener, *(forwarded ?: emptyArray()))
+            } catch (e: InvocationTargetException) {
+                throw e.targetException
+            }
+        } as Player.Listener
         wrappers[listener] = wrapper
         super.addListener(wrapper)
     }
