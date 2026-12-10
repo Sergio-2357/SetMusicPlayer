@@ -150,6 +150,14 @@ Case- and accent-insensitive substring match on title, artist and filename. Avai
 - **Phone downloads:** songs marked elsewhere (e.g. PC) download to
   `Music/SetMusicPlayer/`. If such a song is later unmarked, the app removes
   the copy it downloaded. Files the user downloaded are never deleted.
+- **Drive space (requirement):** the library is ~8.4 GB and the Drive account
+  has 15 GB, so audio must be stored compressed to leave room to grow. MP3/AAC
+  files are already compressed (zipping saves almost nothing), so this means
+  re-encoding the Drive copy to a smaller lossy format (e.g. Opus at ~96–128 kbps,
+  roughly half the size of typical MP3s). To decide in step 5: format and bitrate,
+  which device re-encodes (preferably the PC, to save phone battery), and whether
+  phones play the smaller copy or keep the original. Song identity must stay
+  the fingerprint of the original, so a re-encoded copy is still the same song.
 - To verify early in step 5: `drive.file` access shared between the Android and
   desktop OAuth clients of the same Cloud project. Fallback: full `drive` scope
   (works for personal use, shows an "unverified app" notice once).
@@ -178,7 +186,7 @@ and extension checklists.
 2. Android: scanning, New list, marking, static playlists, All songs, search.
 3. Android: playback service, modes, sleep timer.
 4. Android: dynamic playlists (editor, evaluation, delete protection).
-5. Android: Drive sign-in and sync.
+5. Android: Drive sign-in and sync, with compressed audio on Drive (§5.5).
 6. PC: server, watched folder, drag & drop, sync, web UI, sleep timer.
 7. Startup launcher and `docs/SETUP.md` (Google Cloud project with OAuth in
    "In production" mode so tokens don't expire every 7 days; Xiaomi
