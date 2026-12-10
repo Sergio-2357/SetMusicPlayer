@@ -1,0 +1,68 @@
+{
+ "normalize": [
+  {
+   "input": "Canción  Nº 5",
+   "expected": "cancion no 5"
+  },
+  {
+   "input": "  ÉLAN\tvital\n",
+   "expected": "elan vital"
+  },
+  {
+   "input": "Mötley Crüe",
+   "expected": "motley crue"
+  },
+  {
+   "input": "ﬁre",
+   "expected": "fire"
+  },
+  {
+   "input": "Ａｂｃ",
+   "expected": "abc"
+  },
+  {
+   "input": "a b",
+   "expected": "a b"
+  },
+  {
+   "input": "İstanbul",
+   "expected": "istanbul"
+  },
+  {
+   "input": "",
+   "expected": ""
+  }
+ ],
+ "matches": [
+  {
+   "query": "cancion",
+   "text": "Canción Nº 5 - Artista",
+   "expected": true
+  },
+  {
+   "query": "ART can",
+   "text": "Canción Nº 5 - Artista",
+   "expected": true
+  },
+  {
+   "query": "nº 6",
+   "text": "Canción Nº 5 - Artista",
+   "expected": false
+  },
+  {
+   "query": "   ",
+   "text": "anything",
+   "expected": true
+  },
+  {
+   "query": "crue motley",
+   "text": "Mötley Crüe",
+   "expected": true
+  },
+  {
+   "query": "xyz",
+   "text": "",
+   "expected": false
+  }
+ ]
+}

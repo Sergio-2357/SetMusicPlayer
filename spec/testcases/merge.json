@@ -1,0 +1,554 @@
+{
+ "cases": [
+  {
+   "name": "mark then unmark (any order)",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "One",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "One.mp3"
+     }
+    },
+    {
+     "t": "song.unmark",
+     "c": "0000000000002-0000-bbbbbbbbbb",
+     "song": "s1"
+    }
+   ],
+   "expected": {
+    "songs": {
+     "s1": {
+      "meta": {
+       "v": {
+        "title": "One",
+        "artist": "",
+        "durationMs": 180000,
+        "ext": "mp3",
+        "originalName": "One.mp3"
+       },
+       "c": "0000000000001-0000-aaaaaaaaaa"
+      },
+      "marked": {
+       "v": false,
+       "c": "0000000000002-0000-bbbbbbbbbb"
+      },
+      "unmarkedAt": "0000000000002-0000-bbbbbbbbbb"
+     }
+    },
+    "playlists": {}
+   }
+  },
+  {
+   "name": "re-mark after unmark keeps unmarkedAt",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "One",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "One.mp3"
+     }
+    },
+    {
+     "t": "song.unmark",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "song": "s1"
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000003-0000-bbbbbbbbbb",
+     "song": "s1",
+     "meta": {
+      "title": "One",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "One.mp3"
+     }
+    }
+   ],
+   "expected": {
+    "songs": {
+     "s1": {
+      "meta": {
+       "v": {
+        "title": "One",
+        "artist": "",
+        "durationMs": 180000,
+        "ext": "mp3",
+        "originalName": "One.mp3"
+       },
+       "c": "0000000000003-0000-bbbbbbbbbb"
+      },
+      "marked": {
+       "v": true,
+       "c": "0000000000003-0000-bbbbbbbbbb"
+      },
+      "unmarkedAt": "0000000000002-0000-aaaaaaaaaa"
+     }
+    },
+    "playlists": {}
+   }
+  },
+  {
+   "name": "two unmarks: max unmarkedAt",
+   "ops": [
+    {
+     "t": "song.unmark",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "song": "s1"
+    },
+    {
+     "t": "song.unmark",
+     "c": "0000000000004-0000-bbbbbbbbbb",
+     "song": "s1"
+    }
+   ],
+   "expected": {
+    "songs": {
+     "s1": {
+      "marked": {
+       "v": false,
+       "c": "0000000000005-0000-aaaaaaaaaa"
+      },
+      "unmarkedAt": "0000000000005-0000-aaaaaaaaaa"
+     }
+    },
+    "playlists": {}
+   }
+  },
+  {
+   "name": "concurrent renames: later clock wins; tie on millis broken by device",
+   "ops": [
+    {
+     "t": "playlist.create",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "Chill"
+    },
+    {
+     "t": "playlist.rename",
+     "c": "0000000000010-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "name": "Calm"
+    },
+    {
+     "t": "playlist.rename",
+     "c": "0000000000010-0000-bbbbbbbbbb",
+     "pl": "pA",
+     "name": "Relax"
+    },
+    {
+     "t": "playlist.rename",
+     "c": "0000000000009-0000-bbbbbbbbbb",
+     "pl": "pA",
+     "name": "Old"
+    }
+   ],
+   "expected": {
+    "songs": {},
+    "playlists": {
+     "pA": {
+      "kind": "static",
+      "createdAt": "0000000000001-0000-aaaaaaaaaa",
+      "name": {
+       "v": "Relax",
+       "c": "0000000000010-0000-bbbbbbbbbb"
+      },
+      "deleted": {
+       "v": false,
+       "c": "0000000000001-0000-aaaaaaaaaa"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "membership add/remove/move",
+   "ops": [
+    {
+     "t": "playlist.create",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "P"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s2",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.removeSong",
+     "c": "0000000000004-0000-bbbbbbbbbb",
+     "pl": "pA",
+     "song": "s1"
+    },
+    {
+     "t": "playlist.moveSong",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s2",
+     "pos": "Zz"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000006-0000-bbbbbbbbbb",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a2"
+    }
+   ],
+   "expected": {
+    "songs": {},
+    "playlists": {
+     "pA": {
+      "kind": "static",
+      "createdAt": "0000000000001-0000-aaaaaaaaaa",
+      "name": {
+       "v": "P",
+       "c": "0000000000001-0000-aaaaaaaaaa"
+      },
+      "deleted": {
+       "v": false,
+       "c": "0000000000001-0000-aaaaaaaaaa"
+      },
+      "members": {
+       "s1": {
+        "in": {
+         "v": true,
+         "c": "0000000000006-0000-bbbbbbbbbb"
+        },
+        "pos": {
+         "v": "a2",
+         "c": "0000000000006-0000-bbbbbbbbbb"
+        }
+       },
+       "s2": {
+        "in": {
+         "v": true,
+         "c": "0000000000003-0000-aaaaaaaaaa"
+        },
+        "pos": {
+         "v": "Zz",
+         "c": "0000000000005-0000-aaaaaaaaaa"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "move older than add keeps add's position",
+   "ops": [
+    {
+     "t": "playlist.create",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "P"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.moveSong",
+     "c": "0000000000004-0000-bbbbbbbbbb",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a0"
+    }
+   ],
+   "expected": {
+    "songs": {},
+    "playlists": {
+     "pA": {
+      "kind": "static",
+      "createdAt": "0000000000001-0000-aaaaaaaaaa",
+      "name": {
+       "v": "P",
+       "c": "0000000000001-0000-aaaaaaaaaa"
+      },
+      "deleted": {
+       "v": false,
+       "c": "0000000000001-0000-aaaaaaaaaa"
+      },
+      "members": {
+       "s1": {
+        "in": {
+         "v": true,
+         "c": "0000000000005-0000-aaaaaaaaaa"
+        },
+        "pos": {
+         "v": "a1",
+         "c": "0000000000005-0000-aaaaaaaaaa"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "lazy creation: ops before playlist.create",
+   "ops": [
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-bbbbbbbbbb",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.rename",
+     "c": "0000000000004-0000-bbbbbbbbbb",
+     "pl": "pA",
+     "name": "New"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "Old"
+    }
+   ],
+   "expected": {
+    "songs": {},
+    "playlists": {
+     "pA": {
+      "kind": "static",
+      "createdAt": "0000000000001-0000-aaaaaaaaaa",
+      "name": {
+       "v": "New",
+       "c": "0000000000004-0000-bbbbbbbbbb"
+      },
+      "deleted": {
+       "v": false,
+       "c": "0000000000001-0000-aaaaaaaaaa"
+      },
+      "members": {
+       "s1": {
+        "in": {
+         "v": true,
+         "c": "0000000000003-0000-bbbbbbbbbb"
+        },
+        "pos": {
+         "v": "a0",
+         "c": "0000000000003-0000-bbbbbbbbbb"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "delete wins over earlier rename, later rename still recorded",
+   "ops": [
+    {
+     "t": "playlist.create",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "P"
+    },
+    {
+     "t": "playlist.delete",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pA"
+    },
+    {
+     "t": "playlist.rename",
+     "c": "0000000000006-0000-bbbbbbbbbb",
+     "pl": "pA",
+     "name": "Q"
+    }
+   ],
+   "expected": {
+    "songs": {},
+    "playlists": {
+     "pA": {
+      "kind": "static",
+      "createdAt": "0000000000001-0000-aaaaaaaaaa",
+      "name": {
+       "v": "Q",
+       "c": "0000000000006-0000-bbbbbbbbbb"
+      },
+      "deleted": {
+       "v": true,
+       "c": "0000000000005-0000-aaaaaaaaaa"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "dynamic expression LWW",
+   "ops": [
+    {
+     "t": "playlist.create",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "pl": "pD",
+     "kind": "dynamic",
+     "name": "D",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "pB"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.setExpression",
+     "c": "0000000000003-0000-bbbbbbbbbb",
+     "pl": "pD",
+     "expr": {
+      "op": "difference",
+      "args": [
+       {
+        "ref": "all"
+       },
+       {
+        "ref": "pA"
+       }
+      ]
+     }
+    }
+   ],
+   "expected": {
+    "songs": {},
+    "playlists": {
+     "pD": {
+      "kind": "dynamic",
+      "createdAt": "0000000000001-0000-aaaaaaaaaa",
+      "name": {
+       "v": "D",
+       "c": "0000000000001-0000-aaaaaaaaaa"
+      },
+      "deleted": {
+       "v": false,
+       "c": "0000000000001-0000-aaaaaaaaaa"
+      },
+      "expr": {
+       "v": {
+        "op": "difference",
+        "args": [
+         {
+          "ref": "all"
+         },
+         {
+          "ref": "pA"
+         }
+        ]
+       },
+       "c": "0000000000003-0000-bbbbbbbbbb"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "equal clocks with different values (corrupt data): greater canonical JSON wins",
+   "ops": [
+    {
+     "t": "playlist.rename",
+     "c": "0000000000007-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "name": "Abc"
+    },
+    {
+     "t": "playlist.rename",
+     "c": "0000000000007-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "name": "Zed"
+    }
+   ],
+   "expected": {
+    "songs": {},
+    "playlists": {
+     "pA": {
+      "name": {
+       "v": "Zed",
+       "c": "0000000000007-0000-aaaaaaaaaa"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "unknown meta fields preserved",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "X",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "X.mp3",
+      "futureField": {
+       "k": 1
+      }
+     }
+    }
+   ],
+   "expected": {
+    "songs": {
+     "s1": {
+      "meta": {
+       "v": {
+        "title": "X",
+        "artist": "",
+        "durationMs": 180000,
+        "ext": "mp3",
+        "originalName": "X.mp3",
+        "futureField": {
+         "k": 1
+        }
+       },
+       "c": "0000000000001-0000-aaaaaaaaaa"
+      },
+      "marked": {
+       "v": true,
+       "c": "0000000000001-0000-aaaaaaaaaa"
+      }
+     }
+    },
+    "playlists": {}
+   }
+  }
+ ]
+}

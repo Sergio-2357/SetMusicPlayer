@@ -1,0 +1,559 @@
+{
+ "cases": [
+  {
+   "name": "plain",
+   "segments": [
+    {
+     "pattern": 1000
+    }
+   ],
+   "payload": [
+    0,
+    1000
+   ],
+   "songId": "c24cbbb37a4586faf06c46ef767c22f8",
+   "reference": true
+  },
+  {
+   "name": "mp3 id3v2 + id3v1",
+   "segments": [
+    {
+     "ascii": "ID3"
+    },
+    {
+     "hex": "04000000000014"
+    },
+    {
+     "fill": 0,
+     "count": 20
+    },
+    {
+     "pattern": 1000
+    },
+    {
+     "ascii": "TAG"
+    },
+    {
+     "fill": 32,
+     "count": 125
+    }
+   ],
+   "payload": [
+    30,
+    1030
+   ],
+   "songId": "c24cbbb37a4586faf06c46ef767c22f8",
+   "reference": true,
+   "sameAs": "plain"
+  },
+  {
+   "name": "mp3 other tags: bigger id3v2 + apev2 with header",
+   "segments": [
+    {
+     "ascii": "ID3"
+    },
+    {
+     "hex": "03000000000100"
+    },
+    {
+     "fill": 85,
+     "count": 128
+    },
+    {
+     "pattern": 1000
+    },
+    {
+     "ascii": "APETAGEX"
+    },
+    {
+     "hex": "d00700003400000001000000000000a0"
+    },
+    {
+     "fill": 0,
+     "count": 8
+    },
+    {
+     "fill": 65,
+     "count": 20
+    },
+    {
+     "ascii": "APETAGEX"
+    },
+    {
+     "hex": "d0070000340000000100000000000080"
+    },
+    {
+     "fill": 0,
+     "count": 8
+    }
+   ],
+   "payload": [
+    138,
+    1138
+   ],
+   "songId": "c24cbbb37a4586faf06c46ef767c22f8",
+   "reference": true,
+   "sameAs": "plain"
+  },
+  {
+   "name": "mp3 two id3v2 tags, one with footer, then apev2 and id3v1",
+   "segments": [
+    {
+     "ascii": "ID3"
+    },
+    {
+     "hex": "04001000000005"
+    },
+    {
+     "fill": 1,
+     "count": 5
+    },
+    {
+     "ascii": "3DI"
+    },
+    {
+     "hex": "04001000000005"
+    },
+    {
+     "ascii": "ID3"
+    },
+    {
+     "hex": "03000000000002"
+    },
+    {
+     "fill": 2,
+     "count": 2
+    },
+    {
+     "pattern": 1000
+    },
+    {
+     "fill": 65,
+     "count": 20
+    },
+    {
+     "ascii": "APETAGEX"
+    },
+    {
+     "hex": "d0070000340000000100000000000000"
+    },
+    {
+     "fill": 0,
+     "count": 8
+    },
+    {
+     "ascii": "TAG"
+    },
+    {
+     "fill": 32,
+     "count": 125
+    }
+   ],
+   "payload": [
+    37,
+    1037
+   ],
+   "songId": "c24cbbb37a4586faf06c46ef767c22f8",
+   "reference": true,
+   "sameAs": "plain"
+  },
+  {
+   "name": "flac",
+   "segments": [
+    {
+     "ascii": "fLaC"
+    },
+    {
+     "hex": "00000022"
+    },
+    {
+     "fill": 9,
+     "count": 34
+    },
+    {
+     "hex": "8400000a"
+    },
+    {
+     "fill": 67,
+     "count": 10
+    },
+    {
+     "pattern": 1000
+    }
+   ],
+   "payload": [
+    56,
+    1056
+   ],
+   "songId": "c24cbbb37a4586faf06c46ef767c22f8",
+   "reference": true,
+   "sameAs": "plain"
+  },
+  {
+   "name": "flac with longer comments",
+   "segments": [
+    {
+     "ascii": "fLaC"
+    },
+    {
+     "hex": "00000022"
+    },
+    {
+     "fill": 9,
+     "count": 34
+    },
+    {
+     "hex": "04000003"
+    },
+    {
+     "fill": 7,
+     "count": 3
+    },
+    {
+     "hex": "84000014"
+    },
+    {
+     "fill": 68,
+     "count": 20
+    },
+    {
+     "pattern": 1000
+    }
+   ],
+   "payload": [
+    73,
+    1073
+   ],
+   "songId": "c24cbbb37a4586faf06c46ef767c22f8",
+   "reference": true,
+   "sameAs": "plain"
+  },
+  {
+   "name": "wav with odd-sized LIST chunk",
+   "segments": [
+    {
+     "ascii": "RIFF"
+    },
+    {
+     "hex": "1a040000"
+    },
+    {
+     "ascii": "WAVE"
+    },
+    {
+     "ascii": "fmt "
+    },
+    {
+     "hex": "10000000"
+    },
+    {
+     "fill": 3,
+     "count": 16
+    },
+    {
+     "ascii": "LIST"
+    },
+    {
+     "hex": "05000000"
+    },
+    {
+     "fill": 4,
+     "count": 5
+    },
+    {
+     "fill": 0,
+     "count": 1
+    },
+    {
+     "ascii": "data"
+    },
+    {
+     "hex": "e8030000"
+    },
+    {
+     "pattern": 1000
+    }
+   ],
+   "payload": [
+    58,
+    1058
+   ],
+   "songId": "c24cbbb37a4586faf06c46ef767c22f8",
+   "reference": true,
+   "sameAs": "plain"
+  },
+  {
+   "name": "mp4 ftyp moov mdat",
+   "segments": [
+    {
+     "hex": "00000010"
+    },
+    {
+     "ascii": "ftypM4A "
+    },
+    {
+     "fill": 0,
+     "count": 4
+    },
+    {
+     "hex": "00000018"
+    },
+    {
+     "ascii": "moov"
+    },
+    {
+     "fill": 5,
+     "count": 16
+    },
+    {
+     "hex": "000003f0"
+    },
+    {
+     "ascii": "mdat"
+    },
+    {
+     "pattern": 1000
+    }
+   ],
+   "payload": [
+    48,
+    1048
+   ],
+   "songId": "c24cbbb37a4586faf06c46ef767c22f8",
+   "reference": true,
+   "sameAs": "plain"
+  },
+  {
+   "name": "mp4 largesize mdat, moov at end, small extra mdat",
+   "segments": [
+    {
+     "hex": "00000010"
+    },
+    {
+     "ascii": "ftypM4A "
+    },
+    {
+     "fill": 0,
+     "count": 4
+    },
+    {
+     "hex": "0000000c"
+    },
+    {
+     "ascii": "mdat"
+    },
+    {
+     "fill": 6,
+     "count": 4
+    },
+    {
+     "hex": "00000001"
+    },
+    {
+     "ascii": "mdat"
+    },
+    {
+     "hex": "00000000000003f8"
+    },
+    {
+     "pattern": 1000
+    },
+    {
+     "hex": "00000010"
+    },
+    {
+     "ascii": "moov"
+    },
+    {
+     "fill": 5,
+     "count": 8
+    }
+   ],
+   "payload": [
+    44,
+    1044
+   ],
+   "songId": "c24cbbb37a4586faf06c46ef767c22f8",
+   "reference": true,
+   "sameAs": "plain"
+  },
+  {
+   "name": "different audio",
+   "segments": [
+    {
+     "pattern": 1000,
+     "start": 1
+    }
+   ],
+   "payload": [
+    0,
+    1000
+   ],
+   "songId": "04479788f149a5043fdf344c4f08ffa4",
+   "reference": true
+  },
+  {
+   "name": "large",
+   "segments": [
+    {
+     "pattern": 600000
+    }
+   ],
+   "payload": [
+    0,
+    600000
+   ],
+   "songId": "a3e3729fa5f010a0278e3b83037c9365",
+   "reference": true
+  },
+  {
+   "name": "large with id3v2",
+   "segments": [
+    {
+     "ascii": "ID3"
+    },
+    {
+     "hex": "04000000000014"
+    },
+    {
+     "fill": 0,
+     "count": 20
+    },
+    {
+     "pattern": 600000
+    }
+   ],
+   "payload": [
+    30,
+    600030
+   ],
+   "songId": "a3e3729fa5f010a0278e3b83037c9365",
+   "reference": true,
+   "sameAs": "large"
+  },
+  {
+   "name": "large, middle differs (not in windows)",
+   "segments": [
+    {
+     "pattern": 300000
+    },
+    {
+     "fill": 1,
+     "count": 1
+    },
+    {
+     "pattern": 299999,
+     "start": 300001
+    }
+   ],
+   "payload": [
+    0,
+    600000
+   ],
+   "songId": "a3e3729fa5f010a0278e3b83037c9365",
+   "reference": true,
+   "sameAs": "large"
+  },
+  {
+   "name": "invalid syncsafe size → whole file",
+   "segments": [
+    {
+     "ascii": "ID3"
+    },
+    {
+     "hex": "04000000008014"
+    },
+    {
+     "pattern": 1000
+    }
+   ],
+   "payload": [
+    0,
+    1010
+   ],
+   "songId": "67f6f8b3a6321e196721a49de0ff18db",
+   "reference": true
+  },
+  {
+   "name": "truncated flac block → whole file",
+   "segments": [
+    {
+     "ascii": "fLaC"
+    },
+    {
+     "hex": "800fffff"
+    },
+    {
+     "pattern": 1000
+    }
+   ],
+   "payload": [
+    0,
+    1008
+   ],
+   "songId": "e38bf6247a2e93a92da4234e96958817",
+   "reference": true
+  },
+  {
+   "name": "wav without data chunk → whole file",
+   "segments": [
+    {
+     "ascii": "RIFF"
+    },
+    {
+     "hex": "04000000"
+    },
+    {
+     "ascii": "WAVE"
+    },
+    {
+     "ascii": "fmt "
+    },
+    {
+     "hex": "04000000"
+    },
+    {
+     "fill": 0,
+     "count": 4
+    }
+   ],
+   "payload": [
+    0,
+    24
+   ],
+   "songId": "30b8582462d87aa93658b10e4a56e6f6",
+   "reference": true
+  },
+  {
+   "name": "only an id3v2 tag → whole file",
+   "segments": [
+    {
+     "ascii": "ID3"
+    },
+    {
+     "hex": "04000000000005"
+    },
+    {
+     "fill": 0,
+     "count": 5
+    }
+   ],
+   "payload": [
+    0,
+    15
+   ],
+   "songId": "7da54e3e5eab8481e8b60afcdb4ecc84",
+   "reference": true
+  },
+  {
+   "name": "empty",
+   "segments": [],
+   "payload": [
+    0,
+    0
+   ],
+   "songId": "af5570f5a1810b7af78caf4bc70a660f",
+   "reference": true
+  }
+ ]
+}

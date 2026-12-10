@@ -17,6 +17,8 @@ counter = (m == lastHlc.millis) ? lastHlc.counter + 1 : 0
 lastHlc = (m, counter, myDeviceId)
 ```
 
+If `counter` would exceed `ffff`, then `millis + 1` and `counter = 0` are used instead.
+
 **Observe a remote clock `r`** (on every merged op or snapshot):
 if `(r.millis, r.counter) > (lastHlc.millis, lastHlc.counter)`, then
 `lastHlc = (r.millis, r.counter, myDeviceId)`.
@@ -31,7 +33,12 @@ the same result whatever the order, however often things are merged, and
 whatever is grouped together.
 
 - **Register merge:** keep the register with the greater clock `c`. Two
-  registers with equal clocks come from the same op and are identical.
+  registers with equal clocks come from the same op and are identical. If they
+  are not (corrupt data), keep the one whose value has the greater canonical
+  JSON (sorted keys, no whitespace), compared by code point, so the result stays
+  deterministic.
+- **`kind`/`createdAt` merge:** they never change. If two records disagree, keep
+  the pair with the smaller `createdAt` (then the smaller `kind`).
 - **`unmarkedAt` merge:** the maximum (`null` < any clock).
 - **Map merge** (`songs`, `playlists`, `members`): union of keys, then merge field by field.
 - **Applying an op** is the same as merging a tiny state that contains only
@@ -43,7 +50,7 @@ whatever is grouped together.
   `kind`/`createdAt` are filled when `playlist.create` arrives. An entity is
   only **visible** once it is complete (§3).
 
-Required test property (in `spec/testcases/merge/`): for every listed op set,
+Required test property (in `spec/testcases/merge.json`): for every listed op set,
 every permutation applied to an empty state gives byte-identical canonical JSON.
 
 ## 3. Visibility (the effective library)
@@ -69,7 +76,7 @@ Re-marking it later does **not** restore the old memberships.
 | `all` | marked songs, sorted by `marked.c` descending (newest first), then `songId` |
 | static playlist | counted members, sorted by (`pos.v`, `songId`) ascending |
 | dynamic playlist | `eval(expr)` |
-| missing, deleted, or cyclic | empty list and a **broken** flag on the referring playlist |
+| missing, deleted, or cyclic | empty list, **broken** |
 
 Operators, where `A = args[0]` and so on:
 
@@ -80,9 +87,17 @@ Operators, where `A = args[0]` and so on:
 | `difference` | songs of A in no other arg | A's order |
 | `symmetric_difference` | songs in exactly one of A, B; folded left for more args | A-only in A's order, then B-only in B's order |
 
-- Results are memoized per playlist and cleared on every state change.
-- Cycles can only appear through concurrent edits, because the editor rejects
-  them. They are detected by a depth-first search with an "in progress" set.
+- **Broken propagates:** a playlist is broken if any reference in its
+  expression is broken, including through nested dynamic playlists. Its other
+  operands are still evaluated normally. The UI shows a warning on broken playlists.
+- **Cycles** can only appear through concurrent edits, because the editor rejects
+  them. Every dynamic playlist that can reach itself is empty and broken,
+  whichever playlist evaluation starts from (deterministic). Playlists that
+  merely refer to one get an empty operand and are broken.
+- **Unknown operators** (from a newer app version) and operators with no
+  arguments evaluate to empty and broken.
+- The view (§3 and this section) is computed **eagerly** from one state
+  version and is immutable afterwards.
 
 ## 5. Positions (manual order)
 
@@ -100,7 +115,7 @@ fraction). The first key is `"a0"`.
 
 Concurrent inserts can produce equal keys. Order then falls back to `songId`,
 which is deterministic. Concurrent moves of the same song: the later clock
-wins. Key generation has its own test vectors (`spec/testcases/positions/`).
+wins. Key generation has its own test vectors (`spec/testcases/positions.json`).
 
 ## 6. Commands
 
@@ -120,6 +135,29 @@ effective library and emits zero or more ops. Only commands create ops.
 | `removeSong(pl, song)` | counted member | `playlist.removeSong` |
 | `moveSong(pl, song, after?, before?)` | counted member | `playlist.moveSong` |
 
+**Errors** are `{"error": code, "detail": {...}}`:
+
+| `error` | `detail` |
+|---|---|
+| `already_marked`, `not_marked`, `unknown_song` | `song` |
+| `blank_name` | none |
+| `not_found`, `not_static`, `not_dynamic` | `playlist` |
+| `not_member` | `playlist`, `song` |
+| `in_use` | `playlists`: referring playlists, in playlist-list order |
+| `invalid_expression` | `reason` (`unknown_operator`, `too_few_args` + `op`; `self_ref`, `unknown_ref`, `cycle` + `ref`) |
+
+**Details:**
+- Names are trimmed.
+- `addSongs` marks a never-marked song with the given `meta`. A previously
+  unmarked song reuses its stored `meta` if none is given; otherwise the error
+  is `unknown_song`. Each op gets its own clock, so the order is
+  mark₁, add₁, mark₂, add₂, …
+- `moveSong(toIndex)`: `toIndex` is the position among the *other* members,
+  clamped to range. Same position → no ops.
+- New playlist ids come from the injected random source (§11).
+- The JSON form of commands (`{"type": "addSongs", ...}`) is defined by
+  `spec/testcases/commands.json`. It is also the PC HTTP API's command format.
+
 **Expression validity:**
 - every operator has ≥ 2 args;
 - every ref is `all` or a visible playlist other than itself;
@@ -138,9 +176,12 @@ injected so tests are deterministic.
   running queue.
 - **`in_order`:** starts at `startSong` (or the first song) and continues in
   list order, looping forever.
-- **`shuffle`:** a Fisher–Yates permutation with `startSong` first if given.
-  When the permutation is used up, a new one is drawn whose first song is not
-  the one just played. Every song plays once per cycle.
+- **`shuffle`:** a Fisher–Yates permutation of indices (for `i` from `n−1` down
+  to 1, swap `a[i]` with `a[nextInt(i+1)]`). If `startSong` is given, it is
+  swapped to the front; otherwise the first song of the permutation plays first.
+  When the permutation is used up, a new one is drawn. If its first song is the one
+  just played, it is swapped with the last element. Every song plays once per cycle.
+  `previous` steps back within the current permutation (wrapping).
 - **`repeat_one`:** `startSong` (or the first song) forever.
 - **Changing mode while playing** keeps the current song:
   - → `shuffle`: the rest is reshuffled.
@@ -167,13 +208,16 @@ both platforms; the PC's JavaScript implements this section directly.
 | `cancel` | → `Idle` (restores volume if fading) |
 | `paused` | `Running` → `Frozen` with what's left |
 | `playing` | `Frozen` → `Running`; `Fading` → `Idle` (restore volume: the user pressed play during the fade) |
-| countdown reaches 0 | `Running` → `Fading` |
+| `paused` (while `Fading`) | → `Idle` (restore volume: the user paused during the fade) |
+| `set` (while `Fading`) | restore volume, then as above |
+| countdown reaches 0 (checked on `tick`) | `Running` → `Fading`, starting at the tick time (a late tick still fades fully) |
 | fade ends (2500 ms) | volume decreases linearly to 0 over the fade, then pause, restore volume, → `Idle` |
 
 ## 9. Search
 
-- `normalize(s)`: Unicode NFKD → remove combining marks → case-fold → collapse
-  whitespace → trim.
+- `normalize(s)`: Unicode NFKD → remove non-spacing marks (category `Mn`) →
+  locale-independent lowercase (not full case folding) → collapse runs of
+  whitespace (Python `str.isspace` set) to one space → trim.
 - The query is normalized and split on whitespace. An item matches if **every**
   query word is a substring of the item's normalized text:
   - songs and candidates: `title + " " + artist + " " + originalName`;
@@ -192,3 +236,24 @@ both platforms; the PC's JavaScript implements this section directly.
 **PC** (watched folder, recursive): extensions `mp3 m4a aac ogg oga opus flac wav`.
 
 Both: candidates are sorted by `addedAt` descending (newest first).
+
+## 11. Randomness
+
+Random choices (playlist ids, device ids, shuffle) go through a `RandomSource`
+with two operations:
+- `nextU64()`;
+- `nextInt(bound) = ((nextU64() >>> 32) × bound) >>> 32`.
+
+Production uses a secure generator. Tests use **SplitMix64**:
+
+```
+state += 0x9E3779B97F4A7C15
+z = state
+z = (z ^ (z >>> 30)) × 0xBF58476D1CE4E5B9
+z = (z ^ (z >>> 27)) × 0x94D049BB133111EB
+return z ^ (z >>> 31)          (all arithmetic mod 2^64)
+```
+
+- **Playlist id:** `(nextU64() << 64) | nextU64()`, written as 26 Crockford
+  base32 digits, most significant first.
+- **Device id:** 10 × `"abcdefghijklmnopqrstuvwxyz0123456789"[nextInt(36)]`.

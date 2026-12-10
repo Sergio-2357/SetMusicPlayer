@@ -1,0 +1,386 @@
+{
+ "fadeMs": 2500,
+ "cases": [
+  {
+   "name": "count down while playing, fade, pause",
+   "events": [
+    {
+     "at": 0,
+     "event": "set",
+     "minutes": 1,
+     "playing": true,
+     "expect": {
+      "state": "running",
+      "remainingMs": 60000,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 30000,
+     "event": "tick",
+     "expect": {
+      "state": "running",
+      "remainingMs": 30000,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 60000,
+     "event": "tick",
+     "expect": {
+      "state": "fading",
+      "remainingMs": 0,
+      "volume": 1.0,
+      "effects": [
+       "start_fade"
+      ]
+     }
+    },
+    {
+     "at": 61250,
+     "event": "tick",
+     "expect": {
+      "state": "fading",
+      "remainingMs": 0,
+      "volume": 0.5,
+      "effects": []
+     }
+    },
+    {
+     "at": 62500,
+     "event": "tick",
+     "expect": {
+      "state": "idle",
+      "remainingMs": null,
+      "volume": 1.0,
+      "effects": [
+       "pause",
+       "restore_volume"
+      ]
+     }
+    },
+    {
+     "at": 62600,
+     "event": "paused",
+     "expect": {
+      "state": "idle",
+      "remainingMs": null,
+      "volume": 1.0,
+      "effects": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "pause freezes the countdown",
+   "events": [
+    {
+     "at": 1000,
+     "event": "set",
+     "minutes": 2,
+     "playing": true,
+     "expect": {
+      "state": "running",
+      "remainingMs": 120000,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 31000,
+     "event": "paused",
+     "expect": {
+      "state": "frozen",
+      "remainingMs": 90000,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 500000,
+     "event": "tick",
+     "expect": {
+      "state": "frozen",
+      "remainingMs": 90000,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 600000,
+     "event": "playing",
+     "expect": {
+      "state": "running",
+      "remainingMs": 90000,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 690000,
+     "event": "tick",
+     "expect": {
+      "state": "fading",
+      "remainingMs": 0,
+      "volume": 1.0,
+      "effects": [
+       "start_fade"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "set while paused starts frozen",
+   "events": [
+    {
+     "at": 0,
+     "event": "set",
+     "minutes": 5,
+     "playing": false,
+     "expect": {
+      "state": "frozen",
+      "remainingMs": 300000,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 10000,
+     "event": "playing",
+     "expect": {
+      "state": "running",
+      "remainingMs": 300000,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 10000,
+     "event": "playing",
+     "expect": {
+      "state": "running",
+      "remainingMs": 300000,
+      "volume": 1.0,
+      "effects": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "late tick fades from the tick time",
+   "events": [
+    {
+     "at": 0,
+     "event": "set",
+     "minutes": 1,
+     "playing": true,
+     "expect": {
+      "state": "running",
+      "remainingMs": 60000,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 65000,
+     "event": "tick",
+     "expect": {
+      "state": "fading",
+      "remainingMs": 0,
+      "volume": 1.0,
+      "effects": [
+       "start_fade"
+      ]
+     }
+    },
+    {
+     "at": 66000,
+     "event": "tick",
+     "expect": {
+      "state": "fading",
+      "remainingMs": 0,
+      "volume": 0.6,
+      "effects": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "play during fade cancels the timer",
+   "events": [
+    {
+     "at": 0,
+     "event": "set",
+     "minutes": 1,
+     "playing": true,
+     "expect": {
+      "state": "running",
+      "remainingMs": 60000,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 60000,
+     "event": "tick",
+     "expect": {
+      "state": "fading",
+      "remainingMs": 0,
+      "volume": 1.0,
+      "effects": [
+       "start_fade"
+      ]
+     }
+    },
+    {
+     "at": 61000,
+     "event": "playing",
+     "expect": {
+      "state": "idle",
+      "remainingMs": null,
+      "volume": 1.0,
+      "effects": [
+       "restore_volume"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "pause during fade ends the timer",
+   "events": [
+    {
+     "at": 0,
+     "event": "set",
+     "minutes": 1,
+     "playing": true,
+     "expect": {
+      "state": "running",
+      "remainingMs": 60000,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 60000,
+     "event": "tick",
+     "expect": {
+      "state": "fading",
+      "remainingMs": 0,
+      "volume": 1.0,
+      "effects": [
+       "start_fade"
+      ]
+     }
+    },
+    {
+     "at": 60500,
+     "event": "paused",
+     "expect": {
+      "state": "idle",
+      "remainingMs": null,
+      "volume": 1.0,
+      "effects": [
+       "restore_volume"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "cancel and replace",
+   "events": [
+    {
+     "at": 0,
+     "event": "set",
+     "minutes": 10,
+     "playing": true,
+     "expect": {
+      "state": "running",
+      "remainingMs": 600000,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 60000,
+     "event": "set",
+     "minutes": 1,
+     "playing": true,
+     "expect": {
+      "state": "running",
+      "remainingMs": 60000,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 90000,
+     "event": "cancel",
+     "expect": {
+      "state": "idle",
+      "remainingMs": null,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 200000,
+     "event": "tick",
+     "expect": {
+      "state": "idle",
+      "remainingMs": null,
+      "volume": 1.0,
+      "effects": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "set during fade restores volume",
+   "events": [
+    {
+     "at": 0,
+     "event": "set",
+     "minutes": 1,
+     "playing": true,
+     "expect": {
+      "state": "running",
+      "remainingMs": 60000,
+      "volume": 1.0,
+      "effects": []
+     }
+    },
+    {
+     "at": 60000,
+     "event": "tick",
+     "expect": {
+      "state": "fading",
+      "remainingMs": 0,
+      "volume": 1.0,
+      "effects": [
+       "start_fade"
+      ]
+     }
+    },
+    {
+     "at": 61000,
+     "event": "set",
+     "minutes": 3,
+     "playing": true,
+     "expect": {
+      "state": "running",
+      "remainingMs": 180000,
+      "volume": 1.0,
+      "effects": [
+       "restore_volume"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

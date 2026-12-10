@@ -1,0 +1,1257 @@
+{
+ "cases": [
+  {
+   "name": "set operators and their order",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s2",
+     "meta": {
+      "title": "S2",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S2.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s3",
+     "meta": {
+      "title": "S3",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S3.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s4",
+     "meta": {
+      "title": "S4",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S4.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s5",
+     "meta": {
+      "title": "S5",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S5.mp3"
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "A"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s2",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0002-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s3",
+     "pos": "a2"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pB",
+     "kind": "static",
+     "name": "B"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s3",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s4",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0002-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s2",
+     "pos": "a2"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pC",
+     "kind": "static",
+     "name": "C"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pC",
+     "song": "s5",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pC",
+     "song": "s3",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "dU",
+     "kind": "dynamic",
+     "name": "dU",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "pB"
+       },
+       {
+        "ref": "pC"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "dI",
+     "kind": "dynamic",
+     "name": "dI",
+     "expr": {
+      "op": "intersection",
+      "args": [
+       {
+        "ref": "pB"
+       },
+       {
+        "ref": "pA"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "dD",
+     "kind": "dynamic",
+     "name": "dD",
+     "expr": {
+      "op": "difference",
+      "args": [
+       {
+        "ref": "all"
+       },
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "pC"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "dS",
+     "kind": "dynamic",
+     "name": "dS",
+     "expr": {
+      "op": "symmetric_difference",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "pB"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "dS3",
+     "kind": "dynamic",
+     "name": "dS3",
+     "expr": {
+      "op": "symmetric_difference",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "pB"
+       },
+       {
+        "ref": "pC"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "dN",
+     "kind": "dynamic",
+     "name": "dN",
+     "expr": {
+      "op": "difference",
+      "args": [
+       {
+        "op": "union",
+        "args": [
+         {
+          "ref": "pB"
+         },
+         {
+          "ref": "pC"
+         }
+        ]
+       },
+       {
+        "op": "intersection",
+        "args": [
+         {
+          "ref": "pA"
+         },
+         {
+          "ref": "pB"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "dR",
+     "kind": "dynamic",
+     "name": "dR",
+     "expr": {
+      "op": "intersection",
+      "args": [
+       {
+        "ref": "dU"
+       },
+       {
+        "ref": "pC"
+       }
+      ]
+     }
+    }
+   ],
+   "expected": {
+    "all": {
+     "songs": [
+      "s1",
+      "s2",
+      "s3",
+      "s4",
+      "s5"
+     ],
+     "broken": false
+    },
+    "pA": {
+     "songs": [
+      "s1",
+      "s2",
+      "s3"
+     ],
+     "broken": false
+    },
+    "dU": {
+     "songs": [
+      "s1",
+      "s2",
+      "s3",
+      "s4",
+      "s5"
+     ],
+     "broken": false
+    },
+    "dI": {
+     "songs": [
+      "s3",
+      "s2"
+     ],
+     "broken": false
+    },
+    "dD": {
+     "songs": [
+      "s4"
+     ],
+     "broken": false
+    },
+    "dS": {
+     "songs": [
+      "s1",
+      "s4"
+     ],
+     "broken": false
+    },
+    "dS3": {
+     "songs": [
+      "s1",
+      "s4",
+      "s5",
+      "s3"
+     ],
+     "broken": false
+    },
+    "dN": {
+     "songs": [
+      "s4",
+      "s5"
+     ],
+     "broken": false
+    },
+    "dR": {
+     "songs": [
+      "s3",
+      "s5"
+     ],
+     "broken": false
+    }
+   }
+  },
+  {
+   "name": "unmarked songs disappear everywhere",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s2",
+     "meta": {
+      "title": "S2",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S2.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s3",
+     "meta": {
+      "title": "S3",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S3.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s4",
+     "meta": {
+      "title": "S4",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S4.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s5",
+     "meta": {
+      "title": "S5",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S5.mp3"
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "A"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s2",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0002-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s3",
+     "pos": "a2"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pB",
+     "kind": "static",
+     "name": "B"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s3",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s4",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0002-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s2",
+     "pos": "a2"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pC",
+     "kind": "static",
+     "name": "C"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pC",
+     "song": "s5",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pC",
+     "song": "s3",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "dU",
+     "kind": "dynamic",
+     "name": "dU",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "all"
+       }
+      ]
+     }
+    },
+    {
+     "t": "song.unmark",
+     "c": "0000000000009-0000-aaaaaaaaaa",
+     "song": "s2"
+    }
+   ],
+   "expected": {
+    "all": {
+     "songs": [
+      "s1",
+      "s3",
+      "s4",
+      "s5"
+     ],
+     "broken": false
+    },
+    "pA": {
+     "songs": [
+      "s1",
+      "s3"
+     ],
+     "broken": false
+    },
+    "dU": {
+     "songs": [
+      "s1",
+      "s3",
+      "s4",
+      "s5"
+     ],
+     "broken": false
+    }
+   }
+  },
+  {
+   "name": "deleted or missing reference: empty for that ref, broken propagates",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s2",
+     "meta": {
+      "title": "S2",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S2.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s3",
+     "meta": {
+      "title": "S3",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S3.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s4",
+     "meta": {
+      "title": "S4",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S4.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s5",
+     "meta": {
+      "title": "S5",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S5.mp3"
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "A"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s2",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0002-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s3",
+     "pos": "a2"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pB",
+     "kind": "static",
+     "name": "B"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s3",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s4",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0002-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s2",
+     "pos": "a2"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pC",
+     "kind": "static",
+     "name": "C"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pC",
+     "song": "s5",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pC",
+     "song": "s3",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "d1",
+     "kind": "dynamic",
+     "name": "d1",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "pC"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.delete",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pC"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "d2",
+     "kind": "dynamic",
+     "name": "d2",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "d1"
+       },
+       {
+        "ref": "pB"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "d3",
+     "kind": "dynamic",
+     "name": "d3",
+     "expr": {
+      "op": "difference",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "nope"
+       }
+      ]
+     }
+    }
+   ],
+   "expected": {
+    "pC": {
+     "songs": [],
+     "broken": true
+    },
+    "d1": {
+     "songs": [
+      "s1",
+      "s2",
+      "s3"
+     ],
+     "broken": true
+    },
+    "d2": {
+     "songs": [
+      "s1",
+      "s2",
+      "s3",
+      "s4"
+     ],
+     "broken": true
+    },
+    "d3": {
+     "songs": [
+      "s1",
+      "s2",
+      "s3"
+     ],
+     "broken": true
+    },
+    "nope": {
+     "songs": [],
+     "broken": true
+    }
+   }
+  },
+  {
+   "name": "cycles (from concurrent edits): every playlist on a cycle is empty and broken",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s2",
+     "meta": {
+      "title": "S2",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S2.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s3",
+     "meta": {
+      "title": "S3",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S3.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s4",
+     "meta": {
+      "title": "S4",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S4.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s5",
+     "meta": {
+      "title": "S5",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S5.mp3"
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "A"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s2",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0002-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s3",
+     "pos": "a2"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pB",
+     "kind": "static",
+     "name": "B"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s3",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s4",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0002-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s2",
+     "pos": "a2"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pC",
+     "kind": "static",
+     "name": "C"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pC",
+     "song": "s5",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pC",
+     "song": "s3",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "d1",
+     "kind": "dynamic",
+     "name": "d1",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "pB"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "d2",
+     "kind": "dynamic",
+     "name": "d2",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pC"
+       },
+       {
+        "ref": "all"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.setExpression",
+     "c": "0000000000006-0000-aaaaaaaaaa",
+     "pl": "d1",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "d2"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.setExpression",
+     "c": "0000000000006-0000-bbbbbbbbbb",
+     "pl": "d2",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pC"
+       },
+       {
+        "ref": "d1"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "d3",
+     "kind": "dynamic",
+     "name": "d3",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pB"
+       },
+       {
+        "ref": "d1"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "dSelf",
+     "kind": "dynamic",
+     "name": "dSelf",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pB"
+       },
+       {
+        "ref": "dSelf"
+       }
+      ]
+     }
+    }
+   ],
+   "expected": {
+    "d1": {
+     "songs": [],
+     "broken": true
+    },
+    "d2": {
+     "songs": [],
+     "broken": true
+    },
+    "d3": {
+     "songs": [
+      "s3",
+      "s4",
+      "s2"
+     ],
+     "broken": true
+    },
+    "dSelf": {
+     "songs": [],
+     "broken": true
+    }
+   }
+  },
+  {
+   "name": "unknown operator is broken",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s2",
+     "meta": {
+      "title": "S2",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S2.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s3",
+     "meta": {
+      "title": "S3",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S3.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s4",
+     "meta": {
+      "title": "S4",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S4.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s5",
+     "meta": {
+      "title": "S5",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S5.mp3"
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "A"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s2",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0002-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s3",
+     "pos": "a2"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pB",
+     "kind": "static",
+     "name": "B"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s3",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s4",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0002-aaaaaaaaaa",
+     "pl": "pB",
+     "song": "s2",
+     "pos": "a2"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "pC",
+     "kind": "static",
+     "name": "C"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "pC",
+     "song": "s5",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000003-0001-aaaaaaaaaa",
+     "pl": "pC",
+     "song": "s3",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "dX",
+     "kind": "dynamic",
+     "name": "dX",
+     "expr": {
+      "op": "xor_new",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "pB"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "dY",
+     "kind": "dynamic",
+     "name": "dY",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pC"
+       },
+       {
+        "ref": "dX"
+       }
+      ]
+     }
+    }
+   ],
+   "expected": {
+    "dX": {
+     "songs": [],
+     "broken": true
+    },
+    "dY": {
+     "songs": [
+      "s5",
+      "s3"
+     ],
+     "broken": true
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,129 @@
+{
+ "cases": [
+  {
+   "name": "splitmix seed 0",
+   "kind": "u64",
+   "seed": "0",
+   "values": [
+    "e220a8397b1dcdaf",
+    "6e789e6aa1b965f4",
+    "06c45d188009454f",
+    "f88bb8a8724c81ec",
+    "1b39896a51a8749b"
+   ],
+   "reference": true
+  },
+  {
+   "name": "splitmix seed 1",
+   "kind": "u64",
+   "seed": "1",
+   "values": [
+    "910a2dec89025cc1",
+    "beeb8da1658eec67",
+    "f893a2eefb32555e",
+    "71c18690ee42c90b",
+    "71bb54d8d101b5b9"
+   ],
+   "reference": true
+  },
+  {
+   "name": "splitmix seed 42",
+   "kind": "u64",
+   "seed": "42",
+   "values": [
+    "bdd732262feb6e95",
+    "28efe333b266f103",
+    "47526757130f9f52",
+    "581ce1ff0e4ae394",
+    "09bc585a244823f2"
+   ],
+   "reference": true
+  },
+  {
+   "name": "splitmix seed 18446744073709551615",
+   "kind": "u64",
+   "seed": "18446744073709551615",
+   "values": [
+    "e4d971771b652c20",
+    "e99ff867dbf682c9",
+    "382ff84cb27281e9",
+    "6d1db36ccba982d2",
+    "b4a0472e578069ae"
+   ],
+   "reference": true
+  },
+  {
+   "name": "nextInt seed 1 bound 10",
+   "kind": "nextInt",
+   "seed": "1",
+   "bound": 10,
+   "values": [
+    5,
+    7,
+    9,
+    4,
+    4,
+    7,
+    8,
+    5
+   ],
+   "reference": true
+  },
+  {
+   "name": "nextInt seed 2 bound 36",
+   "kind": "nextInt",
+   "seed": "2",
+   "bound": 36,
+   "values": [
+    21,
+    26,
+    21,
+    27,
+    11,
+    12,
+    26,
+    26
+   ],
+   "reference": true
+  },
+  {
+   "name": "nextInt seed 3 bound 1",
+   "kind": "nextInt",
+   "seed": "3",
+   "bound": 1,
+   "values": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "reference": true
+  },
+  {
+   "name": "playlist ids seed 7",
+   "kind": "playlistId",
+   "seed": "7",
+   "values": [
+    "33sfgy8p9j1qbg8k1wtzt3rsgw",
+    "76k1081enh5819aeqbe1kkwaeb",
+    "3ktcxpctgy47d3zpnygv5vxagh"
+   ],
+   "reference": true
+  },
+  {
+   "name": "device ids seed 7",
+   "kind": "deviceId",
+   "seed": "7",
+   "values": [
+    "oa6uqiqleo",
+    "d8755t5lw1",
+    "ydmp68co6o"
+   ],
+   "reference": true
+  }
+ ]
+}

@@ -1,0 +1,274 @@
+{
+ "cases": [
+  {
+   "name": "in order loops",
+   "songs": [
+    "s1",
+    "s2",
+    "s3",
+    "s4"
+   ],
+   "mode": "in_order",
+   "start": "s3",
+   "seed": "1",
+   "steps": [
+    "next",
+    "next",
+    "next",
+    "previous",
+    "previous",
+    "ended"
+   ],
+   "expected": [
+    "s3",
+    "s4",
+    "s1",
+    "s2",
+    "s1",
+    "s4",
+    "s1"
+   ]
+  },
+  {
+   "name": "in order without start",
+   "songs": [
+    "s1",
+    "s2",
+    "s3",
+    "s4"
+   ],
+   "mode": "in_order",
+   "start": null,
+   "seed": "1",
+   "steps": [
+    "previous"
+   ],
+   "expected": [
+    "s1",
+    "s4"
+   ]
+  },
+  {
+   "name": "repeat one: ended repeats, skips move in list order",
+   "songs": [
+    "s1",
+    "s2",
+    "s3",
+    "s4"
+   ],
+   "mode": "repeat_one",
+   "start": "s2",
+   "seed": "1",
+   "steps": [
+    "ended",
+    "ended",
+    "next",
+    "ended",
+    "previous",
+    "previous"
+   ],
+   "expected": [
+    "s2",
+    "s2",
+    "s2",
+    "s3",
+    "s3",
+    "s2",
+    "s1"
+   ]
+  },
+  {
+   "name": "switch shuffle → in order continues after current",
+   "songs": [
+    "s1",
+    "s2",
+    "s3",
+    "s4"
+   ],
+   "mode": "shuffle",
+   "start": "s2",
+   "seed": "5",
+   "steps": [
+    "mode:in_order",
+    "next",
+    "next"
+   ],
+   "expected": [
+    "s2",
+    "s2",
+    "s3",
+    "s4"
+   ]
+  },
+  {
+   "name": "single song shuffle",
+   "songs": [
+    "s1"
+   ],
+   "mode": "shuffle",
+   "start": null,
+   "seed": "3",
+   "steps": [
+    "next",
+    "next",
+    "previous"
+   ],
+   "expected": [
+    "s1",
+    "s1",
+    "s1",
+    "s1"
+   ]
+  },
+  {
+   "name": "shuffle: three full cycles",
+   "songs": [
+    "s1",
+    "s2",
+    "s3",
+    "s4",
+    "s5",
+    "s6"
+   ],
+   "mode": "shuffle",
+   "start": "s4",
+   "seed": "11",
+   "steps": [
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next"
+   ],
+   "expected": [
+    "s4",
+    "s1",
+    "s5",
+    "s3",
+    "s6",
+    "s2",
+    "s5",
+    "s3",
+    "s2",
+    "s6",
+    "s1",
+    "s4",
+    "s6",
+    "s5",
+    "s3",
+    "s4",
+    "s2",
+    "s1"
+   ],
+   "reference": true
+  },
+  {
+   "name": "shuffle without start, previous wraps within the cycle",
+   "songs": [
+    "s1",
+    "s2",
+    "s3",
+    "s4",
+    "s5",
+    "s6"
+   ],
+   "mode": "shuffle",
+   "start": null,
+   "seed": "12",
+   "steps": [
+    "previous",
+    "next",
+    "next",
+    "ended"
+   ],
+   "expected": [
+    "s6",
+    "s4",
+    "s6",
+    "s3",
+    "s5"
+   ],
+   "reference": true
+  },
+  {
+   "name": "in order → shuffle keeps current first",
+   "songs": [
+    "s1",
+    "s2",
+    "s3",
+    "s4",
+    "s5",
+    "s6"
+   ],
+   "mode": "in_order",
+   "start": "s5",
+   "seed": "13",
+   "steps": [
+    "mode:shuffle",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next"
+   ],
+   "expected": [
+    "s5",
+    "s5",
+    "s6",
+    "s1",
+    "s3",
+    "s2",
+    "s4",
+    "s6"
+   ],
+   "reference": true
+  },
+  {
+   "name": "two songs never repeat back to back",
+   "songs": [
+    "s1",
+    "s2"
+   ],
+   "mode": "shuffle",
+   "start": "s1",
+   "seed": "14",
+   "steps": [
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next",
+    "next"
+   ],
+   "expected": [
+    "s1",
+    "s2",
+    "s1",
+    "s2",
+    "s1",
+    "s2",
+    "s1",
+    "s2",
+    "s1",
+    "s2"
+   ],
+   "reference": true
+  }
+ ]
+}

@@ -13,8 +13,12 @@ General rules:
 - All files are UTF-8 JSON. Object key order has no meaning.
 - Every top-level file has `"format": 1`. A reader that finds a higher number
   must not write anything to that store (see SYNC.md §7).
-- Unknown fields must be preserved when a file is rewritten and otherwise
-  ignored. This lets future versions add fields without breaking older apps.
+- Unknown fields inside a song's `meta` are preserved on rewrite; other unknown
+  fields are ignored. An unknown set operator in an expression is preserved and
+  makes that playlist "broken" (SEMANTICS §4).
+- A new **op type**, **register** or **record field** that older apps would
+  drop requires a format version bump (SYNC §7). An op of unknown type is an
+  `UnsupportedFormat` error, never silently skipped.
 
 ---
 
@@ -42,11 +46,20 @@ songId  = lowercase_hex(SHA-256(input))[0:32]
 
 | Container (detected by content, not extension) | Payload |
 |---|---|
-| MP3 / ADTS AAC | file minus every leading ID3v2 tag (header `ID3`, size + footer) and minus trailing ID3v1 (`TAG`, 128 B) and APEv2 (`APETAGEX`) tags |
-| FLAC (`fLaC`) | everything after the last metadata block |
-| MP4 / M4A (top-level boxes) | content of the `mdat` box (the largest one if several) |
-| WAV (`RIFF…WAVE`) | content of the `data` chunk |
-| Anything else (Ogg, Opus, …) or a parse error | whole file |
+| FLAC (`fLaC`) | everything after the last metadata block, minus trailing tags (below) |
+| WAV (`RIFF…WAVE`) | content of the first `data` chunk (chunks are 2-byte aligned) |
+| MP4 / M4A (`ftyp` at byte 4) | content of the largest `mdat` box (first one on ties; 64-bit and to-end-of-file sizes supported) |
+| Anything else (MP3, ADTS AAC, Ogg, Opus…) | the file minus trailing tags |
+
+- **Leading tags:** every ID3v2 tag at the start is skipped before the container
+  is detected. Header `ID3`, 4-byte syncsafe size; +10 bytes if the footer flag
+  (0x10) is set.
+- **Trailing tags:** repeatedly strip an ID3v1 tag (`TAG`, last 128 bytes) or an
+  APEv2 tag (footer `APETAGEX` in the last 32 bytes; size from the footer, +32 if
+  the "header present" flag bit 31 is set).
+- **Parse errors** (truncated or inconsistent headers, a syncsafe byte ≥ 0x80, no
+  `data`/`mdat`) and **empty payloads** fall back to the whole file. A file
+  without any tags is therefore hashed whole.
 
 - Only box/tag headers and the two 256 KiB windows are read, with random access.
   The cost is the same as before: about 0.5 MiB read per file.
@@ -94,7 +107,7 @@ the local state cache (§6.2).
                            "ext": "mp3", "originalName": "Song.mp3"},
                      "c": "<hlc>"},
       "marked":     {"v": true, "c": "<hlc>"},
-      "unmarkedAt": "<hlc>" | null
+      "unmarkedAt": "<hlc>"
     }
   },
   "playlists": {
@@ -116,6 +129,9 @@ the local state cache (§6.2).
 ```
 
 Field notes:
+- A field that is not known yet is **omitted**. Records can be created lazily by
+  ops that arrive before the op that creates them (SEMANTICS §2). Empty
+  `members` are omitted too.
 - `songs` contains every song that was **ever** marked; unmarked ones stay as
   tombstones (`marked.v = false`). Tombstones are what stop a deleted song from
   coming back from another device.

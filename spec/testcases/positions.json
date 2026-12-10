@@ -1,0 +1,183 @@
+{
+ "cases": [
+  {
+   "a": null,
+   "b": null,
+   "expected": "a0",
+   "name": "between None and None"
+  },
+  {
+   "a": "a0",
+   "b": null,
+   "expected": "a1",
+   "name": "between a0 and None"
+  },
+  {
+   "a": "a1",
+   "b": null,
+   "expected": "a2",
+   "name": "between a1 and None"
+  },
+  {
+   "a": "az",
+   "b": null,
+   "expected": "b00",
+   "name": "between az and None"
+  },
+  {
+   "a": "Zz",
+   "b": null,
+   "expected": "a0",
+   "name": "between Zz and None"
+  },
+  {
+   "a": "zzzzzzzzzzzzzzzzzzzzzzzzzzz",
+   "b": null,
+   "expected": "zzzzzzzzzzzzzzzzzzzzzzzzzzzV",
+   "name": "between zzzzzzzzzzzzzzzzzzzzzzzzzzz and None"
+  },
+  {
+   "a": null,
+   "b": "a0",
+   "expected": "Zz",
+   "name": "between None and a0"
+  },
+  {
+   "a": null,
+   "b": "b00",
+   "expected": "az",
+   "name": "between None and b00"
+  },
+  {
+   "a": null,
+   "b": "a0V",
+   "expected": "a0",
+   "name": "between None and a0V"
+  },
+  {
+   "a": null,
+   "b": "A00000000000000000000000000V",
+   "expected": "A00000000000000000000000000G",
+   "name": "between None and A00000000000000000000000000V"
+  },
+  {
+   "a": "a0",
+   "b": "a1",
+   "expected": "a0V",
+   "name": "between a0 and a1"
+  },
+  {
+   "a": "a1",
+   "b": "a2",
+   "expected": "a1V",
+   "name": "between a1 and a2"
+  },
+  {
+   "a": "a0V",
+   "b": "a1",
+   "expected": "a0l",
+   "name": "between a0V and a1"
+  },
+  {
+   "a": "a0",
+   "b": "a0V",
+   "expected": "a0G",
+   "name": "between a0 and a0V"
+  },
+  {
+   "a": "a0",
+   "b": "a0G",
+   "expected": "a08",
+   "name": "between a0 and a0G"
+  },
+  {
+   "a": "a0",
+   "b": "a01",
+   "expected": "a00V",
+   "name": "between a0 and a01"
+  },
+  {
+   "a": "Zz",
+   "b": "a0",
+   "expected": "ZzV",
+   "name": "between Zz and a0"
+  },
+  {
+   "a": "Zz",
+   "b": "a01",
+   "expected": "a0",
+   "name": "between Zz and a01"
+  },
+  {
+   "a": "a09",
+   "b": "a1",
+   "expected": "a0a",
+   "name": "between a09 and a1"
+  },
+  {
+   "a": "a0V",
+   "b": "b00",
+   "expected": "a1",
+   "name": "between a0V and b00"
+  },
+  {
+   "a": "a1",
+   "b": "a0",
+   "error": true,
+   "name": "between a1 and a0"
+  },
+  {
+   "a": "a0",
+   "b": "a0",
+   "error": true,
+   "name": "between a0 and a0"
+  },
+  {
+   "a": "a00",
+   "b": null,
+   "error": true,
+   "name": "between a00 and None"
+  },
+  {
+   "a": "a",
+   "b": null,
+   "error": true,
+   "name": "between a and None"
+  },
+  {
+   "a": "0",
+   "b": null,
+   "error": true,
+   "name": "between 0 and None"
+  },
+  {
+   "a": "A00000000000000000000000000",
+   "b": null,
+   "error": true,
+   "name": "between A00000000000000000000000000 and None"
+  },
+  {
+   "a": "a0!",
+   "b": null,
+   "error": true,
+   "name": "between a0! and None"
+  }
+ ],
+ "appendSequence": {
+  "count": 12,
+  "expected": [
+   "a0",
+   "a1",
+   "a2",
+   "a3",
+   "a4",
+   "a5",
+   "a6",
+   "a7",
+   "a8",
+   "a9",
+   "aA",
+   "aB"
+  ]
+ }
+}

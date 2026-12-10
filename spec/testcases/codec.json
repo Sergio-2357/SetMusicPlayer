@@ -1,0 +1,402 @@
+{
+ "roundtripOps": [
+  {
+   "t": "song.mark",
+   "c": "0000000000001-0000-aaaaaaaaaa",
+   "song": "s1",
+   "meta": {
+    "title": "Título",
+    "artist": "Ártist",
+    "durationMs": 1,
+    "ext": "m4a",
+    "originalName": "x.m4a"
+   }
+  },
+  {
+   "t": "song.mark",
+   "c": "0000000000001-0000-aaaaaaaaaa",
+   "song": "s1",
+   "meta": {
+    "title": "T",
+    "artist": "",
+    "durationMs": 180000,
+    "ext": "mp3",
+    "originalName": "T.mp3",
+    "newField": {
+     "a": [
+      1,
+      2
+     ]
+    },
+    "other": true
+   }
+  },
+  {
+   "t": "song.unmark",
+   "c": "0000000000002-0000-aaaaaaaaaa",
+   "song": "s1"
+  },
+  {
+   "t": "playlist.create",
+   "c": "0000000000003-0000-aaaaaaaaaa",
+   "pl": "pA",
+   "kind": "static",
+   "name": "Chill"
+  },
+  {
+   "t": "playlist.create",
+   "c": "0000000000003-0000-aaaaaaaaaa",
+   "pl": "pD",
+   "kind": "dynamic",
+   "name": "Dyn",
+   "expr": {
+    "op": "difference",
+    "args": [
+     {
+      "ref": "all"
+     },
+     {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "pB"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "t": "playlist.rename",
+   "c": "0000000000004-0000-aaaaaaaaaa",
+   "pl": "pA",
+   "name": "Calm"
+  },
+  {
+   "t": "playlist.delete",
+   "c": "0000000000005-0000-aaaaaaaaaa",
+   "pl": "pA"
+  },
+  {
+   "t": "playlist.setExpression",
+   "c": "0000000000006-0000-aaaaaaaaaa",
+   "pl": "pD",
+   "expr": {
+    "op": "intersection",
+    "args": [
+     {
+      "ref": "pA"
+     },
+     {
+      "ref": "pB"
+     }
+    ]
+   }
+  },
+  {
+   "t": "playlist.addSong",
+   "c": "0000000000007-0000-aaaaaaaaaa",
+   "pl": "pA",
+   "song": "s1",
+   "pos": "a0"
+  },
+  {
+   "t": "playlist.removeSong",
+   "c": "0000000000008-0000-aaaaaaaaaa",
+   "pl": "pA",
+   "song": "s1"
+  },
+  {
+   "t": "playlist.moveSong",
+   "c": "0000000000009-0000-aaaaaaaaaa",
+   "pl": "pA",
+   "song": "s1",
+   "pos": "a0V"
+  }
+ ],
+ "invalidOps": [
+  {
+   "name": "bad clock",
+   "op": {
+    "t": "song.unmark",
+    "c": "123",
+    "song": "s1"
+   }
+  },
+  {
+   "name": "missing song",
+   "op": {
+    "t": "song.unmark",
+    "c": "0000000000001-0000-aaaaaaaaaa"
+   }
+  },
+  {
+   "name": "meta without durationMs",
+   "op": {
+    "t": "song.mark",
+    "c": "0000000000001-0000-aaaaaaaaaa",
+    "song": "s1",
+    "meta": {
+     "title": "a",
+     "artist": "",
+     "ext": "mp3",
+     "originalName": "a.mp3"
+    }
+   }
+  },
+  {
+   "name": "unknown kind",
+   "op": {
+    "t": "playlist.create",
+    "c": "0000000000001-0000-aaaaaaaaaa",
+    "pl": "p",
+    "kind": "smart",
+    "name": "x"
+   }
+  },
+  {
+   "name": "dynamic without expr",
+   "op": {
+    "t": "playlist.create",
+    "c": "0000000000001-0000-aaaaaaaaaa",
+    "pl": "p",
+    "kind": "dynamic",
+    "name": "x"
+   }
+  },
+  {
+   "name": "expr args not array",
+   "op": {
+    "t": "playlist.setExpression",
+    "c": "0000000000001-0000-aaaaaaaaaa",
+    "pl": "p",
+    "expr": {
+     "op": "union",
+     "args": "pA"
+    }
+   }
+  }
+ ],
+ "unsupportedOps": [
+  {
+   "name": "unknown op type",
+   "op": {
+    "t": "song.rate",
+    "c": "0000000000001-0000-aaaaaaaaaa",
+    "song": "s1",
+    "stars": 5
+   }
+  }
+ ],
+ "roundtripStates": [
+  {
+   "format": 1,
+   "songs": {
+    "s1": {
+     "meta": {
+      "v": {
+       "title": "A",
+       "artist": "",
+       "durationMs": 180000,
+       "ext": "mp3",
+       "originalName": "A.mp3",
+       "extraField": 1
+      },
+      "c": "0000000000001-0000-aaaaaaaaaa"
+     },
+     "marked": {
+      "v": false,
+      "c": "0000000000002-0000-aaaaaaaaaa"
+     },
+     "unmarkedAt": "0000000000002-0000-aaaaaaaaaa"
+    }
+   },
+   "playlists": {
+    "pA": {
+     "kind": "static",
+     "createdAt": "0000000000003-0000-aaaaaaaaaa",
+     "name": {
+      "v": "P",
+      "c": "0000000000003-0000-aaaaaaaaaa"
+     },
+     "deleted": {
+      "v": false,
+      "c": "0000000000003-0000-aaaaaaaaaa"
+     },
+     "members": {
+      "s1": {
+       "in": {
+        "v": true,
+        "c": "0000000000004-0000-aaaaaaaaaa"
+       },
+       "pos": {
+        "v": "a0",
+        "c": "0000000000004-0000-aaaaaaaaaa"
+       }
+      }
+     }
+    },
+    "pD": {
+     "kind": "dynamic",
+     "createdAt": "0000000000005-0000-aaaaaaaaaa",
+     "name": {
+      "v": "D",
+      "c": "0000000000005-0000-aaaaaaaaaa"
+     },
+     "deleted": {
+      "v": false,
+      "c": "0000000000005-0000-aaaaaaaaaa"
+     },
+     "expr": {
+      "v": {
+       "op": "union",
+       "args": [
+        {
+         "ref": "pA"
+        },
+        {
+         "ref": "all"
+        }
+       ]
+      },
+      "c": "0000000000005-0000-aaaaaaaaaa"
+     }
+    },
+    "pL": {
+     "name": {
+      "v": "lazy",
+      "c": "0000000000006-0000-aaaaaaaaaa"
+     }
+    }
+   }
+  }
+ ],
+ "unsupportedFiles": [
+  {
+   "name": "batch from the future",
+   "kind": "batch",
+   "file": {
+    "format": 2,
+    "device": "bbbbbbbbbb",
+    "seq": 1,
+    "ops": []
+   }
+  },
+  {
+   "name": "snapshot from the future",
+   "kind": "snapshot",
+   "file": {
+    "format": 2,
+    "device": "bbbbbbbbbb",
+    "covers": {},
+    "songs": {},
+    "playlists": {}
+   }
+  }
+ ],
+ "batches": [
+  {
+   "format": 1,
+   "device": "aaaaaaaaaa",
+   "seq": 3,
+   "ops": [
+    {
+     "t": "song.unmark",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "song": "s1"
+    }
+   ]
+  }
+ ],
+ "snapshots": [
+  {
+   "format": 1,
+   "songs": {
+    "s1": {
+     "meta": {
+      "v": {
+       "title": "A",
+       "artist": "",
+       "durationMs": 180000,
+       "ext": "mp3",
+       "originalName": "A.mp3",
+       "extraField": 1
+      },
+      "c": "0000000000001-0000-aaaaaaaaaa"
+     },
+     "marked": {
+      "v": false,
+      "c": "0000000000002-0000-aaaaaaaaaa"
+     },
+     "unmarkedAt": "0000000000002-0000-aaaaaaaaaa"
+    }
+   },
+   "playlists": {
+    "pA": {
+     "kind": "static",
+     "createdAt": "0000000000003-0000-aaaaaaaaaa",
+     "name": {
+      "v": "P",
+      "c": "0000000000003-0000-aaaaaaaaaa"
+     },
+     "deleted": {
+      "v": false,
+      "c": "0000000000003-0000-aaaaaaaaaa"
+     },
+     "members": {
+      "s1": {
+       "in": {
+        "v": true,
+        "c": "0000000000004-0000-aaaaaaaaaa"
+       },
+       "pos": {
+        "v": "a0",
+        "c": "0000000000004-0000-aaaaaaaaaa"
+       }
+      }
+     }
+    },
+    "pD": {
+     "kind": "dynamic",
+     "createdAt": "0000000000005-0000-aaaaaaaaaa",
+     "name": {
+      "v": "D",
+      "c": "0000000000005-0000-aaaaaaaaaa"
+     },
+     "deleted": {
+      "v": false,
+      "c": "0000000000005-0000-aaaaaaaaaa"
+     },
+     "expr": {
+      "v": {
+       "op": "union",
+       "args": [
+        {
+         "ref": "pA"
+        },
+        {
+         "ref": "all"
+        }
+       ]
+      },
+      "c": "0000000000005-0000-aaaaaaaaaa"
+     }
+    },
+    "pL": {
+     "name": {
+      "v": "lazy",
+      "c": "0000000000006-0000-aaaaaaaaaa"
+     }
+    }
+   },
+   "device": "aaaaaaaaaa",
+   "covers": {
+    "aaaaaaaaaa": 3,
+    "bbbbbbbbbb": 1
+   }
+  }
+ ]
+}

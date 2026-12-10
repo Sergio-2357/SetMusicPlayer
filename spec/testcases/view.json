@@ -1,0 +1,477 @@
+{
+ "cases": [
+  {
+   "name": "all songs: newest marked first, ties by songId",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "song": "s2",
+     "meta": {
+      "title": "S2",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S2.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000003-0000-bbbbbbbbbb",
+     "song": "s3",
+     "meta": {
+      "title": "S3",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S3.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "song": "s4",
+     "meta": {
+      "title": "S4",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S4.mp3"
+     }
+    }
+   ],
+   "allSongs": [
+    "s3",
+    "s4",
+    "s2",
+    "s1"
+   ],
+   "playlists": [],
+   "members": {}
+  },
+  {
+   "name": "unmark removes from playlists, including earlier concurrent adds; re-mark does not restore",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "song": "s2",
+     "meta": {
+      "title": "S2",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S2.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000003-0000-bbbbbbbbbb",
+     "song": "s3",
+     "meta": {
+      "title": "S3",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S3.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "song": "s4",
+     "meta": {
+      "title": "S4",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S4.mp3"
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "P"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000006-0000-bbbbbbbbbb",
+     "pl": "pA",
+     "song": "s2",
+     "pos": "a1"
+    },
+    {
+     "t": "song.unmark",
+     "c": "0000000000007-0000-aaaaaaaaaa",
+     "song": "s1"
+    },
+    {
+     "t": "song.unmark",
+     "c": "0000000000007-0001-aaaaaaaaaa",
+     "song": "s2"
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000008-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000009-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s3",
+     "pos": "a2"
+    }
+   ],
+   "allSongs": [
+    "s1",
+    "s3",
+    "s4"
+   ],
+   "playlists": [
+    "pA"
+   ],
+   "members": {
+    "pA": [
+     "s3"
+    ]
+   }
+  },
+  {
+   "name": "add after unmark counts again",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "song": "s2",
+     "meta": {
+      "title": "S2",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S2.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000003-0000-bbbbbbbbbb",
+     "song": "s3",
+     "meta": {
+      "title": "S3",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S3.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "song": "s4",
+     "meta": {
+      "title": "S4",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S4.mp3"
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "P"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a0"
+    },
+    {
+     "t": "song.unmark",
+     "c": "0000000000006-0000-aaaaaaaaaa",
+     "song": "s1"
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000007-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000008-0000-bbbbbbbbbb",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a5"
+    }
+   ],
+   "allSongs": [
+    "s1",
+    "s3",
+    "s4",
+    "s2"
+   ],
+   "playlists": [
+    "pA"
+   ],
+   "members": {
+    "pA": [
+     "s1"
+    ]
+   }
+  },
+  {
+   "name": "members ordered by pos then songId; removed and unknown songs excluded",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "song": "s2",
+     "meta": {
+      "title": "S2",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S2.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000003-0000-bbbbbbbbbb",
+     "song": "s3",
+     "meta": {
+      "title": "S3",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S3.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "song": "s4",
+     "meta": {
+      "title": "S4",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S4.mp3"
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "P"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s2",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000005-0001-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000005-0002-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s3",
+     "pos": "a0V"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000005-0003-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s4",
+     "pos": "Zz"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000005-0004-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s9",
+     "pos": "a3"
+    },
+    {
+     "t": "playlist.removeSong",
+     "c": "0000000000006-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s4"
+    }
+   ],
+   "allSongs": [
+    "s3",
+    "s4",
+    "s2",
+    "s1"
+   ],
+   "playlists": [
+    "pA"
+   ],
+   "members": {
+    "pA": [
+     "s3",
+     "s1",
+     "s2"
+    ]
+   }
+  },
+  {
+   "name": "playlist list: sorted by normalized name then id; deleted and incomplete hidden",
+   "ops": [
+    {
+     "t": "playlist.create",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "pl": "p3",
+     "kind": "static",
+     "name": "Ábc"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "pl": "p1",
+     "kind": "static",
+     "name": "abd"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "pl": "p2",
+     "kind": "static",
+     "name": "Abc"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "pl": "p4",
+     "kind": "static",
+     "name": "zz"
+    },
+    {
+     "t": "playlist.delete",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "pl": "p4"
+    },
+    {
+     "t": "playlist.rename",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "pl": "p5",
+     "name": "lazy only"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "pl": "p6",
+     "kind": "dynamic",
+     "name": " Ab  c",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "all"
+       },
+       {
+        "ref": "all"
+       }
+      ]
+     }
+    }
+   ],
+   "allSongs": [],
+   "playlists": [
+    "p6",
+    "p2",
+    "p3",
+    "p1"
+   ],
+   "members": {
+    "p1": [],
+    "p2": [],
+    "p3": []
+   }
+  }
+ ]
+}

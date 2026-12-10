@@ -48,6 +48,7 @@ each language's conventions.
 
 | Module | Responsibility | Spec |
 |---|---|---|
+| `rng` | `RandomSource`, `SplitMix64`, secure source | SEMANTICS §11 |
 | `ids` | id generation | FORMAT §1 |
 | `fingerprint` | container parsers (MP3/ID3, FLAC, MP4, WAV) → payload range → songId; works on a random-access byte reader | FORMAT §1.1 |
 | `clock` | `Hlc`, `HlcClock` (generate / observe) | SEMANTICS §1 |
@@ -58,7 +59,7 @@ each language's conventions.
 | `expr` | evaluation, validation, cycle detection | SEMANTICS §4 |
 | `positions` | `keyBetween`, helpers for append and move | SEMANTICS §5 |
 | `commands` | one function per command → `Result<List<Op>>` with typed errors | SEMANTICS §6 |
-| `queue` | `QueueBuilder`, `PlayMode` | SEMANTICS §7 |
+| `playqueue` | `PlayQueue`, `PlayMode` | SEMANTICS §7 |
 | `timer` | `SleepTimer` state machine | SEMANTICS §8 |
 | `search` | `normalize`, `matches` | SEMANTICS §9 |
 | `migrations` | format upgrades (empty in v1) | SYNC §7 |
@@ -252,22 +253,27 @@ command to core makes it available to the page with no new route.
 
 ```
 spec/testcases/
-  fingerprint/   small audio fixtures + expected songIds (incl. same audio with different tags → same id)
-  merge/         op sets → expected canonical state (all permutations must agree)
-  view/          state → expected visible songs, playlists, counted members
-  expr/          state + expression → expected ordered list / broken flags / validation errors
-  positions/     keyBetween inputs → expected keys
-  commands/      state + command → expected ops or error
-  queue/         list + mode + seed → expected first N items
-  timer/         event sequences with clock times → expected states
-  search/        query + items → expected matches
+  random.json       SplitMix64, nextInt, generated ids
+  fingerprint.json  synthetic files (described as byte segments) → payload range + songId
+  clock.json        now/observe sequences
+  codec.json        round trips and rejected inputs
+  merge.json        op sets → canonical state (every order, split-and-merge, repetition)
+  view.json         All songs order, playlist list, counted members
+  expr.json         evaluation results and broken flags
+  positions.json    keyBetween results and errors
+  commands.json     state + command → ops or error
+  queue.json        play modes step by step
+  timer.json        sleep timer event sequences
+  search.json       normalization and matching
 ```
 
-Each case is one JSON file with `input` and `expected`. Kotlin (JUnit) and
-Python (pytest) each have one small runner per folder. Random generators
-(`playlistId`, shuffle) take an injected seedable source; the seeded generator
-(SplitMix64) is specified in the test-case README so both platforms produce the
-same sequences.
+Each area is one JSON file holding a `cases` array (see `spec/testcases/README.md`).
+Runners:
+- Kotlin: `android/core/src/test/.../SpecTest.kt`, run with `./gradlew :core:test`.
+- Python: `desktop/tests/test_spec.py`, run with `python -m pytest`.
+
+Random generators (playlist ids, shuffle) take an injected source. Tests use
+SplitMix64 (SEMANTICS §11), so both platforms produce identical sequences.
 
 ## 6. How to extend (checklists)
 
@@ -283,7 +289,7 @@ same sequences.
   default (old files still load).
 
 ## 7. Conventions
-- Kotlin: official style, `explicitApi()` in `:core`, no `!!` outside tests.
+- Kotlin: official style, no `!!` outside tests.
 - Python 3.11+, type hints everywhere, `ruff` for lint/format, `pytest`.
 - JS: ES2020 modules, no globals, JSDoc types on public functions.
 - Commit per milestone step. `core` changes always come with test cases.

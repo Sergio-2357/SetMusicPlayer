@@ -1,0 +1,89 @@
+{
+ "cases": [
+  {
+   "name": "monotonic with stalled and backwards wall clock",
+   "device": "aaaaaaaaaa",
+   "last": null,
+   "steps": [
+    {
+     "wall": 1000,
+     "now": "0000000001000-0000-aaaaaaaaaa"
+    },
+    {
+     "wall": 1000,
+     "now": "0000000001000-0001-aaaaaaaaaa"
+    },
+    {
+     "wall": 999,
+     "now": "0000000001000-0002-aaaaaaaaaa"
+    },
+    {
+     "wall": 1500,
+     "now": "0000000001500-0000-aaaaaaaaaa"
+    }
+   ]
+  },
+  {
+   "name": "observe newer remote clock",
+   "device": "aaaaaaaaaa",
+   "last": null,
+   "steps": [
+    {
+     "wall": 1000,
+     "now": "0000000001000-0000-aaaaaaaaaa"
+    },
+    {
+     "observe": "0000000005000-0003-bbbbbbbbbb"
+    },
+    {
+     "wall": 2000,
+     "now": "0000000005000-0004-aaaaaaaaaa"
+    },
+    {
+     "observe": "0000000004000-0009-bbbbbbbbbb"
+    },
+    {
+     "wall": 2000,
+     "now": "0000000005000-0005-aaaaaaaaaa"
+    },
+    {
+     "wall": 6000,
+     "now": "0000000006000-0000-aaaaaaaaaa"
+    }
+   ]
+  },
+  {
+   "name": "restored from last",
+   "device": "aaaaaaaaaa",
+   "last": "0000000007000-0002-aaaaaaaaaa",
+   "steps": [
+    {
+     "wall": 3000,
+     "now": "0000000007000-0003-aaaaaaaaaa"
+    }
+   ]
+  },
+  {
+   "name": "counter overflow bumps millis",
+   "device": "aaaaaaaaaa",
+   "last": "0000000001000-ffff-aaaaaaaaaa",
+   "steps": [
+    {
+     "wall": 1000,
+     "now": "0000000001001-0000-aaaaaaaaaa"
+    },
+    {
+     "wall": 1000,
+     "now": "0000000001001-0001-aaaaaaaaaa"
+    }
+   ]
+  }
+ ],
+ "invalid": [
+  "1000-0000-aaaaaaaaaa",
+  "0000000001000-000g-aaaaaaaaaa",
+  "0000000001000-0000-AAAAAAAAAA",
+  "0000000001000-0000-aaaaaaaaa",
+  ""
+ ]
+}
