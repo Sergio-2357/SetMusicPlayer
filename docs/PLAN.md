@@ -151,7 +151,7 @@ Case- and accent-insensitive substring match on title, artist and filename. Avai
   `Music/SetMusicPlayer/`. If such a song is later unmarked, the app removes
   the copy it downloaded. Files the user downloaded are never deleted.
 - **Drive space:** audio is stored at its original size, never re-encoded
-  (library ~8.4 GB, Drive account 15 GB). See the size-saving TODO in §8.
+  (library ~8.4 GB, Drive account 15 GB). Revisit only if space runs short.
 - To verify early in step 5: `drive.file` access shared between the Android and
   desktop OAuth clients of the same Cloud project. Fallback: full `drive` scope
   (works for personal use, shows an "unverified app" notice once).
@@ -191,12 +191,6 @@ and extension checklists.
 - **Cover art.** Show the image embedded in audio files (e.g. the ID3 `APIC`
   picture in .mp3). The Android app currently shows no images at all. Covers
   must also sync between devices (phone ↔ PC) through Drive.
-- **Fake high-bitrate MP3s (idea, to evaluate).** Some YouTube downloaders save
-  lower-quality audio as 256/320 kbps MP3. Detect these from the spectrum (a hard
-  cutoff around 16 kHz means a ~128 kbps source) and show it. Shrinking them is
-  only lossless with frame repacking (mp3packer-style: same decoded audio, smaller
-  file; savings to be measured, likely modest). Re-encoding to 128 kbps would save
-  more but loses quality again, so it is not planned.
 
 ## 9. Not included (possible later, only on request)
 
