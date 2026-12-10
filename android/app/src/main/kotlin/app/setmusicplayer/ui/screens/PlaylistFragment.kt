@@ -23,8 +23,6 @@ import app.setmusicplayer.ui.navigator
 class PlaylistFragment : ListScreen() {
     private val playlistId: String get() = requireArguments().getString(ARG_ID)!!
 
-    override val rowsClickable = false
-
     override fun setUp() {
         binding.toolbar.back.isVisible = true
         binding.toolbar.back.setOnClickListener { navigator.back() }
@@ -32,6 +30,9 @@ class PlaylistFragment : ListScreen() {
         binding.toolbar.more.setOnClickListener { anchor ->
             PlaylistActions.showMenu(this, vm, playlistId, anchor) { navigator.back() }
         }
+        binding.headerButtons.isVisible = true
+        binding.playButton.isVisible = true
+        binding.playButton.setOnClickListener { vm.play(playlistId) }
         binding.headerButton.setText(R.string.add_songs)
         binding.headerButton.setOnClickListener {
             SongPickerSheet.newInstance(playlistId).show(childFragmentManager, "song-picker")
@@ -39,7 +40,7 @@ class PlaylistFragment : ListScreen() {
         adapter.enableDrag(binding.list) { row, toIndex -> vm.moveSong(playlistId, row.id, toIndex) }
     }
 
-    override fun content(catalog: Catalog, query: String): ListContent {
+    override fun content(catalog: Catalog, query: String, playing: String?): ListContent {
         val playlist = catalog.playlist(playlistId)
             ?: return ListContent(emptyList(), appContext.getString(R.string.playlist_gone))
         val isStatic = playlist.kind == PlaylistKind.STATIC
@@ -47,7 +48,7 @@ class PlaylistFragment : ListScreen() {
         val reorderable = isStatic && query.isBlank()
         val actions = if (isStatic) listOf(RowActions.MORE) else emptyList()
         return ListContent(
-            rows = songs.search(query).map { Rows.song(it, actions, draggable = reorderable) },
+            rows = songs.search(query).map { Rows.song(it, actions, draggable = reorderable, playing = it.id == playing) },
             emptyText = when {
                 query.isNotBlank() -> appContext.getString(R.string.no_results)
                 isStatic -> appContext.getString(R.string.empty_playlist)
@@ -61,7 +62,11 @@ class PlaylistFragment : ListScreen() {
         binding.toolbar.title.text = playlist?.name.orEmpty()
         binding.toolbar.more.isVisible = playlist != null
         binding.headerButton.isVisible = playlist?.kind == PlaylistKind.STATIC
+        binding.playButton.isEnabled = playlist != null && playlist.songCount > 0
     }
+
+    /** Tapping a song plays the playlist from it. */
+    override fun onRowClick(row: Row) = vm.play(playlistId, row.id)
 
     override fun onRowAction(row: Row, action: RowAction, anchor: View) {
         androidx.appcompat.widget.PopupMenu(requireContext(), anchor).apply {

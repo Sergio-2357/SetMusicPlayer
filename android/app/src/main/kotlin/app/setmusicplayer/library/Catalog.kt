@@ -5,6 +5,7 @@ import app.setmusicplayer.core.LibraryView
 import app.setmusicplayer.core.PlaylistKind
 import app.setmusicplayer.core.Search
 import app.setmusicplayer.core.SongMeta
+import app.setmusicplayer.playback.Track
 
 /** A song or candidate as screens show it. */
 data class SongItem(
@@ -44,6 +45,9 @@ class Catalog(val view: LibraryView, files: List<FileEntry>) {
     private val songsById: Map<String, SongItem>
     private val candidateFiles: Map<String, FileEntry>
 
+    /** songId → the file to play it from (the user's own copy first). */
+    private val localFiles: Map<String, String>
+
     init {
         allSongs = view.allSongs.mapNotNull { id ->
             val meta = view.songs[id]?.meta ?: return@mapNotNull null
@@ -56,6 +60,10 @@ class Catalog(val view: LibraryView, files: List<FileEntry>) {
             newest.putIfAbsent(id, f)
         }
         candidateFiles = newest
+        localFiles = files.filter { it.songId != null }
+            .sortedBy { if (it.owner == FileOwner.USER) 0 else 1 }
+            .distinctBy { it.songId }
+            .associate { it.songId!! to it.key }
         newSongs = newest.map { (id, f) ->
             SongItem(id, f.title, f.artist, f.durationMs, true, Search.songText(f.title, f.artist, f.name))
         }
@@ -71,7 +79,16 @@ class Catalog(val view: LibraryView, files: List<FileEntry>) {
 
     fun playlist(id: String): PlaylistItem? = playlists.firstOrNull { it.id == id }
 
+    /** The local file of a song, or null if it isn't on this device (yet). */
+    fun localUri(songId: String): String? = localFiles[songId]
+
+    /** Songs of a playlist, or of All songs for [app.setmusicplayer.core.Ids.ALL]. */
     fun playlistSongs(id: String): List<SongItem> = view.evaluate(id).songs.mapNotNull(songsById::get)
+
+    /** What to play for a playlist (or All songs): its songs that have a file on this device (SEMANTICS §7). */
+    fun tracks(listId: String): List<Track> = playlistSongs(listId).mapNotNull { song ->
+        localFiles[song.id]?.let { Track(song.id, it, song.title, song.artist) }
+    }
 
     /** Metadata to mark a candidate with (FORMAT §4). */
     fun candidateMeta(songId: String): SongMeta? = candidateFiles[songId]?.let { f ->

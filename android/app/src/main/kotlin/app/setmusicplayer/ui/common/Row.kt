@@ -24,6 +24,8 @@ data class Row(
     val checked: Boolean? = null,
     val actions: List<RowAction> = emptyList(),
     val draggable: Boolean = false,
+    /** The song playing now: shown in the accent color. */
+    val playing: Boolean = false,
 )
 
 object RowActions {

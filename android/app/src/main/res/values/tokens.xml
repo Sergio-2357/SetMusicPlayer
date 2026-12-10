@@ -37,4 +37,7 @@
     <dimen name="size_nav_bar">64dp</dimen>
     <dimen name="size_fab">56dp</dimen>
     <dimen name="size_content_max_width">760dp</dimen>
+    <dimen name="size_mini_player">64dp</dimen>
+    <dimen name="size_play_button">72dp</dimen>
+    <dimen name="size_artwork">220dp</dimen>
 </resources>

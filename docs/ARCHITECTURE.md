@@ -103,17 +103,25 @@ app/
                          low-priority thread
     Catalog              LibraryView + file index → what screens list (songs, New, playlists)
   sync/                  SyncEngine, SyncWorker, SyncScheduler              [milestone 5]
-  playback/              PlaybackService, QueueAdapter, SleepTimerDriver    [milestone 3]
+  playback/
+    PlaybackEngine       queue + play mode + sleep timer (pure logic over two ports)
+    PlaybackService      MediaSessionService: ExoPlayer, session commands, notification
+    ExoOutput            the engine's AudioOutput on ExoPlayer
+    QueuePlayer          ForwardingPlayer: next/previous go through the engine
+    AlarmTimerScheduler  exact alarm + Handler; TimerAlarmReceiver
+    SessionContract      custom commands and session extras shared with the UI
   ui/
     MainActivity         single activity, bottom navigation: Playlists · All songs · New;
                          playlist screens open on top (Navigator)
     MainViewModel        the screens' one entry point: catalog, scan progress, actions
+    player/              PlayerRemote (+ MediaControllerRemote), MiniPlayer, PlayerFragment,
+                         TimerDialog
     common/              Row + RowAdapter (the one list row), ListScreen and PickerSheet
                          base classes, SearchField, Dialogs, SongActions/PlaylistActions,
                          Format (durations, error messages)
     screens/             PlaylistsFragment, AllSongsFragment, NewSongsFragment,
                          PlaylistFragment (drag to reorder), SongPickerSheet, PlaylistPickerSheet
-                         DynamicEditor, Player, Settings                    [milestones 3–5]
+                         DynamicEditor, Settings                            [milestones 4–5]
 ```
 
 Every list screen extends `ListScreen` and only says which rows to show and
@@ -142,21 +150,29 @@ Sync uses the same entry point: `LibraryStore.mergeRemote(opsOrSnapshot)` runs
 on the same single thread, so there are no locks or races.
 
 ### 3.4 Playback
-- `PlaybackService` owns ExoPlayer and is the only place audio plays. The UI
-  talks to it through a Media3 `MediaController`, the same channel the lock
-  screen and headphones use.
-- On "play playlist P (from song S)", the service gets P's evaluated list from
-  `LibraryStore`, builds the queue with core `QueueBuilder`, and hands it to ExoPlayer:
-  - `repeat_one` → `REPEAT_MODE_ONE`;
-  - `in_order` → `REPEAT_MODE_ALL`;
-  - `shuffle` → our own order, so it matches the PC and the spec exactly.
-- The sleep timer lives in the service. `SleepTimerDriver` feeds `playing`/`paused`
-  events from the player into the core state machine, schedules the next
-  deadline with a `Handler`, fades the volume in 50 ms steps, then pauses. When
-  the service stops being in the foreground, Android may sleep.
-- The play mode is saved in `settings.json`. Remaining timer time is exposed
-  to the UI through session extras, updated once per second only while the
-  timer screen is visible.
+- `PlaybackService` (a Media3 `MediaSessionService`) owns ExoPlayer and is the only
+  place audio plays. The screens talk to it through a `MediaController`
+  (`ui/player/MediaControllerRemote`, connected only while the app is visible),
+  the same channel the notification, lock screen and headphones use.
+- `PlaybackEngine` holds everything except decoding, and is tested on the JVM with
+  fakes:
+  - the queue (core `PlayQueue`, so phone and PC play in the same order);
+  - the play mode (saved in `settings.json`);
+  - the sleep timer (core `SleepTimer`).
+- ExoPlayer only ever holds the **current song**. When it ends, the engine loads
+  the next one. Repeat-one uses ExoPlayer's own loop, so it has no gap. `QueuePlayer` (a
+  `ForwardingPlayer`) routes next/previous from the notification to the engine.
+- App-only session commands (`SessionContract`): `PLAY_LIST(list, start)`, `SET_MODE`,
+  `SET_TIMER`, `CANCEL_TIMER`. Only this app's own controller may send them. The mode and
+  the timer reach the screens as session extras whenever they change. The screens
+  count down locally, so the service sends nothing every second.
+- **Sleep timer:** "playing" means the user wants music and nothing (a call, another
+  app) holds it back. It stays true while the next song loads. `AlarmTimerScheduler`
+  wakes the engine at the countdown's end with an exact alarm (`USE_EXACT_ALARM`), because
+  with audio offload the CPU may sleep. The 2.5 s fade runs in 50 ms volume steps under
+  a wake lock that releases itself after a few seconds.
+- Audio offload is enabled where the phone supports it. Audio focus and "headphones
+  unplugged" are handled by ExoPlayer.
 
 ### 3.5 Scanning
 - `ScanService.scan()` runs at app start and when `MediaObserver` fires. The
@@ -170,7 +186,8 @@ on the same single thread, so there are no locks or races.
 
 ### 3.6 Battery and CPU rules (all code must follow them)
 - Nothing runs in the background except playback and WorkManager sync jobs.
-  There are no wake locks of our own (Media3 handles playback's).
+  The only wake lock of our own is the sleep timer's fade (a few seconds, with a
+  timeout). Media3 handles playback's.
 - Lists use RecyclerView + DiffUtil. Search filters precomputed normalized strings.
 - Artwork is not loaded in v1. If added later: small sizes only, through a
   cache with a memory cap.
@@ -178,8 +195,10 @@ on the same single thread, so there are no locks or races.
 - UI ticks (progress bar, timer countdown) run only while visible.
 
 ### 3.7 Permissions
-`READ_MEDIA_AUDIO`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`,
-`FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `INTERNET`, `ACCESS_NETWORK_STATE`.
+`READ_MEDIA_AUDIO` (`READ_EXTERNAL_STORAGE` up to Android 12), `FOREGROUND_SERVICE`,
+`FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `WAKE_LOCK`, `USE_EXACT_ALARM`
+(`SCHEDULE_EXACT_ALARM` up to Android 12); from milestone 5: `INTERNET`,
+`ACCESS_NETWORK_STATE`. Media notifications don't need `POST_NOTIFICATIONS`.
 
 ## 4. PC (Python server + web page)
 

@@ -61,14 +61,31 @@
             android:paddingVertical="@dimen/space_xs"
             android:visibility="gone" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/headerButton"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/headerButtons"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_l"
-            android:visibility="gone"
-            app:icon="@drawable/ic_add" />
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/space_l"
+            android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/playButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_s"
+                android:text="@string/play"
+                android:visibility="gone"
+                app:icon="@drawable/ic_play" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/headerButton"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                app:icon="@drawable/ic_add" />
+        </LinearLayout>
 
         <FrameLayout
             android:layout_width="match_parent"

@@ -1,0 +1,66 @@
+package app.setmusicplayer.playback
+
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+
+/** [AudioOutput] on ExoPlayer; reports the player's events back to the engine. */
+class ExoOutput(private val player: ExoPlayer) : AudioOutput {
+    private var engine: PlaybackEngine? = null
+
+    /** Last "playing" reported to the engine. */
+    private var playing = false
+
+    fun attach(engine: PlaybackEngine) {
+        this.engine = engine
+        player.addListener(
+            object : Player.Listener {
+                // "Playing" for the sleep timer means the user wants music and nothing
+                // (a phone call, another app's audio) holds it back. It deliberately
+                // stays true while the next song loads, so a song change is never
+                // mistaken for a pause.
+                override fun onEvents(player: Player, events: Player.Events) {
+                    val now = player.playWhenReady && player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
+                    if (now != playing) {
+                        playing = now
+                        engine.onPlayingChanged(now)
+                    }
+                }
+
+                override fun onPlaybackStateChanged(state: Int) {
+                    if (state == Player.STATE_ENDED) engine.onTrackEnded()
+                }
+
+                override fun onPlayerError(error: PlaybackException) {
+                    engine.onTrackFailed()
+                }
+            },
+        )
+    }
+
+    override fun load(track: Track, play: Boolean) {
+        player.setMediaItem(track.toMediaItem())
+        player.prepare()
+        player.playWhenReady = play
+    }
+
+    override fun setRepeatOne(on: Boolean) {
+        player.repeatMode = if (on) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+    }
+
+    override fun pause() = player.pause()
+
+    override fun setVolume(volume: Float) {
+        player.volume = volume
+    }
+
+    override val playWhenReady: Boolean get() = player.playWhenReady
+}
+
+fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
+    .setMediaId(songId)
+    .setUri(uri)
+    .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(artist).build())
+    .build()

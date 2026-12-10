@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Now playing: song, progress, controls, play mode and sleep timer. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:clickable="true"
+    android:focusable="false"
+    android:orientation="vertical">
+
+    <include
+        android:id="@+id/toolbar"
+        layout="@layout/view_toolbar" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/space_xl"
+            android:paddingBottom="@dimen/space_xl">
+
+            <ImageView
+                android:layout_width="@dimen/size_artwork"
+                android:layout_height="@dimen/size_artwork"
+                android:layout_marginTop="@dimen/space_l"
+                android:background="@drawable/bg_card"
+                android:importantForAccessibility="no"
+                android:padding="64dp"
+                android:src="@drawable/ic_song"
+                app:tint="@color/accent" />
+
+            <TextView
+                android:id="@+id/songTitle"
+                style="@style/Text.TitleLarge"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xl"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="2" />
+
+            <TextView
+                android:id="@+id/songArtist"
+                style="@style/Text.BodySmall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textSize="@dimen/text_body" />
+
+            <com.google.android.material.slider.Slider
+                android:id="@+id/seek"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_l"
+                android:valueFrom="0"
+                android:valueTo="1"
+                app:labelBehavior="gone"
+                app:thumbColor="@color/accent"
+                app:trackColorActive="@color/accent"
+                app:trackColorInactive="@color/outline" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/space_l">
+
+                <TextView
+                    android:id="@+id/position"
+                    style="@style/Text.Label"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/duration"
+                    style="@style/Text.Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_l"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/previous"
+                    style="@style/Widget.SetMusicPlayer.IconButton"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:contentDescription="@string/previous"
+                    android:padding="@dimen/space_m"
+                    android:src="@drawable/ic_skip_previous"
+                    app:tint="@color/text_primary" />
+
+                <ImageButton
+                    android:id="@+id/playPause"
+                    android:layout_width="@dimen/size_play_button"
+                    android:layout_height="@dimen/size_play_button"
+                    android:layout_marginHorizontal="@dimen/space_xl"
+                    android:background="@drawable/bg_play_button"
+                    android:contentDescription="@string/play"
+                    android:padding="20dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_play"
+                    app:tint="@color/on_accent" />
+
+                <ImageButton
+                    android:id="@+id/next"
+                    style="@style/Widget.SetMusicPlayer.IconButton"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:contentDescription="@string/next"
+                    android:padding="@dimen/space_m"
+                    android:src="@drawable/ic_skip_next"
+                    app:tint="@color/text_primary" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/modes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xl"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/modeInOrder"
+                    style="@style/Widget.SetMusicPlayer.ModeButton"
+                    android:text="@string/mode_in_order"
+                    app:icon="@drawable/ic_repeat" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/modeShuffle"
+                    style="@style/Widget.SetMusicPlayer.ModeButton"
+                    android:text="@string/mode_shuffle"
+                    app:icon="@drawable/ic_shuffle" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/modeRepeatOne"
+                    style="@style/Widget.SetMusicPlayer.ModeButton"
+                    android:text="@string/mode_repeat_one"
+                    app:icon="@drawable/ic_repeat_one" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/timer"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:text="@string/sleep_timer"
+                android:textColor="@color/text_primary"
+                app:icon="@drawable/ic_timer"
+                app:iconTint="@color/text_primary"
+                app:strokeColor="@color/outline" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -12,11 +12,15 @@ import app.setmusicplayer.R
 import app.setmusicplayer.core.Command
 import app.setmusicplayer.core.CommandError
 import app.setmusicplayer.core.CommandResult
+import app.setmusicplayer.core.Ids
 import app.setmusicplayer.core.Op
+import app.setmusicplayer.ui.player.PlayerRemote
 import app.setmusicplayer.library.Catalog
 import app.setmusicplayer.library.ScanProgress
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -40,6 +44,17 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     val messages: Flow<UiMessage> = _messages.receiveAsFlow()
 
     fun requestScan() = container.scanner.requestScan()
+
+    /** Playback; connected by the activity only while it is visible. */
+    val player: PlayerRemote = container.createPlayerRemote()
+
+    /** The song playing now, for highlighting it in lists. */
+    val playingSongId: Flow<String?> = player.state.map { it.songId }.distinctUntilChanged()
+
+    /** Plays a playlist, or All songs ([Ids.ALL]), from [startSongId]. */
+    fun play(listId: String, startSongId: String? = null) {
+        player.playList(listId, startSongId) { ok -> if (!ok) message(R.string.nothing_to_play) }
+    }
 
     /** Marks a New file as a song (adds it to All songs). */
     fun addToLibrary(songId: String) {
@@ -95,6 +110,10 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun message(@StringRes res: Int, vararg args: Any) {
         _messages.trySend(UiMessage.Text(res, args.toList()))
+    }
+
+    override fun onCleared() {
+        player.disconnect()
     }
 
     companion object {

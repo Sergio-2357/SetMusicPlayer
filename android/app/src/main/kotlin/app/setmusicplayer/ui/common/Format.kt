@@ -21,6 +21,9 @@ object Format {
         return if (h > 0) "$h:${pad(m)}:${pad(s)}" else "$m:${pad(s)}"
     }
 
+    /** Sleep timer countdown, rounded up so it never shows 0:00 before it fires. */
+    fun countdown(ms: Long): String = duration(((ms + 999) / 1000) * 1000)
+
     private fun pad(n: Long) = if (n < 10) "0$n" else "$n"
 
     /** "Artist · 3:25", or just the duration if the artist is unknown. */
@@ -49,7 +52,13 @@ object Format {
 
 /** Row builders, so every screen shows songs and playlists the same way. */
 object Rows {
-    fun song(song: SongItem, actions: List<RowAction> = emptyList(), checked: Boolean? = null, draggable: Boolean = false) = Row(
+    fun song(
+        song: SongItem,
+        actions: List<RowAction> = emptyList(),
+        checked: Boolean? = null,
+        draggable: Boolean = false,
+        playing: Boolean = false,
+    ) = Row(
         id = song.id,
         icon = R.drawable.ic_song,
         title = song.title,
@@ -58,6 +67,7 @@ object Rows {
         checked = checked,
         actions = actions,
         draggable = draggable,
+        playing = playing,
     )
 
     fun playlist(context: Context, p: PlaylistItem, actions: List<RowAction> = emptyList()) = Row(

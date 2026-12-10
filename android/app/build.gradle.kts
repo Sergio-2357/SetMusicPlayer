@@ -10,8 +10,8 @@ android {
         applicationId = "app.setmusicplayer"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     buildTypes {
@@ -58,6 +58,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.material)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.session)
 
     testImplementation(libs.junit4)
     testImplementation(libs.kotlinx.coroutines.test)

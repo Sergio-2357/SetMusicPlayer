@@ -30,7 +30,7 @@ Detailed specs: [`spec/FORMAT.md`](../spec/FORMAT.md),
 | Drive (phone) | Google Identity `AuthorizationClient` + Drive REST v3 via OkHttp | Lighter than the official Java client |
 | PC server | Python 3.11+, FastAPI + uvicorn, `google-auth-oauthlib` | Simple, structured, runs from the Startup folder |
 | PC UI | Plain HTML + JS ES modules, browser `<audio>` | No build step, no Node |
-| Android target | minSdk 33 (Android 13), targetSdk latest | Older HyperOS devices run Android 13/14 (to be confirmed by user) |
+| Android target | minSdk 29 (Android 10), targetSdk 36 | Every HyperOS phone runs Android 13 or newer; 29 leaves margin |
 
 ## 3. Repository layout
 

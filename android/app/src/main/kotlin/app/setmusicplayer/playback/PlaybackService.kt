@@ -1,0 +1,134 @@
+package app.setmusicplayer.playback
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.os.Bundle
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
+import app.setmusicplayer.App
+import app.setmusicplayer.R
+import app.setmusicplayer.core.PlayMode
+import app.setmusicplayer.core.SecureRandomSource
+import app.setmusicplayer.ui.MainActivity
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+
+/**
+ * The only place audio plays (ARCHITECTURE §3.4). Keeps playing with the app
+ * closed and the screen off; the notification and lock screen control it
+ * through the media session, the app's screens through a MediaController.
+ */
+class PlaybackService : MediaSessionService() {
+    private lateinit var player: ExoPlayer
+    private lateinit var engine: PlaybackEngine
+    private var session: MediaSession? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val container = (application as App).container
+        player = ExoPlayer.Builder(this)
+            .setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
+                /* handleAudioFocus = */ true,
+            )
+            .setHandleAudioBecomingNoisy(true) // pause when headphones are unplugged
+            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .build()
+        // Decode on the audio chip where the phone supports it, so the CPU can sleep.
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setAudioOffloadPreferences(
+                AudioOffloadPreferences.Builder().setAudioOffloadMode(AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED).build(),
+            )
+            .build()
+
+        val output = ExoOutput(player)
+        engine = PlaybackEngine(output, AlarmTimerScheduler(this), container.settings, SecureRandomSource())
+        output.attach(engine)
+        engine.onChange = ::publishExtras
+
+        setMediaNotificationProvider(DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification) })
+        session = MediaSession.Builder(this, QueuePlayer(player, engine))
+            .setCallback(Callback())
+            .setSessionActivity(
+                PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
+            )
+            .build()
+        publishExtras()
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
+
+    override fun onDestroy() {
+        engine.release()
+        session?.release()
+        session = null
+        player.release()
+        super.onDestroy()
+    }
+
+    private fun publishExtras() {
+        val extras = SessionContract.Extras(engine.mode, engine.lastTimerMinutes, engine.timerInfo())
+        session?.setSessionExtras(SessionContract.toBundle(extras))
+    }
+
+    /** Plays a playlist (or All songs): its songs that have a file on this phone. */
+    private fun playList(listId: String, startSongId: String?): Boolean {
+        val catalog = (application as App).container.catalog.value ?: return false
+        return engine.play(catalog.tracks(listId), startSongId)
+    }
+
+    private inner class Callback : MediaSession.Callback {
+        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+            val builder = MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+            // Only this app's own screens may use the app's commands.
+            if (controller.packageName == packageName) {
+                val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                SessionContract.commands.forEach(commands::add)
+                builder.setAvailableSessionCommands(commands.build())
+            }
+            return builder.build()
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            val ok = when (customCommand.customAction) {
+                SessionContract.PLAY_LIST -> playList(
+                    args.getString(SessionContract.ARG_LIST) ?: return error(),
+                    args.getString(SessionContract.ARG_START),
+                )
+                SessionContract.SET_MODE -> {
+                    val mode = args.getString(SessionContract.ARG_MODE)?.let { runCatching { PlayMode.fromJson(it) }.getOrNull() }
+                        ?: return error()
+                    engine.setMode(mode)
+                    true
+                }
+                SessionContract.SET_TIMER -> {
+                    val minutes = args.getInt(SessionContract.ARG_MINUTES)
+                    if (minutes < 1) return error()
+                    engine.setTimer(minutes)
+                    true
+                }
+                SessionContract.CANCEL_TIMER -> {
+                    engine.cancelTimer()
+                    true
+                }
+                else -> return error()
+            }
+            return Futures.immediateFuture(SessionResult(if (ok) SessionResult.RESULT_SUCCESS else SessionError.ERROR_BAD_VALUE))
+        }
+
+        private fun error(): ListenableFuture<SessionResult> = Futures.immediateFuture(SessionResult(SessionError.ERROR_BAD_VALUE))
+    }
+}

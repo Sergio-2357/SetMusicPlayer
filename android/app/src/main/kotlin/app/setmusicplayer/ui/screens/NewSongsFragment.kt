@@ -74,7 +74,7 @@ class NewSongsFragment : ListScreen() {
         if (!progress.permissionGranted) updatePermissionCard()
     }
 
-    override fun content(catalog: Catalog, query: String) = ListContent(
+    override fun content(catalog: Catalog, query: String, playing: String?) = ListContent(
         rows = catalog.newSongs.search(query).map { Rows.song(it, listOf(RowActions.ADD_TO_PLAYLIST, RowActions.ADD_TO_LIBRARY)) },
         // Without access the permission card explains why the list is empty.
         emptyText = if (hasAudioPermission(appContext)) emptyText(query, R.string.empty_new) else "",

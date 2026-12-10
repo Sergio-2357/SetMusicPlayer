@@ -85,4 +85,20 @@
     <style name="Widget.SetMusicPlayer.NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:color">@color/accent_soft</item>
     </style>
+
+    <!-- Play mode buttons: a segmented control, the selected one in accent. -->
+    <style name="Widget.SetMusicPlayer.ModeButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:paddingHorizontal">@dimen/space_xs</item>
+        <item name="android:textSize">@dimen/text_label</item>
+        <item name="android:maxLines">1</item>
+        <item name="iconPadding">@dimen/space_xs</item>
+        <item name="iconSize">18dp</item>
+        <item name="android:textColor">@color/mode_content</item>
+        <item name="iconTint">@color/mode_content</item>
+        <item name="backgroundTint">@color/mode_background</item>
+        <item name="strokeColor">@color/outline</item>
+    </style>
 </resources>

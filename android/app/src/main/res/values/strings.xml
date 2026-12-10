@@ -66,6 +66,29 @@
     <string name="add_count">Add (%1$d)</string>
     <string name="no_static_playlists">No playlists yet.</string>
 
+    <!-- Playback -->
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+    <string name="now_playing">Now playing</string>
+    <string name="mode_in_order">In order</string>
+    <string name="mode_shuffle">Shuffle</string>
+    <string name="mode_repeat_one">Repeat one</string>
+    <string name="nothing_to_play">None of these songs is on this phone yet.</string>
+
+    <!-- Sleep timer -->
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="timer_stops_in">Stops in %1$s</string>
+    <string name="timer_paused">Stops in %1$s (paused)</string>
+    <string name="timer_minutes_hint">Minutes</string>
+    <string name="timer_start">Start</string>
+    <string name="timer_cancel">Cancel timer</string>
+    <string name="timer_change">Change</string>
+    <string name="timer_close">Close</string>
+    <string name="timer_explanation">Music fades out and stops after this many minutes of playing. The countdown waits while music is paused.</string>
+    <string name="timer_preset">%1$d min</string>
+
     <!-- Errors (SEMANTICS §6) -->
     <string name="error_blank_name">The name can\'t be empty.</string>
     <string name="error_not_found">That playlist no longer exists.</string>

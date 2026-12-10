@@ -22,7 +22,7 @@ class PlaylistsFragment : ListScreen() {
         binding.fab.setOnClickListener { PlaylistActions.create(this, vm) }
     }
 
-    override fun content(catalog: Catalog, query: String) = ListContent(
+    override fun content(catalog: Catalog, query: String, playing: String?) = ListContent(
         rows = catalog.playlists.searchPlaylists(query).map { Rows.playlist(appContext, it, listOf(RowActions.MORE)) },
         emptyText = emptyText(query, R.string.empty_playlists),
     )

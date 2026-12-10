@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mini player above the bottom navigation: tap opens Now playing. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/surface"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:max="1000"
+        app:indicatorColor="@color/accent"
+        app:trackColor="@color/outline"
+        app:trackCornerRadius="0dp"
+        app:trackThickness="2dp"
+        app:trackStopIndicatorSize="0dp"
+        app:indicatorTrackGapSize="0dp" />
+
+    <LinearLayout
+        android:id="@+id/body"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/size_mini_player"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/space_l"
+        android:paddingEnd="@dimen/space_xs">
+
+        <ImageView
+            android:layout_width="@dimen/size_row_icon"
+            android:layout_height="@dimen/size_row_icon"
+            android:background="@drawable/bg_tile"
+            android:importantForAccessibility="no"
+            android:padding="@dimen/space_s"
+            android:src="@drawable/ic_song"
+            app:tint="@color/accent" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/space_m"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/title"
+                style="@style/Text.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/artist"
+                style="@style/Text.BodySmall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/playPause"
+            style="@style/Widget.SetMusicPlayer.IconButton"
+            android:contentDescription="@string/play"
+            android:src="@drawable/ic_play"
+            app:tint="@color/text_primary" />
+
+        <ImageButton
+            android:id="@+id/next"
+            style="@style/Widget.SetMusicPlayer.IconButton"
+            android:contentDescription="@string/next"
+            android:src="@drawable/ic_skip_next"
+            app:tint="@color/text_primary" />
+    </LinearLayout>
+</LinearLayout>

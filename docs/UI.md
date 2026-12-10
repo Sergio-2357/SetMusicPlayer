@@ -33,7 +33,7 @@ Units: Android `dp`/`sp` = CSS `px`.
 │ …                            │
 │                        (＋)  │  FAB 56 where a screen creates something
 ├──────────────────────────────┤
-│ (mini player — milestone 3)  │
+│ ▢ Song · Artist      ⏸  ⏭  │  mini player 64, while a song is loaded
 ├──────────────────────────────┤
 │ Playlists │ All songs │ New  │  bottom navigation 64, icon + label
 └──────────────────────────────┘
@@ -49,9 +49,10 @@ Units: Android `dp`/`sp` = CSS `px`.
 | Screen | Content | Row action | Other actions |
 |---|---|---|---|
 | **Playlists** (tab) | Visible playlists, sorted by name. Icon: `playlist` for normal, `set` for dynamic, `warning` tint if broken. Second line: "N songs". | tap → playlist | FAB: new playlist (name dialog); row `⋮`: Rename, Delete |
-| **All songs** (tab) | Marked songs, newest first. Second line: "Artist · m:ss". | `⋮`: Add to playlist…, Delete from library… | — |
+| **All songs** (tab) | Marked songs, newest first. Second line: "Artist · m:ss". | tap → plays All songs from it; `⋮`: Add to playlist…, Delete from library… | Button "Play" |
 | **New** (tab) | Unmarked audio files found on the device (PC: in the watched folder), newest first. | `+`: Add to playlist… (marks it); `✓`: add to All songs only | Permission card if access to music isn't granted yet; scan progress line while fingerprinting |
-| **Playlist** (detail) | Songs in playlist order; drag handle on the right (normal playlists, not while searching). | `⋮`: Remove from playlist | Toolbar `⋮`: Rename, Delete; button "Add songs" |
+| **Playlist** (detail) | Songs in playlist order; drag handle on the right (normal playlists, not while searching). | tap → plays the playlist from it; `⋮`: Remove from playlist | Toolbar `⋮`: Rename, Delete; buttons "Play", "Add songs" |
+| **Now playing** (opens from the mini player) | Song title and artist, progress bar (drag to seek), previous / play-pause / next, play mode (In order · Shuffle · Repeat one), sleep timer button | — | Back closes it |
 | **Song picker** (sheet) | All songs, then New files (with a "new" label); songs already in the playlist are left out; search | tap toggles a checkmark | "Add (N)" button |
 | **Playlist picker** (sheet) | Normal playlists; search | tap → adds the song to that playlist | "New playlist" row at the top |
 
@@ -61,6 +62,13 @@ Units: Android `dp`/`sp` = CSS `px`.
   phone is kept."*
 - **Delete playlist:** asks first. If dynamic playlists use the playlist, it
   says which ones instead and deletes nothing.
+
+**Sleep timer:** with no timer, the button opens a dialog with presets
+(15/30/45/60/90 min) and a minutes field, set to the last value used. While a timer runs, the button
+reads "Stops in 12:34" (accent), or "… (paused)" while music is paused. Tapping it
+offers *Cancel timer* or *Change*.
+
+**The playing song** is shown in the accent color in every list.
 
 **Search** filters the current list as you type, ignoring accents and capital
 letters. Every list screen and picker has one.

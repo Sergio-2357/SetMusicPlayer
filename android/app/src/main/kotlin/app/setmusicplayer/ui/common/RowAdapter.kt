@@ -10,6 +10,7 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
+import app.setmusicplayer.R
 import app.setmusicplayer.databinding.ItemRowBinding
 
 /**
@@ -120,8 +121,9 @@ class RowAdapter(
             row = r
             val context = b.root.context
             b.icon.setImageResource(r.icon)
-            b.icon.imageTintList = ContextCompat.getColorStateList(context, r.iconTint)
+            b.icon.imageTintList = ContextCompat.getColorStateList(context, if (r.playing) R.color.accent else r.iconTint)
             b.title.text = r.title
+            b.title.setTextColor(ContextCompat.getColor(context, if (r.playing) R.color.accent else R.color.text_primary))
             b.subtitle.text = r.subtitle
             b.subtitle.isVisible = r.subtitle.isNotEmpty() || r.isNew
             b.badge.isVisible = r.isNew

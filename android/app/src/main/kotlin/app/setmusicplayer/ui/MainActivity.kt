@@ -16,6 +16,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.setmusicplayer.R
 import app.setmusicplayer.databinding.ActivityMainBinding
 import app.setmusicplayer.ui.common.Format
+import app.setmusicplayer.ui.player.MiniPlayer
+import app.setmusicplayer.ui.player.PlayerFragment
 import app.setmusicplayer.ui.screens.AllSongsFragment
 import app.setmusicplayer.ui.screens.NewSongsFragment
 import app.setmusicplayer.ui.screens.PlaylistFragment
@@ -30,6 +32,7 @@ import kotlinx.coroutines.launch
  */
 class MainActivity : AppCompatActivity(), Navigator {
     private lateinit var binding: ActivityMainBinding
+    private lateinit var miniPlayer: MiniPlayer
     private val vm: MainViewModel by viewModels { MainViewModel.Factory }
 
     private val tabs = linkedMapOf(
@@ -50,6 +53,10 @@ class MainActivity : AppCompatActivity(), Navigator {
             true
         }
         binding.nav.setOnItemReselectedListener { closeDetail() }
+
+        miniPlayer = MiniPlayer(binding.miniPlayer, vm.player, ::openPlayer).also { it.bind(this) }
+        supportFragmentManager.addOnBackStackChangedListener(::updateMiniPlayer)
+        updateMiniPlayer()
         if (savedInstanceState == null) showTab(R.id.tab_playlists)
 
         lifecycleScope.launch {
@@ -57,6 +64,16 @@ class MainActivity : AppCompatActivity(), Navigator {
                 vm.messages.collect(::showMessage)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        vm.player.connect()
+    }
+
+    override fun onStop() {
+        vm.player.disconnect()
+        super.onStop()
     }
 
     /** System bars and the keyboard pad the whole screen (edge-to-edge is on). */
@@ -93,14 +110,25 @@ class MainActivity : AppCompatActivity(), Navigator {
     private fun currentTab(): Fragment? =
         tabs.keys.firstNotNullOfOrNull { id -> supportFragmentManager.findFragmentByTag(tag(id))?.takeIf { !it.isHidden } }
 
-    override fun openPlaylist(playlistId: String) {
+    override fun openPlaylist(playlistId: String) = push(PlaylistFragment.newInstance(playlistId))
+
+    override fun openPlayer() {
+        if (supportFragmentManager.findFragmentByTag(PLAYER) == null) push(PlayerFragment(), PLAYER)
+    }
+
+    /** Opens [screen] on top of the current one; Back (or another tab) closes it. */
+    private fun push(screen: Fragment, tag: String? = null) {
         val below = supportFragmentManager.fragments.lastOrNull { !it.isHidden && it.id == R.id.content } ?: currentTab()
         supportFragmentManager.commit {
             setReorderingAllowed(true)
             below?.let(::hide)
-            add(R.id.content, PlaylistFragment.newInstance(playlistId))
+            add(R.id.content, screen, tag)
             addToBackStack(DETAIL)
         }
+    }
+
+    private fun updateMiniPlayer() {
+        miniPlayer.hiddenByScreen.value = supportFragmentManager.findFragmentByTag(PLAYER) != null
     }
 
     override fun back() {
@@ -112,11 +140,13 @@ class MainActivity : AppCompatActivity(), Navigator {
             is UiMessage.Text -> getString(message.res, *message.args.toTypedArray())
             is UiMessage.Error -> Format.error(this, message.error, vm.catalog.value)
         }
-        Snackbar.make(binding.content, text, Snackbar.LENGTH_SHORT).setAnchorView(binding.nav).show()
+        val anchor = if (binding.miniPlayer.root.isShown) binding.miniPlayer.root else binding.nav
+        Snackbar.make(binding.content, text, Snackbar.LENGTH_SHORT).setAnchorView(anchor).show()
     }
 
     private companion object {
         const val DETAIL = "detail"
+        const val PLAYER = "player"
 
         fun tag(tabId: Int) = "tab-$tabId"
     }

@@ -1,0 +1,129 @@
+package app.setmusicplayer.playback
+
+import android.content.ComponentName
+import android.content.Intent
+import android.os.Looper
+import androidx.media3.session.MediaSessionService
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.setmusicplayer.App
+import app.setmusicplayer.AppContainer
+import app.setmusicplayer.core.ByteSource
+import app.setmusicplayer.core.Command
+import app.setmusicplayer.core.Ids
+import app.setmusicplayer.core.PlayMode
+import app.setmusicplayer.library.FileOpener
+import app.setmusicplayer.library.MediaSource
+import app.setmusicplayer.library.ScannedFile
+import app.setmusicplayer.ui.player.MediaControllerRemote
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+/** Two short WAV files in the app's cache, reported as the phone's audio. */
+class ServiceTestApp : App() {
+    override fun createContainer(): AppContainer {
+        val files = listOf("Low" to 220.0, "High" to 440.0).mapIndexed { i, (name, hz) ->
+            val file = File(cacheDir, "$name.wav").apply { writeBytes(wav(hz, seconds = 3)) }
+            ScannedFile(file.toURI().toString(), file.name, file.length(), 1, i.toLong(), name, "Test", 3000)
+        }
+        val opener = object : FileOpener {
+            override fun <T> open(key: String, block: (ByteSource) -> T): T =
+                block(app.setmusicplayer.core.BytesSource(File(java.net.URI(key)).readBytes()))
+        }
+        return AppContainer(this, MediaSource { files }, opener)
+    }
+
+    private fun wav(hz: Double, seconds: Int, rate: Int = 8000): ByteArray {
+        val samples = rate * seconds
+        val pcm = ByteBuffer.allocate(samples * 2).order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until samples) pcm.putShort((Math.sin(2 * Math.PI * hz * i / rate) * 8000).toInt().toShort())
+        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
+            put("RIFF".toByteArray()); putInt(36 + samples * 2); put("WAVE".toByteArray())
+            put("fmt ".toByteArray()); putInt(16); putShort(1); putShort(1); putInt(rate); putInt(rate * 2); putShort(2); putShort(16)
+            put("data".toByteArray()); putInt(samples * 2)
+        }
+        return ByteArrayOutputStream().apply { write(header.array()); write(pcm.array()) }.toByteArray()
+    }
+}
+
+/** The real service (ExoPlayer + media session) driven through the app's MediaController remote. */
+@RunWith(AndroidJUnit4::class)
+@Config(application = ServiceTestApp::class, sdk = [35])
+class PlaybackServiceTest {
+    private val app get() = ApplicationProvider.getApplicationContext<ServiceTestApp>()
+
+    private fun waitFor(what: String, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + 10_000
+        while (!condition()) {
+            shadowOf(Looper.getMainLooper()).idle()
+            check(System.currentTimeMillis() < end) { "timed out waiting for $what" }
+            Thread.sleep(10)
+        }
+    }
+
+    @Test
+    fun `plays a list, skips, changes mode and sets the timer through the session`() {
+        val container = app.container
+        container.scanner.requestScan()
+        waitFor("scan") { container.catalog.value?.newSongs?.size == 2 }
+        runBlocking {
+            for (song in container.catalog.value!!.newSongs) {
+                container.library.execute(Command.MarkSong(song.id, container.catalog.value!!.candidateMeta(song.id)!!))
+            }
+        }
+        waitFor("marked") { container.catalog.value?.allSongs?.size == 2 }
+
+        val service = Robolectric.buildService(PlaybackService::class.java).create().get()
+        shadowOf(app).setComponentNameAndServiceForBindService(
+            ComponentName(app, PlaybackService::class.java),
+            service.onBind(Intent(MediaSessionService.SERVICE_INTERFACE)),
+        )
+        val remote = MediaControllerRemote(app)
+        remote.connect()
+
+        waitFor("connected") { remote.isConnected }
+        var result: Boolean? = null
+        remote.playList(Ids.ALL, null) { result = it }
+        waitFor("play result") { result != null }
+        assertEquals(true, result)
+        waitFor("playing") { remote.state.value.songId != null }
+        val first = remote.state.value.songId
+        assertEquals(container.catalog.value!!.allSongs.first().id, first)
+        assertNull(remote.state.value.timer)
+
+        remote.next()
+        waitFor("next song") { remote.state.value.songId != first }
+        assertNotEquals(first, remote.state.value.songId)
+
+        remote.setMode(PlayMode.REPEAT_ONE)
+        waitFor("mode") { remote.state.value.mode == PlayMode.REPEAT_ONE }
+
+        remote.setTimer(20)
+        waitFor("timer") { remote.state.value.timer != null }
+        assertEquals(true, remote.state.value.timer!!.counting)
+        assertEquals(20, remote.state.value.lastTimerMinutes)
+        assertNotNull(remote.state.value.timerRemainingNow())
+
+        remote.cancelTimer()
+        waitFor("timer cancelled") { remote.state.value.timer == null }
+
+        var empty: Boolean? = null
+        remote.playList("no-such-playlist", null) { empty = it }
+        waitFor("empty result") { empty != null }
+        assertEquals(false, empty)
+
+        remote.disconnect()
+    }
+}

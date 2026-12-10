@@ -5,6 +5,7 @@ import androidx.fragment.app.Fragment
 /** Screen-to-screen navigation, implemented by [MainActivity]. */
 interface Navigator {
     fun openPlaylist(playlistId: String)
+    fun openPlayer()
     fun back()
 }
 

@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
@@ -18,6 +19,7 @@ import app.setmusicplayer.R
 import app.setmusicplayer.core.BytesSource
 import app.setmusicplayer.core.ByteSource
 import app.setmusicplayer.core.Command
+import app.setmusicplayer.core.PlayMode
 import app.setmusicplayer.library.Catalog
 import app.setmusicplayer.ui.common.SongActions
 import app.setmusicplayer.library.FileOpener
@@ -36,7 +38,9 @@ import org.robolectric.shadows.ShadowDialog
 
 /** Fake phone: a few audio files, read as their key's bytes. */
 class TestApp : App() {
-    override fun createContainer() = AppContainer(this, FakeMedia, FakeOpener)
+    override fun createContainer() = object : AppContainer(this, FakeMedia, FakeOpener) {
+        override fun createPlayerRemote() = FakePlayerRemote(this)
+    }
 
     object FakeMedia : MediaSource {
         val files = listOf(
@@ -60,7 +64,7 @@ class TestApp : App() {
 }
 
 /**
- * Walks through the step-2 screens like a user would, checking the results
+ * Walks through the screens like a user would, checking the results
  * and saving screenshots to app/build/screenshots (for comparing with the PC page).
  */
 @OptIn(ExperimentalRoborazziApi::class)
@@ -120,6 +124,19 @@ class ScreensTest {
 
     private fun Fragment.sheet(tag: String): DialogFragment = childFragmentManager.findFragmentByTag(tag) as DialogFragment
 
+    /** Snackbars never time out here (the clock is frozen): remove them before a screenshot. */
+    private fun MainActivity.clearSnackbars() {
+        fun visit(v: View) {
+            if (v is com.google.android.material.snackbar.Snackbar.SnackbarLayout) {
+                (v.parent as ViewGroup).removeView(v)
+                return
+            }
+            if (v is ViewGroup) (v.childCount - 1 downTo 0).forEach { visit(v.getChildAt(it)) }
+        }
+        visit(window.decorView)
+        idle()
+    }
+
     private fun latestAlert(): AlertDialog = ShadowDialog.getLatestDialog() as AlertDialog
 
     @Test
@@ -159,7 +176,7 @@ class ScreensTest {
 
                 a.tab(R.id.tab_all_songs)
                 shot("06_all_songs")
-                SongActions.deleteFromLibrary(a.screen(), ViewModelAccess.vm(a), catalog.allSongs.first { it.title == "Morning Run" }.id)
+                SongActions.deleteFromLibrary(a.screen(), vm(a), catalog.allSongs.first { it.title == "Morning Run" }.id)
                 shot("08_delete_confirmation")
                 latestAlert().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
                 waitFor("unmark") { catalog.allSongs.none { it.title == "Morning Run" } }
@@ -203,6 +220,46 @@ class ScreensTest {
                 idle()
                 assertEquals("PlaylistsFragment", a.screen().javaClass.simpleName)
 
+                // Playback: Play on a playlist starts it; the mini player appears and opens Now playing.
+                a.screen().list().row("Road trip").performClick()
+                waitFor("detail again") { a.screen().javaClass.simpleName == "PlaylistFragment" }
+                a.screen().list().row("Canción de la noche").performClick()
+                waitFor("playing") { vm(a).player.state.value.title == "Canción de la noche" }
+                a.clearSnackbars()
+                assertEquals(true, a.findViewById<View>(R.id.miniPlayer).isShown)
+                shot("16_playing_in_playlist")
+                a.findViewById<View>(R.id.body).performClick()
+                waitFor("player screen") { a.screen().javaClass.simpleName == "PlayerFragment" }
+                assertEquals(false, a.findViewById<View>(R.id.miniPlayer).isShown)
+                shot("17_now_playing")
+
+                // Shuffle is remembered; next follows the queue.
+                a.screen().requireView().findViewById<View>(R.id.modeShuffle).performClick()
+                idle()
+                assertEquals(PlayMode.SHUFFLE, container.settings.value.playMode)
+
+                // Sleep timer: pick 45 minutes; the button then shows the countdown.
+                a.screen().requireView().findViewById<View>(R.id.timer).performClick()
+                idle()
+                shot("18_timer_dialog")
+                latestAlert().findViewById<EditText>(R.id.minutes)!!.setText("45")
+                latestAlert().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                idle()
+                assertEquals(45, container.settings.value.lastTimerMinutes)
+                waitFor("timer shown") {
+                    a.screen().requireView().findViewById<android.widget.Button>(R.id.timer).text.toString() == "Stops in 45:00"
+                }
+                shot("19_timer_running")
+                a.screen().requireView().findViewById<View>(R.id.playPause).performClick()
+                waitFor("paused") { !vm(a).player.state.value.isPlaying }
+                waitFor("timer frozen") {
+                    a.screen().requireView().findViewById<android.widget.Button>(R.id.timer).text.toString() == "Stops in 45:00 (paused)"
+                }
+                a.onBackPressedDispatcher.onBackPressed()
+                a.onBackPressedDispatcher.onBackPressed()
+                idle()
+                assertEquals("PlaylistsFragment", a.screen().javaClass.simpleName)
+
                 // Last, as the popup stays open: a playlist's ⋮ menu.
                 a.screen().list().row("Workout").findViewById<View>(R.id.action1).performClick()
                 shot("15_playlist_menu")
@@ -212,7 +269,5 @@ class ScreensTest {
 }
 
 /** Gets the activity's view model the way fragments do. */
-object ViewModelAccess {
-    fun vm(activity: MainActivity): MainViewModel =
-        androidx.lifecycle.ViewModelProvider(activity, MainViewModel.Factory)[MainViewModel::class.java]
-}
+fun vm(activity: MainActivity): MainViewModel =
+    androidx.lifecycle.ViewModelProvider(activity, MainViewModel.Factory)[MainViewModel::class.java]

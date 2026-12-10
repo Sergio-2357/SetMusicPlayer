@@ -16,7 +16,10 @@ symmetric difference).
 - **Milestone 2 (done):** the Android app finds audio files, lists them under
   *New*, and lets you add them to *All songs* and to playlists; playlists can be
   created, renamed, deleted and reordered; every list has a search bar.
-  Playback comes in milestone 3. Screenshots: [`docs/screenshots/android`](docs/screenshots/android).
+  Screenshots: [`docs/screenshots/android`](docs/screenshots/android).
+- **Milestone 3 (done):** playback in the background with notification and
+  lock-screen controls; In order / Shuffle / Repeat one; sleep timer with a
+  2.5 s fade-out whose countdown waits while music is paused.
 
 ## Running the tests
 

@@ -47,8 +47,11 @@ abstract class ListScreen : Fragment() {
     /** For text built off the main thread (the application context: no theme needed). */
     protected lateinit var appContext: Context
 
-    /** Builds the rows for [catalog] filtered by [query]. Runs on a background thread. */
-    protected abstract fun content(catalog: Catalog, query: String): ListContent
+    /**
+     * Builds the rows for [catalog] filtered by [query]; [playing] is the song
+     * playing now, if any. Runs on a background thread.
+     */
+    protected abstract fun content(catalog: Catalog, query: String, playing: String?): ListContent
 
     protected open fun onRowClick(row: Row) = Unit
 
@@ -82,7 +85,7 @@ abstract class ListScreen : Fragment() {
 
         val contents = shown.flatMapLatest { visible ->
             if (!visible) emptyFlow()
-            else combine(vm.catalog.filterNotNull(), query) { catalog, q -> catalog to content(catalog, q) }
+            else combine(vm.catalog.filterNotNull(), query, vm.playingSongId) { catalog, q, playing -> catalog to content(catalog, q, playing) }
                 .flowOn(Dispatchers.Default)
         }
         viewLifecycleOwner.lifecycleScope.launch {
