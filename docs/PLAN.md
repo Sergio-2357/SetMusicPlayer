@@ -191,6 +191,10 @@ and extension checklists.
 - **Cover art.** Show the image embedded in audio files (e.g. the ID3 `APIC`
   picture in .mp3). The Android app currently shows no images at all. Covers
   must also sync between devices (phone ↔ PC) through Drive.
+- **App volume (last, after everything else).** A separate volume slider in the
+  app that multiplies the phone's own volume, for fine control at low volumes
+  (where each phone volume step is a big jump). Applied as the player's volume;
+  the sleep timer's fade must multiply with it, not replace it.
 
 ## 9. Not included (possible later, only on request)
 
