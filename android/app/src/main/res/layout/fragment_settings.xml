@@ -195,7 +195,7 @@
                 android:text="@string/normalization_detail" />
         </LinearLayout>
 
-        <!-- Playlist order (SEMANTICS §15): the k of the playlist size's root, 1–10. -->
+        <!-- Playlist order (SEMANTICS §15): the k of the playlist size's root, 1–5 in steps of 0.5. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -220,9 +220,9 @@
                 android:id="@+id/playlistOrderSlider"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:stepSize="1"
+                android:stepSize="0.5"
                 android:valueFrom="1"
-                android:valueTo="10"
+                android:valueTo="5"
                 app:thumbColor="@color/accent"
                 app:tickVisible="false"
                 app:trackColorActive="@color/accent"

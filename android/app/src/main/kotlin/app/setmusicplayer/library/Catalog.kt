@@ -42,7 +42,7 @@ class Catalog(
     val view: LibraryView,
     files: List<FileEntry>,
     songWeights: Map<String, Double> = emptyMap(),
-    sizeRoot: Int = Plays.DEFAULT_SIZE_ROOT,
+    sizeRoot: Double = Plays.DEFAULT_SIZE_ROOT,
 ) {
     /** Marked songs, newest first. */
     val allSongs: List<SongItem>

@@ -15,10 +15,18 @@ data class PlayStat(val count: Long, val score: Long, val at: Long)
 
 /** Play counts and the playlist order they give (SEMANTICS §15, FORMAT §5.4). */
 object Plays {
-    /** The playlist order's k (a setting, SEMANTICS §15): a playlist's total is divided by |p|^(1/k). */
-    const val DEFAULT_SIZE_ROOT = 2
-    const val MIN_SIZE_ROOT = 1
-    const val MAX_SIZE_ROOT = 10
+    /**
+     * The playlist order's k (a setting, SEMANTICS §15): a playlist's total is divided
+     * by |p|^(1/k); k goes from 1 to 5 in steps of 0.5.
+     */
+    const val DEFAULT_SIZE_ROOT = 2.0
+    const val MIN_SIZE_ROOT = 1.0
+    const val MAX_SIZE_ROOT = 5.0
+    const val SIZE_ROOT_STEP = 0.5
+
+    /** The nearest allowed k: rounded to a half (halves up), then into 1–5 (FORMAT §7). */
+    fun clampSizeRoot(value: Double): Double =
+        (Math.floor(value / SIZE_ROOT_STEP + 0.5) * SIZE_ROOT_STEP).coerceIn(MIN_SIZE_ROOT, MAX_SIZE_ROOT)
 
     /** A listen weighs half as much every 30 days. */
     const val HALF_LIFE_MS = 30L * 24 * 60 * 60 * 1000
@@ -59,9 +67,9 @@ object Plays {
     }
 
     /** n^(1/root): exactly n for 1, the correctly rounded square root for 2. */
-    fun sizeDivisor(n: Int, root: Int): Double = when (root) {
-        1 -> n.toDouble()
-        2 -> Math.sqrt(n.toDouble())
+    fun sizeDivisor(n: Int, root: Double): Double = when (root) {
+        1.0 -> n.toDouble()
+        2.0 -> Math.sqrt(n.toDouble())
         else -> Math.pow(n.toDouble(), 1.0 / root)
     }
 
@@ -69,7 +77,7 @@ object Plays {
      * A playlist's weight: its songs' weights, added in songId order, divided by the
      * [root]-th root of its number of songs; 0 if empty.
      */
-    fun playlistWeight(songs: Collection<String>, weights: Map<String, Double>, root: Int = DEFAULT_SIZE_ROOT): Double {
+    fun playlistWeight(songs: Collection<String>, weights: Map<String, Double>, root: Double = DEFAULT_SIZE_ROOT): Double {
         val distinct = songs.toSortedSet(BY_CODE_POINT)
         if (distinct.isEmpty()) return 0.0
         return distinct.sumOf { weights[it] ?: 0.0 } / sizeDivisor(distinct.size, root)
@@ -80,7 +88,7 @@ object Plays {
         order: List<String>,
         songsOf: (String) -> Collection<String>,
         weights: Map<String, Double>,
-        root: Int = DEFAULT_SIZE_ROOT,
+        root: Double = DEFAULT_SIZE_ROOT,
     ): List<String> {
         val weight = order.associateWith { playlistWeight(songsOf(it), weights, root) }
         return order.sortedByDescending { weight.getValue(it) }

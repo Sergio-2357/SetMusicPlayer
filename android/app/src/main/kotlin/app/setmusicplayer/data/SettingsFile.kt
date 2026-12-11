@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
@@ -74,7 +75,7 @@ data class Settings(
     /** Volume normalization (SEMANTICS §14). */
     val normalization: Normalization = Normalization.OFF,
     /** The playlist order's k (SEMANTICS §15): a playlist's total is divided by |p|^(1/k). */
-    val playlistSizeRoot: Int = Plays.DEFAULT_SIZE_ROOT,
+    val playlistSizeRoot: Double = Plays.DEFAULT_SIZE_ROOT,
     /** For the home-screen widget; null until something has played. */
     val lastPlayed: LastPlayed? = null,
 ) {
@@ -105,8 +106,8 @@ data class Settings(
                 .coerceIn(0, if (o["volumeBoost"]?.jsonPrimitive?.booleanOrNull == true) 200 else 100),
             volumeSlider = o["volumeSlider"]?.jsonPrimitive?.booleanOrNull ?: false,
             normalization = Normalization.fromJson(o["normalization"]?.jsonPrimitive?.contentOrNull),
-            playlistSizeRoot = (o["playlistSizeRoot"]?.jsonPrimitive?.intOrNull ?: Plays.DEFAULT_SIZE_ROOT)
-                .coerceIn(Plays.MIN_SIZE_ROOT, Plays.MAX_SIZE_ROOT),
+            playlistSizeRoot = (o["playlistSizeRoot"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
+                ?.takeIf { it.isFinite() }?.let(Plays::clampSizeRoot) ?: Plays.DEFAULT_SIZE_ROOT,
             lastPlayed = (o["lastPlayed"] as? JsonObject)?.let(LastPlayed::fromJson),
         )
     }

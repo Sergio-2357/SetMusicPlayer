@@ -3,7 +3,7 @@
 Where the Android code and `spec/` disagree, the PC does what the Android code
 does; open items go here until they are settled.
 
-Open: §7 below. Settled:
+Open: none. Settled:
 
 1. Downloaded file names: FORMAT §7 now describes the code
    (`<artist> - <title>.<ext>`). No code change.
@@ -20,27 +20,8 @@ Open: §7 below. Settled:
 6. The *Playlist order* setting, $k$ from 1 to 10 (`playlistSizeRoot`,
    SEMANTICS §15): done on Android in 0.12.2 (`Plays.sizeDivisor`, `rank(..., root)`,
    `SettingsFile`, a slider under *Volume normalization*; `SpecTest` reads `root`).
-
-## 7. Playlist order slider: 1 to 5 in steps of 0.5 (asked by the owner)
-
-$k$ (`playlistSizeRoot`, SEMANTICS §15, FORMAT §7) is now a number from 1 to 5
-in steps of 0.5 instead of a whole number from 1 to 10; default still 2. The
-PC has it.
-
-- `SettingsFile`: read `playlistSizeRoot` as a double (any JSON number; not a
-  number → 2), round to the nearest half with halves up,
-  `floor(x * 2 + 0.5) / 2`, then clamp to 1–5 (a stored 6–10 becomes 5).
-  Write it as a number (`2.5`; `2` or `2.0` both read fine).
-- `core/Plays.kt`: `root` becomes a `Double`. Divisor unchanged: `n` for 1,
-  `Math.sqrt` for 2, otherwise `Math.pow(n.toDouble(), 1.0 / root)`.
-- Settings slider: `valueFrom = 1`, `valueTo = 5`, `stepSize = 0.5`. Value
-  line: 1, 2 and 3 keep their texts; 4 and 5 "4th"/"5th"; halves read
-  *Divide by the 1.5th root of the number of songs* (the PC prints the number
-  as is: 1.5, 2.5, 3.5, 4.5). Detail line, last sentence: *1 favors small
-  playlists; the higher it goes (up to 5), the closer to the plain total, so
-  big playlists move up.*
-- `SpecTest.kt`: `root` in `rank` cases is a double now (1.5, 2.5); the
-  `root 10` case was replaced by `root 5`.
+7. $k$ from 1 to 5 in steps of 0.5: done on Android in 0.12.3 (`Plays.clampSizeRoot`,
+   `root` a `Double`, the slider's `stepSize` 0.5; `SettingsTest` checks the rounding).
 
 ## PC-only differences (by design, nothing for Android to do)
 

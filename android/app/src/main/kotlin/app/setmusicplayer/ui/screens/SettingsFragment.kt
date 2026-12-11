@@ -63,15 +63,15 @@ class SettingsFragment : Fragment() {
             if (checked != vm.player.state.value.volumeBoost) vm.player.setVolumeBoost(checked)
         }
         binding.normalizationRow.setOnClickListener { chooseNormalization() }
-        binding.playlistOrderSlider.setLabelFormatter { it.toInt().toString() }
+        binding.playlistOrderSlider.setLabelFormatter { rootText(it.toDouble()) }
         binding.playlistOrderSlider.addOnChangeListener { _, value, fromUser ->
-            showPlaylistOrder(value.toInt())
-            if (fromUser) vm.setPlaylistSizeRoot(value.toInt())
+            showPlaylistOrder(value.toDouble())
+            if (fromUser) vm.setPlaylistSizeRoot(value.toDouble())
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 vm.playlistSizeRoot.collect { k ->
-                    if (binding.playlistOrderSlider.value.toInt() != k) binding.playlistOrderSlider.value = k.toFloat()
+                    if (binding.playlistOrderSlider.value.toDouble() != k) binding.playlistOrderSlider.value = k.toFloat()
                     showPlaylistOrder(k)
                 }
             }
@@ -139,14 +139,17 @@ class SettingsFragment : Fragment() {
         binding.normalizationValue.setText(NORMALIZATION_NAMES.getValue(state.normalization))
     }
 
-    private fun showPlaylistOrder(k: Int) {
+    private fun showPlaylistOrder(k: Double) {
         binding.playlistOrderValue.text = when (k) {
-            1 -> getString(R.string.playlist_order_1)
-            2 -> getString(R.string.playlist_order_2)
-            3 -> getString(R.string.playlist_order_3)
-            else -> getString(R.string.playlist_order_k, k)
+            1.0 -> getString(R.string.playlist_order_1)
+            2.0 -> getString(R.string.playlist_order_2)
+            3.0 -> getString(R.string.playlist_order_3)
+            else -> getString(R.string.playlist_order_k, rootText(k))
         }
     }
+
+    /** k as written: "4", "1.5". */
+    private fun rootText(k: Double): String = if (k % 1.0 == 0.0) k.toInt().toString() else k.toString()
 
     private fun chooseNormalization() {
         val modes = Normalization.entries

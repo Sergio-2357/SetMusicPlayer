@@ -111,8 +111,8 @@
     <string name="playlist_order_1">Divide by the number of songs (average per song)</string>
     <string name="playlist_order_2">Divide by the square root of the number of songs</string>
     <string name="playlist_order_3">Divide by the cube root of the number of songs</string>
-    <string name="playlist_order_k">Divide by the %1$dth root of the number of songs</string>
-    <string name="playlist_order_detail">Playlists are sorted by their songs\' listens. Their total is divided by this root of the playlist\'s number of songs: 1 favors small playlists, 10 is almost the plain total, so big playlists come first.</string>
+    <string name="playlist_order_k">Divide by the %1$sth root of the number of songs</string>
+    <string name="playlist_order_detail">Playlists are sorted by their songs\' listens. Their total is divided by this root of the playlist\'s number of songs: 1 favors small playlists; the higher it goes (up to 5), the closer to the plain total, so big playlists move up.</string>
     <string name="volume_boost_title" formatted="false">Volume up to 200%</string>
     <string name="volume_boost_detail" formatted="false">Lets the app volume slider on the player screen go up to 200% for quiet songs. Above 100% the sound may distort and use a little more battery.</string>
     <string name="play_combination">Play a combination</string>
