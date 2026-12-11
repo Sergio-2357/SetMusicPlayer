@@ -75,6 +75,8 @@ dependencies {
     implementation(libs.material)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
+    implementation(libs.play.services.auth)
+    implementation(libs.androidx.work.runtime.ktx)
 
     testImplementation(libs.junit4)
     testImplementation(libs.kotlinx.coroutines.test)

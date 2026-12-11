@@ -54,7 +54,7 @@ class FakeDrive(private val clock: () -> Long = { 0 }) : Drive {
 
     override suspend fun readJson(fileId: String) = String(entries[fileId]?.bytes ?: throw IOException("404"))
 
-    override suspend fun upload(parentId: String, name: String, mimeType: String, songId: String, open: () -> InputStream): RemoteFile {
+    override suspend fun upload(parentId: String, name: String, mimeType: String, songId: String, length: Long, open: () -> InputStream): RemoteFile {
         maybeFail("upload", before = true)
         val bytes = open().use { it.readBytes() }
         return add(parentId, name, bytes, false, songId)

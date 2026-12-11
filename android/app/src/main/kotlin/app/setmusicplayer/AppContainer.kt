@@ -6,6 +6,13 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import app.setmusicplayer.data.SettingsFile
+import app.setmusicplayer.data.auth.GoogleAuth
+import app.setmusicplayer.data.drive.DriveRest
+import app.setmusicplayer.data.media.AppAudioWriter
+import app.setmusicplayer.sync.AudioSync
+import app.setmusicplayer.sync.SyncController
+import app.setmusicplayer.sync.SyncEngine
+import app.setmusicplayer.sync.SyncStateFile
 import app.setmusicplayer.data.media.ContentResolverOpener
 import app.setmusicplayer.data.media.MediaObserver
 import app.setmusicplayer.data.media.MediaStoreSource
@@ -48,6 +55,17 @@ open class AppContainer(
             .flowOn(Dispatchers.Default)
             .stateIn(scope, SharingStarted.Eagerly, null)
 
+    // --- Drive sync (SYNC.md) ---
+    val auth by lazy { GoogleAuth(app) }
+    private val deviceName = Build.MODEL ?: "Phone"
+    private val syncStateFile = SyncStateFile(File(app.filesDir, "sync/sync.json"))
+    private val syncEngine by lazy {
+        val drive = DriveRest(auth)
+        val audio = AudioSync(drive, { library.view.value }, fileIndex, AppAudioWriter(app)) { scanner.scanAndWait() }
+        SyncEngine(drive, library, syncStateFile, deviceName, "android", audio)
+    }
+    val sync = SyncController(app, settings, library, syncStateFile, scope) { syncEngine }
+
     /** Creates the screens' connection to the playback service (tests swap in a fake). */
     open fun createPlayerRemote(): PlayerRemote = MediaControllerRemote(app)
 
@@ -55,11 +73,13 @@ open class AppContainer(
 
     fun start() {
         library.load()
+        sync.start()
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onStart(owner: LifecycleOwner) {
                     mediaObserver.register()
                     scanner.requestScan()
+                    sync.request()
                 }
 
                 override fun onStop(owner: LifecycleOwner) {

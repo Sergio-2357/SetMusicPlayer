@@ -38,8 +38,8 @@ interface Drive {
 
     suspend fun readJson(fileId: String): String
 
-    /** Streams an audio file up; [open] is called once and its stream closed by the callee. */
-    suspend fun upload(parentId: String, name: String, mimeType: String, songId: String, open: () -> InputStream): RemoteFile
+    /** Streams an audio file of [length] bytes up; [open] is called once and its stream closed by the callee. */
+    suspend fun upload(parentId: String, name: String, mimeType: String, songId: String, length: Long, open: () -> InputStream): RemoteFile
 
     /** Streams a file down into [sink]. */
     suspend fun download(fileId: String, sink: suspend (InputStream) -> Unit)

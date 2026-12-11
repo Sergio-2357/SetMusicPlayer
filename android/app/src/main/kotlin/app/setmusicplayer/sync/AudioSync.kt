@@ -72,7 +72,7 @@ class AudioSync(
                     onDrive.remove(songId)
                 }
                 song.marked && driveId == null && mine != null -> attempt {
-                    val file = drive.upload(songsFolder, "$songId.${meta.ext}", mimeType(meta.ext), songId) { local.open(mine.key) }
+                    val file = drive.upload(songsFolder, "$songId.${meta.ext}", mimeType(meta.ext), songId, mine.size) { local.open(mine.key) }
                     onDrive[songId] = file.id
                 }
                 song.marked && driveId != null && mine == null && canSeeFiles -> attempt { download(songId, meta, driveId) }
