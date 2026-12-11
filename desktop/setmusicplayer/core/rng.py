@@ -1,4 +1,4 @@
-"""Random sources (SEMANTICS §12).
+"""Random sources (SEMANTICS §11).
 
 Production code uses `SecureRandomSource`. Tests use `SplitMix64` so that the
 Python and Kotlin implementations produce identical sequences.

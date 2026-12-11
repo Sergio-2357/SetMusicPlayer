@@ -3,7 +3,7 @@ package app.setmusicplayer.core
 import java.security.SecureRandom
 
 /**
- * Random sources (SEMANTICS §12). Production code uses [SecureRandomSource];
+ * Random sources (SEMANTICS §11). Production code uses [SecureRandomSource];
  * tests use [SplitMix64] so Kotlin and Python produce identical sequences.
  */
 interface RandomSource {
