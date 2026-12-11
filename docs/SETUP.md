@@ -54,8 +54,8 @@ project; its instructions come with milestone 6.
 ## 5. Sign in on the phone
 
 1. Install the latest APK ([`INSTALL.md`](INSTALL.md)).
-2. In the app: **Playlists** tab → **⋮** → **Sync with Google Drive** →
-   **Sign in with Google**.
+2. In the app: **Playlists** tab → **⋮** → **Settings** → turn on
+   **Google Drive sync**.
 3. Choose the account from step 1 and allow access to Drive.
 
 The first sync uploads every song in *All songs* to the `SetMusicPlayer` folder
@@ -63,6 +63,14 @@ in your Drive, one at a time, over Wi-Fi or mobile data. With a large library
 this takes many syncs; it continues on its own in the background (Android
 runs each background sync for up to about 10 minutes). Keep the app's battery
 setting on **No restrictions** (INSTALL.md) so HyperOS lets it run.
+
+If Drive already holds a library from another device, the two are merged.
+Nothing is deleted: when both sides have a playlist with the same name, both
+get a number (*Gym 1*, *Gym 2*); the same for two different songs with the same
+title and artist. Rename them afterwards as you like (spec/SEMANTICS.md §12).
+
+Turning the switch off signs out on this phone; everything on the phone and in
+Drive stays.
 
 ## Troubleshooting
 

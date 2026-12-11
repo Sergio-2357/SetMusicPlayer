@@ -322,15 +322,14 @@ class ScreensTest {
                 idle()
                 assertEquals(true, catalog.playlists.any { it.name == "Road trip" })
 
-                // Sync screen, opened from the Playlists tab's ⋮ menu (not signed in).
+                // Settings, opened from the Playlists tab's ⋮ menu: Drive sync is off.
                 a.tab(R.id.tab_playlists)
-                a.openSync()
-                waitFor("sync screen") { a.screen().javaClass.simpleName == "SyncFragment" }
-                val sync = a.screen().requireView()
-                assertEquals(a.getString(R.string.sync_off), sync.findViewById<android.widget.TextView>(R.id.status).text.toString())
-                assertEquals(a.getString(R.string.sync_sign_in), sync.findViewById<android.widget.TextView>(R.id.action).text.toString())
-                assertEquals(false, sync.findViewById<View>(R.id.signOut).isShown)
-                shot("24_sync_signed_out")
+                a.openSettings()
+                waitFor("settings screen") { a.screen().javaClass.simpleName == "SettingsFragment" }
+                val settings = a.screen().requireView()
+                assertEquals(false, settings.findViewById<android.widget.CompoundButton>(R.id.syncSwitch).isChecked)
+                assertEquals(false, settings.findViewById<View>(R.id.syncPanel).isShown)
+                shot("24_settings_sync_off")
                 a.onBackPressedDispatcher.onBackPressed()
                 idle()
 

@@ -26,6 +26,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -120,19 +121,25 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     val syncStatus: StateFlow<SyncStatus> = container.sync.status
 
+    private val _signingIn = MutableStateFlow(false)
+
+    /** True from [signIn] until sync is on or sign-in has failed. */
+    val signingIn: StateFlow<Boolean> = _signingIn
+
     /**
      * Starts Google sign-in. Calls [needsUser] with the account screen to show if
      * Google needs the user; otherwise sync turns on right away.
      */
     fun signIn(needsUser: (PendingIntent) -> Unit) {
+        _signingIn.value = true
         viewModelScope.launch {
             try {
                 when (val outcome = container.auth.authorize()) {
-                    is GoogleAuth.Outcome.Granted -> container.sync.enable()
+                    is GoogleAuth.Outcome.Granted -> signedIn()
                     is GoogleAuth.Outcome.NeedsUser -> needsUser(outcome.intent)
                 }
             } catch (e: Exception) {
-                message(R.string.sync_sign_in_failed)
+                signInFailed()
             }
         }
     }
@@ -140,7 +147,17 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     /** The answer of the account screen started by [signIn]. */
     fun signInResult(data: Intent?) {
         val granted = runCatching { container.auth.resultFrom(data).accessToken != null }.getOrDefault(false)
-        if (granted) container.sync.enable() else message(R.string.sync_sign_in_failed)
+        if (granted) signedIn() else signInFailed()
+    }
+
+    private fun signedIn() {
+        container.sync.enable()
+        _signingIn.value = false
+    }
+
+    private fun signInFailed() {
+        _signingIn.value = false
+        message(R.string.sync_sign_in_failed)
     }
 
     fun syncNow() = container.sync.request()

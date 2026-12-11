@@ -128,7 +128,7 @@ app/
     screens/             PlaylistsFragment, AllSongsFragment, NewSongsFragment,
                          PlaylistFragment (drag to reorder), SongPickerSheet, PlaylistPickerSheet,
                          DynamicEditorFragment + OperandPickerSheet
-                         SyncFragment (sign in, status, sync now, sign out)
+                         SettingsFragment (Drive sync switch, status, sync now)
 ```
 
 The dynamic editor edits a flat `SetFormula` (one operation over a list of

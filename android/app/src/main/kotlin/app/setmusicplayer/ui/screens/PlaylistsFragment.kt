@@ -24,8 +24,8 @@ class PlaylistsFragment : ListScreen() {
         binding.toolbar.more.isVisible = true
         binding.toolbar.more.setOnClickListener { anchor ->
             PopupMenu(requireContext(), anchor).apply {
-                menu.add(R.string.sync_menu).setOnMenuItemClickListener {
-                    navigator.openSync()
+                menu.add(R.string.settings_menu).setOnMenuItemClickListener {
+                    navigator.openSettings()
                     true
                 }
                 show()

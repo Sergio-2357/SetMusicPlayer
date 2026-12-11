@@ -3,7 +3,7 @@
 ## Android (phone)
 
 The ready-to-install app is [`dist/SetMusicPlayer.apk`](../dist/SetMusicPlayer.apk)
-(version 0.5.0, about 5 MB, Android 10 or newer).
+(version 0.5.1, about 5 MB, Android 10 or newer).
 
 ### 1. Download the APK on the phone
 
@@ -39,7 +39,8 @@ timer. Long-press the app icon → **App info**, then:
 ### 5. Google Drive sync (optional)
 
 To keep songs and playlists in sync between devices, follow
-[`SETUP.md`](SETUP.md) once, then sign in from the app.
+[`SETUP.md`](SETUP.md) once, then turn it on in the app: **Playlists** tab →
+**⋮** → **Settings** → **Google Drive sync**. Sync is off until you do.
 
 ### Updating
 

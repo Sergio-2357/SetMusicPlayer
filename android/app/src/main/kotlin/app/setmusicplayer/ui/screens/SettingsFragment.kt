@@ -14,18 +14,25 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.setmusicplayer.R
-import app.setmusicplayer.databinding.FragmentSyncBinding
+import app.setmusicplayer.databinding.FragmentSettingsBinding
 import app.setmusicplayer.sync.SyncStatus
 import app.setmusicplayer.ui.MainViewModel
 import app.setmusicplayer.ui.common.Dialogs
 import app.setmusicplayer.ui.navigator
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
-/** Google Drive sync: sign in, see how syncing goes, sync now, sign out (docs/UI.md §3). */
-class SyncFragment : Fragment() {
+/**
+ * Settings (docs/UI.md §3). The first setting turns Google Drive sync on (sign in)
+ * or off (sign out, after confirming). While on, it shows how syncing goes.
+ */
+class SettingsFragment : Fragment() {
     private val vm: MainViewModel by activityViewModels { MainViewModel.Factory }
-    private var _binding: FragmentSyncBinding? = null
+    private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
+
+    /** Whether sync is on as last shown; the switch always returns to this. */
+    private var syncOn = false
 
     /** Google's account screen, when sign-in needs the user. */
     private val accountScreen = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
@@ -33,27 +40,46 @@ class SyncFragment : Fragment() {
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        _binding = FragmentSyncBinding.inflate(inflater, container, false)
+        _binding = FragmentSettingsBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        binding.toolbar.title.setText(R.string.sync_title)
+        binding.toolbar.title.setText(R.string.settings_title)
         binding.toolbar.back.isVisible = true
         binding.toolbar.back.setOnClickListener { navigator.back() }
-        binding.signOut.setOnClickListener {
-            Dialogs.confirm(requireContext(), getString(R.string.sync_sign_out), getString(R.string.sync_sign_out_confirm), R.string.sync_sign_out) { vm.signOut() }
-        }
+        binding.syncRow.setOnClickListener { binding.syncSwitch.toggle() }
+        binding.syncSwitch.setOnCheckedChangeListener { _, checked -> if (checked != syncOn) switched(checked) }
         viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.syncStatus.collect(::show) }
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                vm.syncStatus.combine(vm.signingIn) { status, signingIn -> status to signingIn }
+                    .collect { (status, signingIn) -> show(status, signingIn) }
+            }
         }
     }
 
-    private fun show(status: SyncStatus) {
-        val signedIn = status != SyncStatus.Off
+    /** The user flipped the switch. It stays where sync really is until sign-in or sign-out happens. */
+    private fun switched(on: Boolean) {
+        if (on) {
+            signIn()
+        } else {
+            setSwitch(syncOn)
+            Dialogs.confirm(requireContext(), getString(R.string.sync_turn_off), getString(R.string.sync_turn_off_confirm), R.string.sync_turn_off) {
+                vm.signOut()
+            }
+        }
+    }
+
+    private fun signIn() = vm.signIn { intent -> accountScreen.launch(IntentSenderRequest.Builder(intent).build()) }
+
+    private fun show(status: SyncStatus, signingIn: Boolean) {
+        syncOn = status != SyncStatus.Off || signingIn
+        setSwitch(syncOn)
+        binding.syncPanel.isVisible = syncOn
+        if (!syncOn) return
         binding.status.setText(
             when (status) {
-                SyncStatus.Off -> R.string.sync_off
+                SyncStatus.Off -> R.string.sync_signing_in
                 SyncStatus.Running -> R.string.sync_running
                 is SyncStatus.Idle -> R.string.sync_idle
                 is SyncStatus.Failed -> R.string.sync_failed
@@ -62,24 +88,21 @@ class SyncFragment : Fragment() {
             },
         )
         binding.detail.text = when (status) {
-            SyncStatus.Off -> getString(R.string.sync_off_detail)
             is SyncStatus.Idle -> lastSync(status.lastSuccess)
             is SyncStatus.Failed -> getString(R.string.sync_failed_detail, status.reason)
             SyncStatus.NeedsSignIn -> getString(R.string.sync_needs_sign_in_detail)
             else -> ""
         }
         binding.detail.isVisible = binding.detail.text.isNotEmpty()
-        val needsSignIn = status == SyncStatus.Off || status == SyncStatus.NeedsSignIn
+        val needsSignIn = status == SyncStatus.NeedsSignIn
+        binding.action.isVisible = status != SyncStatus.Off
         binding.action.setText(if (needsSignIn) R.string.sync_sign_in else R.string.sync_now)
         binding.action.isEnabled = status != SyncStatus.Running
-        binding.action.setOnClickListener {
-            if (needsSignIn) {
-                vm.signIn { intent -> accountScreen.launch(IntentSenderRequest.Builder(intent).build()) }
-            } else {
-                vm.syncNow()
-            }
-        }
-        binding.signOut.isVisible = signedIn
+        binding.action.setOnClickListener { if (needsSignIn) signIn() else vm.syncNow() }
+    }
+
+    private fun setSwitch(on: Boolean) {
+        if (binding.syncSwitch.isChecked != on) binding.syncSwitch.isChecked = on
     }
 
     private fun lastSync(at: Long): String =

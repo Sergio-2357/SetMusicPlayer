@@ -125,10 +125,11 @@
     <string name="error_generic">Couldn\'t do that (%1$s).</string>
 
     <!-- Sync -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_menu">Settings</string>
     <string name="sync_title">Google Drive sync</string>
-    <string name="sync_menu">Sync with Google Drive</string>
-    <string name="sync_off">Not signed in</string>
-    <string name="sync_off_detail">Sign in to keep songs and playlists the same on your phone and PC.</string>
+    <string name="sync_setting_detail">Keep songs and playlists the same on your phone and PC. Turning it on asks you to sign in with Google.</string>
+    <string name="sync_signing_in">Signing in…</string>
     <string name="sync_running">Syncing…</string>
     <string name="sync_idle">Synced</string>
     <string name="sync_never">Signed in. First sync pending.</string>
@@ -140,8 +141,8 @@
     <string name="sync_needs_update">Update SetMusicPlayer on this device to keep syncing</string>
     <string name="sync_sign_in">Sign in with Google</string>
     <string name="sync_now">Sync now</string>
-    <string name="sync_sign_out">Sign out</string>
-    <string name="sync_sign_out_confirm">Stop syncing on this phone? Your songs, playlists and files on this phone stay.</string>
+    <string name="sync_turn_off">Turn off sync</string>
+    <string name="sync_turn_off_confirm">Stop syncing on this phone and sign out? Your songs, playlists and files on this phone and in Drive stay.</string>
     <string name="sync_sign_in_failed">Google sign-in failed</string>
     <string name="sync_explanation">Your songs and playlists are kept in a folder named SetMusicPlayer in your Google Drive. Syncing runs in the background over Wi-Fi or mobile data, and works offline: changes are sent the next time there is a connection.</string>
 </resources>
