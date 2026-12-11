@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import io
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,7 @@ from fake_drive import FakeDrive
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from setmusicplayer.core.plays import PlaysFile, PlayStat
 from setmusicplayer.data.paths import AppPaths
 from setmusicplayer.server.app import create_app
 from setmusicplayer.server.container import Container
@@ -300,3 +302,34 @@ def test_events_coalesce_and_keep_order():
     first, a, b = asyncio.run(scenario())
     assert first.startswith("retry:")
     assert (a, b) == ("event: library\ndata: {}\n\n", "event: sync\ndata: {}\n\n")
+
+
+def test_listens_order_the_playlists(server: Server):
+    """SEMANTICS §15: most listened first, then by name; sync off forgets other devices."""
+    make_mp3(server.music / "a.mp3", 1)
+    make_mp3(server.music / "b.mp3", 2)
+    server.scan()
+    a, b = server.library()["newSongs"]
+
+    def playlist(name: str, song: str) -> str:
+        r = server.post("/api/commands", {"type": "createStaticPlaylist", "name": name})
+        pl = r.json()["playlist"]
+        server.post(
+            "/api/commands", {"type": "addSongs", "playlist": pl, "songs": [{"song": song}]}
+        )
+        return pl
+
+    playlist("Alpha", a)
+    playlist("Beta", b)
+    names = lambda: [p["name"] for p in server.library()["playlists"]]  # noqa: E731
+    assert names() == ["Alpha", "Beta"]  # never played: by name
+    assert server.post("/api/player/listened", {"songId": b}).json() == {"ok": True}
+    assert names() == ["Beta", "Alpha"]
+    assert server.post("/api/player/listened", {"songId": "nope"}).status_code == 404
+    # Another device listened to "a" more (read from Drive): it moves up.
+    other = PlaysFile("phone00000", {a: PlayStat(3, 3_000_000, int(time.time() * 1000))})
+    server.c.plays.replace(other, server.c.store.device_id)
+    assert names() == ["Alpha", "Beta"]
+    server.c.sync.disable()
+    assert names() == ["Beta", "Alpha"] and server.c.plays.others == {}
+    assert json.loads((server.c.paths.plays).read_text())["mine"][b]["n"] == 1

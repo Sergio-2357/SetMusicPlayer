@@ -189,28 +189,28 @@ and extension checklists.
 
 ## 8. TODO after milestone 7 (requested extras)
 
-- **Cover art (Android done; PC: docs/PC_CHANGES.md).** Show the image embedded
+- **Cover art (done on both).** Show the image embedded
   in audio files (e.g. the ID3 `APIC` picture in .mp3). Covers sync through the
   audio files themselves, which go to Drive byte for byte; there is no separate
   cover file on Drive (decided: option A). Known gap: if two devices each have
   their own copy of a song and only one copy has a cover, only that device shows it.
-- **Materialize a dynamic playlist (Android done; PC: docs/PC_CHANGES.md).** Turn a dynamic playlist into a normal one
+- **Materialize a dynamic playlist (done on both).** Turn a dynamic playlist into a normal one
   holding the songs it has right now (a snapshot; later changes to its sources
   no longer affect it).
-- **Temporary playlist (Android done; PC: docs/PC_CHANGES.md).** Play a set combination (e.g. the union of two
+- **Temporary playlist (done on both).** Play a set combination (e.g. the union of two
   playlists) without saving a dynamic playlist: it exists only as the current
   play queue and is gone when something else is played.
-- **App volume (Android done; PC: docs/PC_CHANGES.md).** A separate volume slider in the
+- **App volume (done on both).** A separate volume slider in the
   app that multiplies the phone's own volume, for fine control at low volumes
   (where each phone volume step is a big jump). Applied as the player's volume;
   the sleep timer's fade must multiply with it, not replace it. A setting lets it
   go up to 200% (SEMANTICS §13). Hidden unless turned on in Settings.
-- **Volume normalization (Android done; PC: docs/PC_CHANGES.md).** A setting:
+- **Volume normalization (done on both).** A setting:
   off, same loudness or same peak. Each song is measured once (SEMANTICS §14).
 - **Home-screen widget (Android done; Android only).** 4 × 2: the song playing
   or played last with its cover, previous / play-pause / next, like Xiaomi's own
   music player widget. Play resumes the last song after the app was closed (UI.md §5).
-- **Playlists ordered by listens (Android done; PC: docs/PC_CHANGES.md).** Each
+- **Playlists ordered by listens (done on both).** Each
   listen updates a per-song counter and an exponentially decayed score (half-life
   30 days); the Playlists tab sorts by the sum over each playlist's songs, then by
   name. Shared through `plays/<deviceId>.json` on Drive, outside the library

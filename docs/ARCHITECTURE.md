@@ -277,13 +277,14 @@ desktop/
       music_folder.py          the music folder: listing, safe names, atomic copies in
       watcher.py               FolderWatcher: rescans the music folder every 30 s; its lock guards the folder
       importer.py              dropped uploads → (already present? just mark) else copy into the music folder → mark
-      catalog.py               view + file index → what the page shows (songs, New, playlists, playable files)
+      catalog.py               view + file index → what the page shows (songs, New, playlists ranked by listens, playable files)
       covers.py                embedded covers → 600 px JPEGs in covers/ (empty file = none), port of Covers.kt
+      play_counts.py           plays.json: this PC's listen stats + other devices' (port of PlayCounts.kt)
       youtube.py               PC only: a YouTube link → yt-dlp → the native AAC m4a, tagged (thumbnail as cover), fingerprinted, duplicate check, kept in New
     sync/
       drive.py                 the Drive interface the engine needs (port of Drive.kt)
       state.py                 sync.json
-      engine.py                SyncEngine (same steps as SyncEngine.kt)
+      engine.py                SyncEngine (same steps as SyncEngine.kt, play counts included)
       audio.py                 AudioSync (same steps as AudioSync.kt)
       controller.py            sync switch, sign-in, 30 s loop + 3 s debounced push, visible errors
     server/
@@ -295,7 +296,7 @@ desktop/
   web/
     index.html  style.css  generated/ (tokens.css, icons.js from design/)
     js/ main.js  api.js  store.js  router.js  player.js  media.js  timer.js  search.js  files.js  strings.js  ui.js
-        covers.js  sound.js  volume.js  normalizer.js  levels.js  levelsWorker.js
+        covers.js  sound.js  volume.js  normalizer.js  levels.js  levelsWorker.js  listens.js
     js/views/ common.js  playlists.js  playlist.js  dynamicEditor.js  allSongs.js  new.js  nowPlaying.js  settings.js
 ```
 
@@ -331,6 +332,7 @@ desktop/
 | `GET /cover/{songId}?v=` | the embedded cover as a JPEG (cached for good: `v` changes with the file), or 404 |
 | `GET /api/levels`, `PUT /api/levels/{songId}`, `GET /api/levels/{songId}/source` | measured levels (the page measures); the file's sample rate to decode at |
 | `GET /api/sync`, `POST /api/sync/on`, `/off`, `/now`, `/signin` | sync switch, Google sign-in, status and last error |
+| `POST /api/player/listened` `{songId}` | the page heard a song long enough: one listen (SEMANTICS §15), stamped with the server's clock |
 | `GET /api/downloads`, `POST /api/downloads` `{url}`, `POST /api/downloads/{id}/ok`, `DELETE /api/downloads/{id}` | YouTube downloads (PC only): list, start, keep (OK), delete a wrong one |
 | `GET/PUT /api/settings` | play mode, last timer minutes, music folder, app volume, volume boost, volume slider, normalization |
 
@@ -344,6 +346,12 @@ command to core makes it available to the page with no new route.
 - `player.js` drives a single `<audio>` element. The server decides the queue
   (core `PlayQueue`); the page asks for the next or previous song. "Previous"
   more than 5 s into a song restarts it.
+- `listens.js` (SEMANTICS §15) adds up the time the `<audio>` element is
+  actually playing (`performance.now()` between `playing` and
+  `pause`/`waiting`/`ended`) and tells the server once a pass reaches half the
+  song or 4 min. `player.js` starts a new pass when a song loads, when
+  *Previous* restarts it, and when repeat-one loops (the element seeks back to
+  0 on its own; the page's own seeks are told apart).
 - The New tab has a YouTube link field (PC only). Each download shows a card:
   progress, then the song plays once and you pick **OK** (keep it in New) or
   **Delete** (a wrong link). If the audio is already on the PC (same songId,

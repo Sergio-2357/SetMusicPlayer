@@ -3,8 +3,10 @@ Immutable; rebuilt whenever either changes."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
+from ..core import plays
 from ..core.candidates import extension, title_from_file_name
 from ..core.ids import ALL
 from ..core.model import Expr, SongMeta
@@ -40,7 +42,13 @@ class PlaylistItem:
 
 
 class Catalog:
-    def __init__(self, view: LibraryView, files: list[FileEntry]) -> None:
+    def __init__(
+        self,
+        view: LibraryView,
+        files: list[FileEntry],
+        song_weights: Mapping[str, float] | None = None,
+    ) -> None:
+        """`song_weights`: songId → listen weight (SEMANTICS §15; none = never played)."""
         self.view = view
         local: dict[str, str] = {}
         mtimes: dict[str, int] = {}
@@ -88,8 +96,12 @@ class Catalog:
         ]
         self._songs_by_id = {s.id: s for s in self.all_songs + self.new_songs}
 
+        # Most listened first, then by name (SEMANTICS §15).
         self.playlists: list[PlaylistItem] = []
-        for pl_id in view.playlist_order:
+        order = plays.rank(
+            view.playlist_order, lambda p: view.evaluate(p).songs, song_weights or {}
+        )
+        for pl_id in order:
             info = view.playlists[pl_id]
             ev = view.evaluate(pl_id)
             self.playlists.append(

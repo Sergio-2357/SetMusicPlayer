@@ -16,7 +16,8 @@ FOLDERS = ("ops", "snapshots", "songs", "devices")
 @dataclass(frozen=True)
 class SyncState:
     folders: dict[str, str] = field(default_factory=dict)
-    """root, ops, snapshots, songs, devices → Drive folder id. Empty until bootstrap."""
+    """root, ops, snapshots, songs, devices (and plays, added on first use) → Drive folder id.
+    Empty until bootstrap."""
     changes_page_token: str | None = None
     applied: dict[str, int] = field(default_factory=dict)
     """Highest seq of each device whose ops are merged here."""
@@ -27,6 +28,8 @@ class SyncState:
     """songId → Drive file id of its audio."""
     device_written_at: int = 0
     """When devices/<me>.json was last written (ms)."""
+    plays_listed: bool = False
+    """Every device's plays/ file was read once (later changes come through the feed)."""
 
     @property
     def bootstrapped(self) -> bool:
@@ -60,6 +63,7 @@ class SyncStateFile:
             own_snapshot_seq=int(o.get("ownSnapshotSeq") or 0),
             drive_songs=_strs(o.get("driveSongs")),
             device_written_at=int(o.get("deviceWrittenAt") or 0),
+            plays_listed=o.get("playsListed") is True,
         )
 
     def save(self, s: SyncState) -> None:
@@ -74,6 +78,7 @@ class SyncStateFile:
                 "ownSnapshotSeq": s.own_snapshot_seq,
                 "driveSongs": s.drive_songs,
                 "deviceWrittenAt": s.device_written_at,
+                "playsListed": s.plays_listed,
             },
         )
 

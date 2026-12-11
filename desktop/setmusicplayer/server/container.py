@@ -19,6 +19,7 @@ from ..library.covers import Covers
 from ..library.file_index import FileIndex
 from ..library.importer import Importer
 from ..library.music_folder import MusicFolder
+from ..library.play_counts import PlayCounts
 from ..library.store import LibraryStore
 from ..library.watcher import FolderWatcher
 from ..library.youtube import Downloads, Fetcher
@@ -64,6 +65,7 @@ class Container:
         self.importer = Importer(self.watcher, self.store, paths.root / "incoming")
         self.player = Player(self.settings)
         self.levels = LevelsFile(paths.levels)
+        self.plays = PlayCounts(paths.plays)
         self.covers = Covers(paths.covers)
         self.downloads = Downloads(
             self.watcher, lambda: self.store.view, paths.root / "incoming", fetcher=fetcher
@@ -75,9 +77,11 @@ class Container:
         self.drive: Drive = drive or DriveRest(self.auth)
         audio = AudioSync(self.drive, lambda: self.store.view, self.watcher, self.watcher.scan)
         self.sync_state = SyncStateFile(paths.sync)
-        self.engine = SyncEngine(self.drive, self.store, self.sync_state, name, PLATFORM, audio)
+        self.engine = SyncEngine(
+            self.drive, self.store, self.sync_state, name, PLATFORM, audio, plays=self.plays
+        )
         self.sync = SyncController(
-            self.settings, self.store, self.sync_state, self.auth, self.engine
+            self.settings, self.store, self.sync_state, self.auth, self.engine, plays=self.plays
         )
 
         self._catalog: Catalog | None = None
@@ -91,6 +95,7 @@ class Container:
         self.index.load()
         self.store.on_view(self._library_changed)
         self.index.on_change(self._library_changed)
+        self.plays.on_change(self._library_changed)  # the playlist order follows listens
         self.watcher.on_progress(lambda: self.events.publish(LIBRARY))
         self.sync.on_status(lambda: self.events.publish(SYNC))
         self.downloads.on_change(lambda: self.events.publish(DOWNLOADS))
@@ -120,7 +125,9 @@ class Container:
     def catalog(self) -> Catalog:
         """Rebuilt only when the library or the file index changed."""
         if self._catalog is None:
-            self._catalog = Catalog(self.store.view, self.index.entries)
+            self._catalog = Catalog(
+                self.store.view, self.index.entries, self.plays.weights(self.store.device_id)
+            )
         return self._catalog
 
     def _library_changed(self) -> None:

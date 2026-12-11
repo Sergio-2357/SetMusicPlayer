@@ -49,8 +49,7 @@ requirements in `desktop/`, then run `python start_setmusicplayer.pyw --open`.
 
 - **Extras (after milestone 7):** cover art on Android (the picture embedded in
   each song's file); making a dynamic playlist normal; playing a combination without saving it; an optional app volume slider (up to 200% with a setting); volume normalization; a home-screen widget (Android only); playlists ordered by how much (and how
-  recently) they were listened to. The PC has all of them but the widget and the
-  listen order (notes: [`docs/PC_CHANGES.md`](docs/PC_CHANGES.md)). PC only:
+  recently) they were listened to. The PC has all of them but the widget (notes: [`docs/PC_CHANGES.md`](docs/PC_CHANGES.md)). PC only:
   download a song from a YouTube link in the New tab (native AAC, never
   re-encoded, the thumbnail as its cover; tells you when you already have the
   same audio).

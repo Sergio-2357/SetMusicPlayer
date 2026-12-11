@@ -1,5 +1,6 @@
 // Runs spec/testcases/timer.json and search.json against the page's JS ports
-// (web/js), and checks the volume gains and the loudness meter (SEMANTICS §13, §14).
+// (web/js), and checks the volume gains, the loudness meter and listen counting
+// (SEMANTICS §13, §14, §15).
 // Prints one JSON line: {"failures": [...], "count": n}. Started by test_web_spec.py.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -7,6 +8,7 @@ import { SleepTimer } from "../web/js/timer.js";
 import { matches, normalize, queryWords } from "../web/js/search.js";
 import { measureLevels } from "../web/js/levels.js";
 import { appGain, normalizationGain } from "../web/js/volume.js";
+import { ListenCounter, listenThresholdMs } from "../web/js/listens.js";
 
 const spec = (name) =>
   JSON.parse(readFileSync(fileURLToPath(new URL(`../../spec/testcases/${name}`, import.meta.url)), "utf8"));
@@ -79,5 +81,38 @@ for (const rate of [44100, 48000]) {
 }
 const silence = measureLevels([new Float32Array(48000 * 5), new Float32Array(48000 * 5)], 48000);
 check(silence.loudness === null && silence.peak === 0, "silence has no loudness and peak 0");
+
+// Listens (SEMANTICS §15): half the song or 4 min of playing time, once per pass.
+check(listenThresholdMs(200000) === 100000, "half a 3:20 song");
+check(listenThresholdMs(600000) === 240000 && listenThresholdMs(0) === 240000, "4 min at most, 4 min if unknown");
+{
+  const heard = [];
+  const c = new ListenCounter((s) => heard.push(s));
+  c.begin("a", 200000, 0);
+  c.playing(0);
+  c.paused(60000); // 60 s
+  c.playing(500000); // the pause doesn't count
+  c.paused(530000); // 90 s
+  check(heard.length === 0, "90 s of a 200 s song is no listen");
+  c.playing(600000);
+  c.paused(610000); // 100 s: checked on pause
+  check(same(heard, ["a"]), "counted on the pause that reaches half");
+  c.playing(700000);
+  c.end(900000);
+  check(same(heard, ["a"]), "once per pass");
+  c.begin("a", 200000, 0); // repeat-one / Previous: a new pass
+  c.playing(0);
+  c.begin("b", 200000, 100000); // another song loads: the pass of "a" ends and is checked
+  check(same(heard, ["a", "a"]), "a pass ending while playing is checked");
+  c.playing(100000);
+  c.end(150000);
+  c.begin("c", 0, 0);
+  c.playing(0);
+  c.paused(239999);
+  check(same(heard, ["a", "a"]), "unknown length: not before 4 min");
+  c.playing(300000);
+  c.end(300001);
+  check(same(heard, ["a", "a", "c"]), "unknown length: 4 min");
+}
 
 console.log(JSON.stringify({ failures, count }));

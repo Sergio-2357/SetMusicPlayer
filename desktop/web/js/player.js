@@ -3,8 +3,10 @@
 // the SEMANTICS §8 state machine in timer.js.
 
 import { get, send } from "./api.js";
+import { ListenCounter } from "./listens.js";
 import * as normalizer from "./normalizer.js";
 import * as sound from "./sound.js";
+import * as store from "./store.js";
 import { FADING, PAUSE, RESTORE_VOLUME, RUNNING, SleepTimer, START_FADE } from "./timer.js";
 
 const PREVIOUS_RESTARTS_AFTER_S = 5;
@@ -31,6 +33,25 @@ let switching = false;
 let timerHandle = 0;
 /** Counts song loads, so a measurement that finishes late can't start an old song. */
 let loads = 0;
+/** When the page itself last moved the position (a loop is a seek nobody asked for). */
+let ownSeekAt = -Infinity;
+
+// Listens (SEMANTICS §15): playing time per pass; the server records them.
+const listens = new ListenCounter((songId) => send("POST", "/api/player/listened", { songId }));
+
+/** A new pass of the current song starts now. */
+function newPass() {
+  const song = currentSong();
+  if (!song) return;
+  const t = now();
+  listens.begin(song, store.song(song)?.durationMs ?? 0, t);
+  if (!audio.paused) listens.playing(t);
+}
+
+function moveTo(seconds) {
+  ownSeekAt = now();
+  audio.currentTime = seconds;
+}
 
 /** @param {() => void} fn */
 export function subscribe(fn) {
@@ -94,7 +115,8 @@ export const next = () => step("next");
 /** Restarts the song if more than 5 s of it played, otherwise goes back one. */
 export function previous() {
   if (audio.currentTime > PREVIOUS_RESTARTS_AFTER_S) {
-    audio.currentTime = 0;
+    moveTo(0);
+    newPass();
   } else {
     step("previous");
   }
@@ -116,12 +138,14 @@ function load(queue, autoplay) {
   state.mode = queue.mode;
   audio.loop = queue.mode === "repeat_one";
   const wait = autoplay && normalizer.mustWait(queue.song);
+  const restart = changed || audio.ended || autoplay;
   if (changed || audio.ended) {
     switching = autoplay;
     audio.src = `/audio/${queue.song}`;
   } else if (autoplay) {
-    audio.currentTime = 0; // the same song again: from the start
+    moveTo(0); // the same song again: from the start
   }
+  if (restart) newPass();
   sound.setNormalization(normalizer.gainNow(queue.song));
   if (autoplay) {
     state.playing = true;
@@ -179,7 +203,7 @@ export function pause() {
 
 /** @param {number} seconds */
 export function seek(seconds) {
-  if (Number.isFinite(seconds)) audio.currentTime = seconds;
+  if (Number.isFinite(seconds)) moveTo(seconds);
 }
 
 function onUserPlaying() {
@@ -188,9 +212,16 @@ function onUserPlaying() {
 
 audio.addEventListener("playing", () => {
   switching = false;
+  listens.playing(now());
   notify();
 });
+audio.addEventListener("waiting", () => listens.paused(now()));
+audio.addEventListener("seeking", () => {
+  // Repeat one: the element loops by seeking to 0 on its own; that starts a new pass.
+  if (audio.loop && audio.currentTime < 1 && now() - ownSeekAt > 1000) newPass();
+});
 audio.addEventListener("pause", () => {
+  listens.paused(now());
   // Paused from outside the page's buttons (e.g. the system's media controls).
   if (switching || audio.ended || !state.playing) return;
   state.playing = false;
@@ -203,9 +234,13 @@ audio.addEventListener("play", () => {
   onUserPlaying();
   notify();
 });
-audio.addEventListener("ended", () => step("ended"));
+audio.addEventListener("ended", () => {
+  listens.end(now());
+  step("ended");
+});
 audio.addEventListener("error", () => {
   if (!state.queue || !audio.getAttribute("src")) return;
+  listens.end(now());
   switching = false;
   state.playing = false;
   applyEffects(timer.onPaused(now()));

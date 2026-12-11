@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import time
 from pathlib import Path
 from typing import Any
 
@@ -181,6 +182,15 @@ def router(c: Container) -> APIRouter:
         except ValueError:
             return _error(400, "malformed", message="unknown play mode")
         return {"queue": _queue(state), "mode": c.player.mode}
+
+    @api.post("/api/player/listened")
+    async def listened(request: Request) -> Any:
+        """The page heard a song long enough to count a listen (SEMANTICS §15)."""
+        song_id = (await request.json()).get("songId")
+        if not isinstance(song_id, str) or c.catalog.song(song_id) is None:
+            return _error(404, "no_song")
+        c.plays.record(song_id, int(time.time() * 1000))
+        return {"ok": True}
 
     @api.get("/audio/{song_id}")
     def audio(song_id: str) -> FileResponse:

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import json
 from pathlib import Path
 
 import pytest
@@ -19,10 +20,12 @@ from setmusicplayer.core.commands import (
 )
 from setmusicplayer.core.fingerprint import fingerprint_file
 from setmusicplayer.core.model import SongMeta
+from setmusicplayer.core.plays import PlaysFile, PlayStat
 from setmusicplayer.core.rng import SplitMix64
 from setmusicplayer.data.paths import AppPaths
 from setmusicplayer.library.file_index import FileIndex, FileOwner
 from setmusicplayer.library.music_folder import MusicFolder
+from setmusicplayer.library.play_counts import PlayCounts
 from setmusicplayer.library.store import LibraryStore
 from setmusicplayer.library.watcher import FolderWatcher
 from setmusicplayer.sync.audio import AudioSync, file_name
@@ -62,6 +65,7 @@ class Device:
         self.store = LibraryStore(paths, name, wall=clock, rng=SplitMix64(seed))
         self.store.load()
         self.state_file = SyncStateFile(paths.sync)
+        self.plays = PlayCounts(paths.plays)
         self.music = self.dir / "music"
         self.index = FileIndex(paths.file_index)
         self.watcher = FolderWatcher(MusicFolder(self.music), self.index)
@@ -81,6 +85,7 @@ class Device:
             name,
             "pc",
             audio,
+            plays=self.plays,
             now=clock,
             snapshot_every=snapshot_every,
         )
@@ -214,6 +219,86 @@ def test_the_device_file_names_the_pc(device, drive: FakeDrive):
     (dev,) = drive.files(drive.folder_id("devices"))
     assert dev.name == f"{pc.store.device_id}.json"
     assert '"platform":"pc"' in drive.text(dev.id)
+
+
+# --- play counts (SEMANTICS §15, SYNC §3 step 3) ------------------------------------------------
+
+
+DAY = 24 * 3600 * 1000
+
+
+def test_listens_travel_through_drive(device, drive: FakeDrive, clock: Clock):
+    phone, pc = device("phone", 1), device("pc", 2)
+    phone.sync()
+    pc.sync()
+    pc.plays.record("song-a", clock.ms)
+    pc.sync()
+    (own,) = drive.files(drive.folder_id("plays"))
+    assert own.name == f"{pc.store.device_id}.json"
+    assert json.loads(drive.text(own.id))["songs"]["song-a"] == {
+        "n": 1,
+        "s": 1_000_000,
+        "at": clock.ms,
+    }
+    phone.sync()  # through the changes feed
+    assert phone.plays.others[pc.store.device_id]["song-a"].count == 1
+
+    pc.plays.record("song-a", clock.ms + DAY)
+    pc.sync()
+    assert len(drive.files(drive.folder_id("plays"))) == 1  # overwritten, not a second file
+    phone.sync()
+    assert phone.plays.others[pc.store.device_id]["song-a"].count == 2
+    count = len(drive.feed)
+    pc.sync()  # nothing new to upload
+    assert len(drive.feed) == count
+
+
+def test_an_older_device_reads_every_plays_file_once(device, drive: FakeDrive, clock: Clock):
+    phone = device("phone", 1)
+    phone.sync()
+    phone.plays.record("song-a", clock.ms)
+    phone.sync()
+    pc = device("pc", 2)
+    pc.sync()  # bootstrap: the feed starts after the phone's file was written
+    assert pc.plays.others[phone.store.device_id]["song-a"].count == 1
+    assert pc.state_file.load().plays_listed
+
+
+def test_a_bad_or_newer_plays_file_is_skipped(device, drive: FakeDrive, clock: Clock):
+    phone, pc = device("phone", 1), device("pc", 2)
+    phone.sync()
+    phone.plays.record("song-a", clock.ms)
+    phone.sync()
+    pc.sync()
+    folder = drive.folder_id("plays")
+    drive.put(folder, "zzzzzzzzzz.json", "not json")
+    drive.put(folder, "yyyyyyyyyy.json", '{"format": 2, "device": "yyyyyyyyyy", "songs": {}}')
+    phone_file = next(f for f in drive.files(folder) if f.name.startswith(phone.store.device_id))
+    asyncio.run(drive.update_json(phone_file.id, "{"))
+    pc.sync()  # nothing stops the sync; the phone keeps its previous counts
+    assert set(pc.plays.others) == {phone.store.device_id}
+    assert pc.plays.others[phone.store.device_id]["song-a"].count == 1
+
+
+def test_play_counts_survive_a_restart_and_forget_drive(tmp_path: Path, clock: Clock):
+    path = AppPaths(tmp_path).plays
+    counts = PlayCounts(path)
+    counts.record("song-a", clock.ms)
+    counts.record("song-a", clock.ms + 30 * DAY)
+    counts.replace(PlaysFile("phone", {"song-b": PlayStat(3, 2_000_000, clock.ms)}), "pc")
+    body, version = counts.pending_upload("pc")
+    counts.mark_uploaded(version)
+    again = PlayCounts(path)
+    assert again.mine["song-a"] == PlayStat(2, 1_500_000, clock.ms + 30 * DAY)
+    assert again.others["phone"]["song-b"].count == 3
+    assert again.pending_upload("pc") is None
+    assert body["songs"]["song-a"]["n"] == 2
+    again.forget_drive()
+    again = PlayCounts(path)
+    assert again.others == {} and again.uploaded == 0
+    assert again.pending_upload("pc") is not None  # uploaded again once sync is back on
+    path.write_text("{broken")
+    assert PlayCounts(path).mine == {}  # a damaged cache starts over
 
 
 # --- AudioSyncTest --------------------------------------------------------------------------------

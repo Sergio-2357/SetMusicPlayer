@@ -68,6 +68,10 @@ class AppPaths:
         return self.root / "levels.json"
 
     @property
+    def plays(self) -> Path:
+        return self.root / "plays.json"
+
+    @property
     def covers(self) -> Path:
         return self.root / "covers"
 

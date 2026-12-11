@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from ..data.settings import SettingsFile
+from ..library.play_counts import PlayCounts
 from ..library.store import LibraryStore
 from .drive import SignInRequiredError
 from .engine import SyncOutcome
@@ -63,9 +64,11 @@ class SyncController:
         auth: Auth,
         engine: Engine,
         clock: Callable[[], float] = time.time,
+        plays: PlayCounts | None = None,
     ) -> None:
         self._settings = settings
         self._library = library
+        self._plays = plays
         self._state_file = state_file
         self._auth = auth
         self._engine = engine
@@ -118,6 +121,8 @@ class SyncController:
         self._settings.update(sync_enabled=False, last_sync_at=0)
         self._auth.sign_out()
         self._state_file.clear()
+        if self._plays is not None:
+            self._plays.forget_drive()
         self._set(SyncStatus(OFF))
 
     # --- scheduling ------------------------------------------------------------------------------

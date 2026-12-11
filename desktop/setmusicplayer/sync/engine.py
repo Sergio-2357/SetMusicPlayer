@@ -27,12 +27,15 @@ from ..core.codec import (
     encode_snapshot,
 )
 from ..core.model import LibraryState, Op
+from ..core.plays import PlaysFile, decode_file
+from ..library.play_counts import PlayCounts
 from ..library.store import LibraryStore
 from .drive import Drive, RemoteFile
 from .state import FOLDERS, SyncState, SyncStateFile
 
 ROOT = "SetMusicPlayer"
 FORMAT_FILE = "format.json"
+PLAYS = "plays"
 SNAPSHOT_EVERY = 200
 KEEP_OPS_MS = 30 * 24 * 3600 * 1000
 HOUR_MS = 3600 * 1000
@@ -106,6 +109,7 @@ class SyncEngine:
         device_name: str,
         platform: str,
         audio: AudioTransfer | None = None,
+        plays: PlayCounts | None = None,
         now: Callable[[], int] = _now_ms,
         snapshot_every: int = SNAPSHOT_EVERY,
     ) -> None:
@@ -115,6 +119,7 @@ class SyncEngine:
         self._device_name = device_name
         self._platform = platform
         self._audio = audio
+        self._plays = plays
         self._now = now
         self._snapshot_every = snapshot_every
         self._lock = asyncio.Lock()
@@ -133,6 +138,7 @@ class SyncEngine:
                 s = await self._pull(s)
                 # Both sides may have had a "Gym": number them now; pushed next round.
                 self._library.resolve_conflicts()
+                s = await self._sync_plays(s)
                 if self._audio is not None:
                     songs = await self._audio.run(s.folders["songs"], s.drive_songs)
                     s = self._save(replace(s, drive_songs=songs))
@@ -218,6 +224,7 @@ class SyncEngine:
         ops_folder = s.folders["ops"]
         snapshots_folder = s.folders["snapshots"]
         songs_folder = s.folders["songs"]
+        plays_folder = s.folders.get(PLAYS)
         while True:
             page = await self._drive.changes(token)
             applied = dict(s.applied)
@@ -247,6 +254,9 @@ class SyncEngine:
                     for dev, n in snapshot.covers.items():
                         if dev != self._me and n > applied.get(dev, 0):
                             applied[dev] = n
+                elif plays_folder is not None and plays_folder in file.parents:
+                    if file.name != f"{self._me}.json":
+                        await self._read_plays(file)
                 elif songs_folder in file.parents:
                     if file.song_id is None:
                         continue
@@ -262,6 +272,46 @@ class SyncEngine:
             s = self._save(replace(s, applied=applied, drive_songs=songs, changes_page_token=token))
             if page.next_page_token is None:
                 return s
+
+    # --- §3 step 3: play counts (SEMANTICS §15) --------------------------------------------------
+
+    async def _sync_plays(self, start: SyncState) -> SyncState:
+        """Reads every other device's `plays/<id>.json` once (devices that synced before
+        play counts existed haven't seen them in the changes feed), then uploads this
+        device's own file if a listen happened since the last upload."""
+        counts = self._plays
+        if counts is None:
+            return start
+        s = start
+        folder = s.folders.get(PLAYS)
+        if folder is None:
+            root = s.folders["root"]
+            folder = (
+                await self._drive.find(root, PLAYS) or await self._drive.create_folder(root, PLAYS)
+            ).id
+            s = self._save(replace(s, folders={**s.folders, PLAYS: folder}))
+        if not s.plays_listed:
+            for file in await self._drive.list(folder):
+                if file.name != f"{self._me}.json":
+                    await self._read_plays(file)
+            s = self._save(replace(s, plays_listed=True))
+        pending = counts.pending_upload(self._me)
+        if pending is not None:
+            body, version = pending
+            await self._write_own(folder, f"{self._me}.json", _dumps(body))
+            counts.mark_uploaded(version)
+        return s
+
+    async def _read_plays(self, file: RemoteFile) -> None:
+        """Another device's counts replace what this PC had for it. A damaged file, or
+        one from a newer format, is skipped (that device keeps its previous counts)."""
+        if self._plays is None:
+            return
+        try:
+            got: PlaysFile = decode_file(json.loads(await self._drive.read_json(file.id)))
+        except (ValueError, KeyError, TypeError):
+            return
+        self._plays.replace(got, self._me)
 
     # --- §5 compaction ---------------------------------------------------------------------------
 

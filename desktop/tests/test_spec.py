@@ -359,7 +359,10 @@ from setmusicplayer.core import plays  # noqa: E402
 
 
 def _plays_devices(devices: dict) -> dict:
-    return {d: {s: plays.PlayStat(v["n"], v["s"], v["at"]) for s, v in songs.items()} for d, songs in devices.items()}
+    return {
+        d: {s: plays.PlayStat(v["n"], v["s"], v["at"]) for s, v in songs.items()}
+        for d, songs in devices.items()
+    }
 
 
 @pytest.mark.parametrize("case", load("plays.json")["record"], ids=lambda c: c["name"])
