@@ -53,6 +53,8 @@ class SongRecord(
     var meta: Register<SongMeta>? = null,
     var marked: Register<Boolean>? = null,
     var unmarkedAt: String? = null,
+    /** A title chosen in the app (song.rename); overrides meta.title. */
+    var title: Register<String>? = null,
 )
 
 class Member(
@@ -85,6 +87,10 @@ sealed interface Op {
 
     data class SongUnmark(override val c: String, val song: String) : Op {
         override val type: String get() = "song.unmark"
+    }
+
+    data class SongRename(override val c: String, val song: String, val title: String) : Op {
+        override val type: String get() = "song.rename"
     }
 
     data class PlaylistCreate(

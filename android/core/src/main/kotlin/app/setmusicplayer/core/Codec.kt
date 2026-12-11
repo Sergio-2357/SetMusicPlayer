@@ -181,6 +181,7 @@ object Codec {
             rec.meta?.let { s["meta"] = encReg(it, ::encodeMeta) }
             rec.marked?.let { s["marked"] = encReg(it) { v -> JsonPrimitive(v) } }
             rec.unmarkedAt?.let { s["unmarkedAt"] = JsonPrimitive(it) }
+            rec.title?.let { s["title"] = encReg(it) { v -> JsonPrimitive(v) } }
             songs[id] = JsonObject(s)
         }
         val playlists = LinkedHashMap<String, JsonElement>()
@@ -215,6 +216,7 @@ object Codec {
                 meta = sj["meta"]?.let { decReg(it, "meta", ::decodeMeta) },
                 marked = sj["marked"]?.let { decReg(it, "marked") { v -> bool(v, "marked") } },
                 unmarkedAt = sj["unmarkedAt"]?.takeIf { it !is JsonNull }?.let { hlc(it, "unmarkedAt") },
+                title = sj["title"]?.let { decReg(it, "title") { v -> str(v, "title") } },
             )
         }
         for ((id, pv) in obj(o["playlists"] ?: JsonObject(emptyMap()), "playlists")) {
@@ -248,6 +250,10 @@ object Codec {
                 m["meta"] = encodeMeta(op.meta)
             }
             is Op.SongUnmark -> m["song"] = JsonPrimitive(op.song)
+            is Op.SongRename -> {
+                m["song"] = JsonPrimitive(op.song)
+                m["title"] = JsonPrimitive(op.title)
+            }
             is Op.PlaylistCreate -> {
                 m["pl"] = JsonPrimitive(op.pl)
                 m["kind"] = JsonPrimitive(op.kind.json)
@@ -288,6 +294,7 @@ object Codec {
         return when (t) {
             "song.mark" -> Op.SongMark(c, str(o["song"], "song"), decodeMeta(o["meta"]))
             "song.unmark" -> Op.SongUnmark(c, str(o["song"], "song"))
+            "song.rename" -> Op.SongRename(c, str(o["song"], "song"), str(o["title"], "title"))
             "playlist.create" -> {
                 val kind = kind(o["kind"])
                 val expr = decodeExprOrNull(o["expr"])

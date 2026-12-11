@@ -22,6 +22,8 @@ class LibraryView(state: LibraryState) {
         val expr: Expr?,
         /** Static playlists only: counted (songId, pos) pairs in playlist order. */
         val members: List<Pair<String, String>>,
+        /** Clock of its creation (names the device that created it). */
+        val createdAt: String? = null,
     )
 
     data class Evaluation(val songs: List<String>, val broken: Boolean)
@@ -42,7 +44,8 @@ class LibraryView(state: LibraryState) {
 
     init {
         songs = state.songs.mapValues { (id, rec) ->
-            SongInfo(id, rec.meta?.v, rec.marked?.v == true, rec.marked?.c)
+            val title = rec.title?.v
+            SongInfo(id, rec.meta?.v?.let { if (title != null) it.copy(title = title) else it }, rec.marked?.v == true, rec.marked?.c)
         }
         allSongs = songs.values.filter { it.marked }
             .sortedWith(compareByDescending<SongInfo> { it.markedAt ?: "" }.thenBy { it.id })
@@ -68,7 +71,7 @@ class LibraryView(state: LibraryState) {
                 emptyList()
             }
             val expr = if (kind == PlaylistKind.DYNAMIC) rec.expr?.v else null
-            visible[id] = PlaylistInfo(id, name.v, kind, expr, members)
+            visible[id] = PlaylistInfo(id, name.v, kind, expr, members, rec.createdAt)
         }
         playlists = visible
         playlistOrder = visible.keys.sortedWith(

@@ -17,6 +17,7 @@ sealed interface Command {
     data class CreateDynamicPlaylist(val name: String, val expr: Expr) : Command
     data class SetExpression(val playlist: String, val expr: Expr) : Command
     data class RenamePlaylist(val playlist: String, val name: String) : Command
+    data class RenameSong(val song: String, val title: String) : Command
     data class DeletePlaylist(val playlist: String) : Command
 
     /** [meta] is needed only when the song was never marked before. */
@@ -87,6 +88,10 @@ class Commands(private val clock: HlcClock, private val rng: RandomSource) {
         is Command.RenamePlaylist -> {
             require(view, cmd.playlist, null)
             listOf(Op.PlaylistRename(clock.now(), cmd.playlist, cleanName(cmd.name)))
+        }
+        is Command.RenameSong -> {
+            if (view.songs[cmd.song]?.meta == null) fail("unknown_song", "song" to cmd.song)
+            listOf(Op.SongRename(clock.now(), cmd.song, cleanName(cmd.title)))
         }
         is Command.DeletePlaylist -> {
             require(view, cmd.playlist, null)

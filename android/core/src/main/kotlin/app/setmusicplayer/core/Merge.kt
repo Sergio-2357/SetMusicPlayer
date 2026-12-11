@@ -56,6 +56,7 @@ object Merge {
                 marked = bool(marked, Register(false, op.c))
                 unmarkedAt = maxClock(unmarkedAt, op.c)
             }
+            is Op.SongRename -> state.song(op.song).apply { title = string(title, Register(op.title, op.c)) }
             is Op.PlaylistCreate -> state.playlist(op.pl).apply {
                 mergeKind(this, op.kind, op.c)
                 name = string(name, Register(op.name, op.c))
@@ -85,6 +86,7 @@ object Merge {
                 meta = reg(meta, src.meta, Codec::encodeMeta)
                 marked = bool(marked, src.marked)
                 unmarkedAt = maxClock(unmarkedAt, src.unmarkedAt)
+                title = string(title, src.title)
             }
         }
         for ((id, src) in other.playlists) {
