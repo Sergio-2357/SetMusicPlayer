@@ -38,7 +38,12 @@ data class PlaylistItem(
  * What the screens show, from the library, the files on this phone and the
  * songs' play weights (SEMANTICS §15: songId → weight; none = never played).
  */
-class Catalog(val view: LibraryView, files: List<FileEntry>, songWeights: Map<String, Double> = emptyMap()) {
+class Catalog(
+    val view: LibraryView,
+    files: List<FileEntry>,
+    songWeights: Map<String, Double> = emptyMap(),
+    sizeRoot: Int = Plays.DEFAULT_SIZE_ROOT,
+) {
     /** Marked songs, newest first. */
     val allSongs: List<SongItem>
 
@@ -74,7 +79,7 @@ class Catalog(val view: LibraryView, files: List<FileEntry>, songWeights: Map<St
             SongItem(id, f.title, f.artist, f.durationMs, true, Search.songText(f.title, f.artist, f.name))
         }
         songsById = (allSongs + newSongs).associateBy { it.id }
-        playlists = Plays.rank(view.playlistOrder, { view.evaluate(it).songs }, songWeights).map { id ->
+        playlists = Plays.rank(view.playlistOrder, { view.evaluate(it).songs }, songWeights, sizeRoot).map { id ->
             val info = view.playlists.getValue(id)
             val evaluation = view.evaluate(id)
             PlaylistItem(id, info.name, info.kind, evaluation.songs.size, evaluation.broken, Search.normalize(info.name))

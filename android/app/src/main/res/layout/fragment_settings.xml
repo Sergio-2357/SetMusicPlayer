@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings: Google Drive sync (with its status when on), then the volume settings. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
@@ -192,6 +193,46 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/normalization_detail" />
+        </LinearLayout>
+
+        <!-- Playlist order (SEMANTICS §15): the k of the playlist size's root, 1–10. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/space_l"
+            android:paddingVertical="@dimen/space_s">
+
+            <TextView
+                style="@style/Text.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/playlist_order_title" />
+
+            <TextView
+                android:id="@+id/playlistOrderValue"
+                style="@style/Text.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/accent" />
+
+            <com.google.android.material.slider.Slider
+                android:id="@+id/playlistOrderSlider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:stepSize="1"
+                android:valueFrom="1"
+                android:valueTo="10"
+                app:thumbColor="@color/accent"
+                app:tickVisible="false"
+                app:trackColorActive="@color/accent"
+                app:trackColorInactive="@color/outline" />
+
+            <TextView
+                style="@style/Text.BodySmall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/playlist_order_detail" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

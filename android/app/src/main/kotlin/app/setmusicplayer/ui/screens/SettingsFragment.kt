@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
  * Settings (docs/UI.md §3). The first setting turns Google Drive sync on (sign in)
  * or off (sign out, after confirming). While on, it shows how syncing goes.
  * Then the volume settings: the app volume slider (and up to 200%, SEMANTICS §13)
- * and volume normalization (§14).
+ * and volume normalization (§14). Last, the playlist order's k (§15).
  */
 class SettingsFragment : Fragment() {
     private val vm: MainViewModel by activityViewModels { MainViewModel.Factory }
@@ -63,6 +63,19 @@ class SettingsFragment : Fragment() {
             if (checked != vm.player.state.value.volumeBoost) vm.player.setVolumeBoost(checked)
         }
         binding.normalizationRow.setOnClickListener { chooseNormalization() }
+        binding.playlistOrderSlider.setLabelFormatter { it.toInt().toString() }
+        binding.playlistOrderSlider.addOnChangeListener { _, value, fromUser ->
+            showPlaylistOrder(value.toInt())
+            if (fromUser) vm.setPlaylistSizeRoot(value.toInt())
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                vm.playlistSizeRoot.collect { k ->
+                    if (binding.playlistOrderSlider.value.toInt() != k) binding.playlistOrderSlider.value = k.toFloat()
+                    showPlaylistOrder(k)
+                }
+            }
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 vm.player.state.collect(::showVolume)
@@ -124,6 +137,15 @@ class SettingsFragment : Fragment() {
         binding.boostRow.isVisible = state.volumeSlider
         if (binding.boostSwitch.isChecked != state.volumeBoost) binding.boostSwitch.isChecked = state.volumeBoost
         binding.normalizationValue.setText(NORMALIZATION_NAMES.getValue(state.normalization))
+    }
+
+    private fun showPlaylistOrder(k: Int) {
+        binding.playlistOrderValue.text = when (k) {
+            1 -> getString(R.string.playlist_order_1)
+            2 -> getString(R.string.playlist_order_2)
+            3 -> getString(R.string.playlist_order_3)
+            else -> getString(R.string.playlist_order_k, k)
+        }
     }
 
     private fun chooseNormalization() {

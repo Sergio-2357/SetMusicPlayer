@@ -2,7 +2,7 @@
 
 Changes made on Android that the PC must mirror. Remove an entry once it is done.
 
-Nothing is open. Done on the PC:
+Open: §10 below. Done on the PC:
 
 1. Merging a snapshot observes every clock in it (`LibraryStore.merge_snapshot`).
 2. `device.json`'s `nextSeq` is no longer written or required.
@@ -18,3 +18,9 @@ Nothing is open. Done on the PC:
    the page counting playing time per pass (`POST /api/player/listened`).
 
 How the PC does them: [`ARCHITECTURE.md`](ARCHITECTURE.md) §4.
+
+## 10. *Playlist order* value line for k = 3 (Android 0.12.2)
+
+Android's value line says *Divide by the cube root of the number of songs* for
+3, where the page's `` `${k}th` `` says "3th". Use the same text (only 3 is
+irregular in 1–10: 1 and 2 have their own lines, 4–10 take "th").

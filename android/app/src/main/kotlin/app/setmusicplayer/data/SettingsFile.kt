@@ -2,7 +2,10 @@ package app.setmusicplayer.data
 
 import app.setmusicplayer.core.FORMAT_VERSION
 import app.setmusicplayer.core.PlayMode
+import app.setmusicplayer.core.Plays
 import app.setmusicplayer.playback.Normalization
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -70,6 +73,8 @@ data class Settings(
     val volumeSlider: Boolean = false,
     /** Volume normalization (SEMANTICS §14). */
     val normalization: Normalization = Normalization.OFF,
+    /** The playlist order's k (SEMANTICS §15): a playlist's total is divided by |p|^(1/k). */
+    val playlistSizeRoot: Int = Plays.DEFAULT_SIZE_ROOT,
     /** For the home-screen widget; null until something has played. */
     val lastPlayed: LastPlayed? = null,
 ) {
@@ -84,6 +89,7 @@ data class Settings(
             "volumeBoost" to JsonPrimitive(volumeBoost),
             "volumeSlider" to JsonPrimitive(volumeSlider),
             "normalization" to JsonPrimitive(normalization.json),
+            "playlistSizeRoot" to JsonPrimitive(playlistSizeRoot),
             lastPlayed?.let { "lastPlayed" to it.toJson() },
         ).toMap(),
     )
@@ -99,6 +105,8 @@ data class Settings(
                 .coerceIn(0, if (o["volumeBoost"]?.jsonPrimitive?.booleanOrNull == true) 200 else 100),
             volumeSlider = o["volumeSlider"]?.jsonPrimitive?.booleanOrNull ?: false,
             normalization = Normalization.fromJson(o["normalization"]?.jsonPrimitive?.contentOrNull),
+            playlistSizeRoot = (o["playlistSizeRoot"]?.jsonPrimitive?.intOrNull ?: Plays.DEFAULT_SIZE_ROOT)
+                .coerceIn(Plays.MIN_SIZE_ROOT, Plays.MAX_SIZE_ROOT),
             lastPlayed = (o["lastPlayed"] as? JsonObject)?.let(LastPlayed::fromJson),
         )
     }
@@ -106,19 +114,24 @@ data class Settings(
 
 /** Loads settings once and writes them on every change (a few bytes, rarely). */
 class SettingsFile(private val file: File) {
-    @Volatile
-    var value: Settings = try {
-        JsonFiles.read(file)?.jsonObject?.let(Settings::fromJson) ?: Settings()
-    } catch (_: Exception) {
-        Settings()
-    }
-        private set
+    private val _flow = MutableStateFlow(
+        try {
+            JsonFiles.read(file)?.jsonObject?.let(Settings::fromJson) ?: Settings()
+        } catch (_: Exception) {
+            Settings()
+        },
+    )
+
+    /** The settings, for whoever needs to follow changes. */
+    val flow: StateFlow<Settings> = _flow
+
+    val value: Settings get() = _flow.value
 
     @Synchronized
     fun update(change: (Settings) -> Settings) {
         val next = change(value)
         if (next == value) return
-        value = next
         JsonFiles.write(file, next.toJson())
+        _flow.value = next
     }
 }

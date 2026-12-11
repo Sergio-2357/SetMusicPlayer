@@ -377,6 +377,10 @@ class ScreensTest {
                 assertEquals(true, settings.findViewById<android.widget.CompoundButton>(R.id.sliderSwitch).isChecked)
                 assertEquals(false, settings.findViewById<android.widget.CompoundButton>(R.id.boostSwitch).isChecked)
                 assertEquals("Off", settings.findViewById<TextView>(R.id.normalizationValue).text.toString())
+                assertEquals(
+                    "Divide by the square root of the number of songs",
+                    settings.findViewById<TextView>(R.id.playlistOrderValue).text.toString(),
+                )
                 shot("24_settings_sync_off")
 
                 // The volume boost lets the app volume go up to 200%.

@@ -15,6 +15,11 @@ data class PlayStat(val count: Long, val score: Long, val at: Long)
 
 /** Play counts and the playlist order they give (SEMANTICS §15, FORMAT §5.4). */
 object Plays {
+    /** The playlist order's k (a setting, SEMANTICS §15): a playlist's total is divided by |p|^(1/k). */
+    const val DEFAULT_SIZE_ROOT = 2
+    const val MIN_SIZE_ROOT = 1
+    const val MAX_SIZE_ROOT = 10
+
     /** A listen weighs half as much every 30 days. */
     const val HALF_LIFE_MS = 30L * 24 * 60 * 60 * 1000
 
@@ -53,16 +58,31 @@ object Plays {
         return total
     }
 
-    /** A playlist's weight: its songs' weights, added in songId order, divided by √(number of songs); 0 if empty. */
-    fun playlistWeight(songs: Collection<String>, weights: Map<String, Double>): Double {
+    /** n^(1/root): exactly n for 1, the correctly rounded square root for 2. */
+    fun sizeDivisor(n: Int, root: Int): Double = when (root) {
+        1 -> n.toDouble()
+        2 -> Math.sqrt(n.toDouble())
+        else -> Math.pow(n.toDouble(), 1.0 / root)
+    }
+
+    /**
+     * A playlist's weight: its songs' weights, added in songId order, divided by the
+     * [root]-th root of its number of songs; 0 if empty.
+     */
+    fun playlistWeight(songs: Collection<String>, weights: Map<String, Double>, root: Int = DEFAULT_SIZE_ROOT): Double {
         val distinct = songs.toSortedSet(BY_CODE_POINT)
         if (distinct.isEmpty()) return 0.0
-        return distinct.sumOf { weights[it] ?: 0.0 } / Math.sqrt(distinct.size.toDouble())
+        return distinct.sumOf { weights[it] ?: 0.0 } / sizeDivisor(distinct.size, root)
     }
 
     /** [order] (the name order) re-sorted by weight, heaviest first; equal weights keep [order]. */
-    fun rank(order: List<String>, songsOf: (String) -> Collection<String>, weights: Map<String, Double>): List<String> {
-        val weight = order.associateWith { playlistWeight(songsOf(it), weights) }
+    fun rank(
+        order: List<String>,
+        songsOf: (String) -> Collection<String>,
+        weights: Map<String, Double>,
+        root: Int = DEFAULT_SIZE_ROOT,
+    ): List<String> {
+        val weight = order.associateWith { playlistWeight(songsOf(it), weights, root) }
         return order.sortedByDescending { weight.getValue(it) }
     }
 

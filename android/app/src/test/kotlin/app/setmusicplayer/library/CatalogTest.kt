@@ -80,5 +80,11 @@ class CatalogTest {
         val names = { w: Map<String, Double> -> Catalog(LibraryView(state), files, w).playlists.map { it.name } }
         assertEquals(listOf("A", "B", "C"), names(emptyMap()))
         assertEquals(listOf("C", "B", "A"), names(mapOf("s1" to 1.0, "s2" to 2.0)))
+
+        create("D", "s1", "s2") // 3 / |D|^(1/k): 1.5 for k = 1, about 2.12 for k = 2; C is 2
+        val w = mapOf("s1" to 1.0, "s2" to 2.0)
+        val ranked = { k: Int -> Catalog(LibraryView(state), files, w, k).playlists.map { it.name } }
+        assertEquals(listOf("C", "D", "B", "A"), ranked(1))
+        assertEquals(listOf("D", "C", "B", "A"), ranked(2))
     }
 }

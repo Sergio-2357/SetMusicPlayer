@@ -38,8 +38,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -62,8 +64,13 @@ open class AppContainer(
 
     /** What the screens show. Null until the library is loaded. */
     val catalog: StateFlow<Catalog?> =
-        combine(library.view.filterNotNull(), fileIndex.entries, plays.state) { view, files, counts ->
-            Catalog(view, files, Plays.weights(counts.byDevice(library.deviceId)))
+        combine(
+            library.view.filterNotNull(),
+            fileIndex.entries,
+            plays.state,
+            settings.flow.map { it.playlistSizeRoot }.distinctUntilChanged(),
+        ) { view, files, counts, root ->
+            Catalog(view, files, Plays.weights(counts.byDevice(library.deviceId)), root)
         }
             .flowOn(Dispatchers.Default)
             .stateIn(scope, SharingStarted.Eagerly, null)

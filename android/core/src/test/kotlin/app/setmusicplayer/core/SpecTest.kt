@@ -385,10 +385,11 @@ class SpecTest {
     fun playsRank() = playsSection("rank") { c ->
         val weights = Plays.weights(playDevices(c.getValue("devices")))
         val songs = c.getValue("songs").jsonObject.mapValues { strings(it.value) }
-        assertEquals(strings(c.getValue("expect")), Plays.rank(strings(c.getValue("order")), { songs.getValue(it) }, weights))
+        val root = c["root"]?.jsonPrimitive?.int ?: Plays.DEFAULT_SIZE_ROOT
+        assertEquals(strings(c.getValue("expect")), Plays.rank(strings(c.getValue("order")), { songs.getValue(it) }, weights, root))
         for ((playlist, value) in c["playlistWeights"]?.jsonObject.orEmpty()) {
             val want = value.jsonPrimitive.double
-            val got = Plays.playlistWeight(songs.getValue(playlist), weights)
+            val got = Plays.playlistWeight(songs.getValue(playlist), weights, root)
             assertTrue(kotlin.math.abs(got - want) <= 1e-12 * kotlin.math.abs(want), playlist)
         }
     }

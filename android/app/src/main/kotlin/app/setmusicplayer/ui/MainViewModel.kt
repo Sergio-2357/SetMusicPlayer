@@ -130,6 +130,11 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     // --- Drive sync ---
 
+    /** The playlist order's k (Settings, SEMANTICS §15). */
+    val playlistSizeRoot: Flow<Int> = container.settings.flow.map { it.playlistSizeRoot }.distinctUntilChanged()
+
+    fun setPlaylistSizeRoot(k: Int) = container.settings.update { it.copy(playlistSizeRoot = k) }
+
     val syncStatus: StateFlow<SyncStatus> = container.sync.status
 
     private val _signingIn = MutableStateFlow(false)
