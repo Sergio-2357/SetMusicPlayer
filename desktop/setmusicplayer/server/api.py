@@ -21,6 +21,7 @@ from ..data.settings import NORMALIZATIONS, max_app_volume
 from ..data.tags import sample_rate
 from ..library.catalog import Catalog, SongItem
 from ..library.covers import CoverResult
+from ..library.youtube import DownloadError
 from ..sync.audio import mime_type
 from .container import Container
 from .player import NothingToPlay, QueueState
@@ -207,6 +208,34 @@ def router(c: Container) -> APIRouter:
             )
         cache = NO_COVER_CACHE if result is CoverResult.NONE else "no-store"
         return JSONResponse({"error": "no_cover"}, 404, headers={"Cache-Control": cache})
+
+    # --- downloads from YouTube (PC only, the New tab) ----------------------------------------
+
+    @api.get("/api/downloads")
+    def downloads() -> dict[str, Any]:
+        return {"jobs": [j.to_json() for j in c.downloads.jobs()]}
+
+    @api.post("/api/downloads")
+    async def download(request: Request) -> Any:
+        body = await request.json()
+        try:
+            job = c.downloads.start(str(body.get("url") or ""))
+        except DownloadError as e:
+            return _error(400, "bad_link", message=str(e))
+        return job.to_json()
+
+    @api.post("/api/downloads/{job_id}/ok")
+    def download_ok(job_id: int) -> dict[str, Any]:
+        c.downloads.dismiss(job_id)
+        return downloads()
+
+    @api.delete("/api/downloads/{job_id}")
+    async def download_delete(job_id: int) -> Any:
+        try:
+            await c.downloads.delete(job_id)
+        except DownloadError as e:
+            return _error(409, "in_library", message=str(e))
+        return downloads()
 
     # --- volume normalization levels (SEMANTICS §14) ------------------------------------------
 

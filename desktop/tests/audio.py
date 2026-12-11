@@ -44,3 +44,34 @@ def add_cover(path: Path, size: tuple[int, int], kind: int = 3, color: str = "re
     tags.add(APIC(encoding=3, mime="image/png", type=kind, desc=str(kind), data=png(size, color)))
     tags.save(path)
     return path
+
+
+def make_m4a(path: Path, hz: int = 440, seconds: float = 2.0, title: str = "") -> Path:
+    """A real AAC m4a (encoded once with the ffmpeg of imageio-ffmpeg)."""
+    import subprocess
+
+    import imageio_ffmpeg
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    meta = ["-metadata", f"title={title}"] if title else []
+    subprocess.run(
+        [
+            imageio_ffmpeg.get_ffmpeg_exe(),
+            "-nostdin",
+            "-loglevel",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            f"sine=frequency={hz}:duration={seconds}",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "96k",
+            *meta,
+            str(path),
+        ],
+        check=True,
+    )
+    return path

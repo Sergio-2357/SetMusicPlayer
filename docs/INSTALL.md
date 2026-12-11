@@ -138,6 +138,19 @@ on in **Settings** → **Google Drive sync**. Sync is off until you do.
 - Log: `%APPDATA%\SetMusicPlayer\logs\app.log`. Look there if the page
   doesn't open.
 
+### Downloading from YouTube
+
+Paste a YouTube link in the **New** tab and click **Download**. The song
+plays when it's ready: click **OK** to keep it in New, or **Delete** if it was
+the wrong link. If you already have the same audio, it says which song it is
+and keeps nothing.
+
+YouTube changes often. If downloads stop working, update yt-dlp:
+
+```
+python -m pip install -U yt-dlp[default]
+```
+
 ### Updating
 
 Stop the program (Task Manager → **pythonw.exe**), replace the `desktop`

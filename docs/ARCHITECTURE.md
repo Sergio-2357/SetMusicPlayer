@@ -272,6 +272,7 @@ desktop/
       importer.py              dropped uploads → (already present? just mark) else copy into the music folder → mark
       catalog.py               view + file index → what the page shows (songs, New, playlists, playable files)
       covers.py                embedded covers → 600 px JPEGs in covers/ (empty file = none), port of Covers.kt
+      youtube.py               PC only: a YouTube link → yt-dlp → the native AAC m4a, tagged, fingerprinted, duplicate check, kept in New
     sync/
       drive.py                 the Drive interface the engine needs (port of Drive.kt)
       state.py                 sync.json
@@ -282,7 +283,7 @@ desktop/
       container.py             builds and starts every part above
       app.py                   FastAPI app factory, local-only guard, static web page
       api.py                   REST endpoints (§4.3) and /audio/{songId} with HTTP Range
-      events.py                Server-Sent Events: "library", "sync"
+      events.py                Server-Sent Events: "library", "sync", "downloads"
       player.py                the play queue (core PlayQueue) and the saved play mode
   web/
     index.html  style.css  generated/ (tokens.css, icons.js from design/)
@@ -323,6 +324,7 @@ desktop/
 | `GET /cover/{songId}?v=` | the embedded cover as a JPEG (cached for good: `v` changes with the file), or 404 |
 | `GET /api/levels`, `PUT /api/levels/{songId}`, `GET /api/levels/{songId}/source` | measured levels (the page measures); the file's sample rate to decode at |
 | `GET /api/sync`, `POST /api/sync/on`, `/off`, `/now`, `/signin` | sync switch, Google sign-in, status and last error |
+| `GET /api/downloads`, `POST /api/downloads` `{url}`, `POST /api/downloads/{id}/ok`, `DELETE /api/downloads/{id}` | YouTube downloads (PC only): list, start, keep (OK), delete a wrong one |
 | `GET/PUT /api/settings` | play mode, last timer minutes, music folder, app volume, volume boost, volume slider, normalization |
 
 There is one command endpoint instead of one route per action. Adding a
@@ -335,6 +337,20 @@ command to core makes it available to the page with no new route.
 - `player.js` drives a single `<audio>` element. The server decides the queue
   (core `PlayQueue`); the page asks for the next or previous song. "Previous"
   more than 5 s into a song restarts it.
+- The New tab has a YouTube link field (PC only). Each download shows a card:
+  progress, then the song plays once and you pick **OK** (keep it in New) or
+  **Delete** (a wrong link). If the audio is already on the PC (same songId,
+  FORMAT §1.1) nothing is kept and the card names the song it matches.
+  - Quality: only YouTube's own AAC m4a stream is downloaded and nothing is
+    re-encoded (ffmpeg only re-wraps it). Re-encoding the better Opus stream
+    to m4a would look like higher quality without being better. The
+    "drc" (loudness-squashed) copies are skipped. A video with no m4a audio
+    is refused with a message.
+  - The kept file is `owner: "user"` (FORMAT §7) in the music folder, named
+    "Artist - Title.m4a" with those tags written in. "user", not "app", so
+    AudioSync never deletes it while it isn't in the library yet.
+  - yt-dlp needs a JavaScript runtime and ffmpeg for YouTube; the pip packages
+    `deno` and `imageio-ffmpeg` bring them, so nothing else is installed.
 - `covers.js` shows a song's cover over its tile's icon (rows, mini player, Now
   playing); without one the icon stays.
 - `sound.js` sets the output volume, normalization × app volume × timer fade

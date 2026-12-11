@@ -21,12 +21,13 @@ from ..library.importer import Importer
 from ..library.music_folder import MusicFolder
 from ..library.store import LibraryStore
 from ..library.watcher import FolderWatcher
+from ..library.youtube import Downloads, Fetcher
 from ..sync.audio import AudioSync
 from ..sync.controller import SyncController
 from ..sync.drive import Drive
 from ..sync.engine import SyncEngine
 from ..sync.state import SyncStateFile
-from .events import LIBRARY, SYNC, EventHub
+from .events import DOWNLOADS, LIBRARY, SYNC, EventHub
 from .player import Player
 
 log = logging.getLogger(__name__)
@@ -45,8 +46,10 @@ class Container:
         drive: Drive | None = None,
         auth: GoogleAuth | None = None,
         background: bool = True,
+        fetcher: Fetcher | None = None,
     ) -> None:
-        """`drive` and `auth` replace Google's in tests; `background=False` starts no loops."""
+        """`drive`, `auth` and `fetcher` (YouTube) replace the real ones in tests;
+        `background=False` starts no loops."""
         self.paths = paths
         self.background = background
         self.config_file = ConfigFile(paths.config)
@@ -62,6 +65,9 @@ class Container:
         self.player = Player(self.settings)
         self.levels = LevelsFile(paths.levels)
         self.covers = Covers(paths.covers)
+        self.downloads = Downloads(
+            self.watcher, lambda: self.store.view, paths.root / "incoming", fetcher=fetcher
+        )
         self.covers_lock = asyncio.Lock()
         """Covers are read one at a time, like Android's single worker."""
 
@@ -87,6 +93,7 @@ class Container:
         self.index.on_change(self._library_changed)
         self.watcher.on_progress(lambda: self.events.publish(LIBRARY))
         self.sync.on_status(lambda: self.events.publish(SYNC))
+        self.downloads.on_change(lambda: self.events.publish(DOWNLOADS))
         if self.background:
             self._tasks = [
                 asyncio.create_task(self.watcher.run_forever()),

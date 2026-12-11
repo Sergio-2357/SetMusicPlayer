@@ -1,4 +1,4 @@
-// The last /api/library and /api/sync answers; views subscribe to changes.
+// The last /api/library, /api/sync and /api/downloads answers; views subscribe to changes.
 
 import { get, listen } from "./api.js";
 
@@ -6,6 +6,8 @@ import { get, listen } from "./api.js";
 export let library = null;
 /** @type {{state: string, lastSyncAt: number, error: string}} */
 export let syncStatus = { state: "off", lastSyncAt: 0, error: "" };
+/** YouTube downloads (PC only, the New tab). */
+export let downloads = [];
 
 const listeners = new Set();
 
@@ -24,6 +26,11 @@ export async function refreshLibrary() {
   notify();
 }
 
+export async function refreshDownloads() {
+  downloads = (await get("/api/downloads")).jobs;
+  notify();
+}
+
 export async function refreshSync() {
   syncStatus = await get("/api/sync");
   notify();
@@ -31,10 +38,11 @@ export async function refreshSync() {
 
 /** Loads everything, then follows the server's events. */
 export async function start() {
-  await Promise.all([refreshLibrary(), refreshSync()]);
+  await Promise.all([refreshLibrary(), refreshSync(), refreshDownloads()]);
   listen((event) => {
     if (event === "library" || event === "reconnected") refreshLibrary();
     if (event === "sync" || event === "reconnected") refreshSync();
+    if (event === "downloads" || event === "reconnected") refreshDownloads();
   });
 }
 

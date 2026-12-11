@@ -26,6 +26,9 @@ Status: no open items. All four items from the first round are settled:
   server can't without extra software). It decodes at the file's own sample
   rate, so it reads the same samples as Android, and uses a port of
   `LevelMeter.kt`.
+- Downloading from YouTube (the New tab) is PC only. The file lands in the
+  music folder with `owner: "user"` and isn't marked, so for Android it's an
+  ordinary unmarked PC file.
 - App volume and normalization above 100 % need the page's Web Audio gain, which
   browsers allow only after a click or key press on the page. Until then the PC
   plays at most at 100 %.

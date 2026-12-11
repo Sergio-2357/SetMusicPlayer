@@ -55,7 +55,7 @@ export async function upload(files) {
  */
 export function listen(onEvent) {
   const source = new EventSource("/api/events");
-  for (const name of ["library", "sync"]) source.addEventListener(name, () => onEvent(name));
+  for (const name of ["library", "sync", "downloads"]) source.addEventListener(name, () => onEvent(name));
   source.onopen = () => onEvent("reconnected");
   return source;
 }

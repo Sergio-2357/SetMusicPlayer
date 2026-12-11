@@ -199,3 +199,9 @@ img.cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit:
 #drop-hint { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--color-scrim); pointer-events: none; }
 .drop-card { display: flex; flex-direction: column; align-items: center; gap: var(--space-m); padding: var(--space-xl) 40px; border: 2px dashed var(--color-accent); border-radius: var(--radius-l); background: var(--color-surface-raised); color: var(--color-accent); font-weight: 600; }
 .drop-card .icon { width: 40px; height: 40px; }
+
+/* YouTube downloads in the New tab (PC only). */
+.yt-form { display: flex; gap: var(--space-s); align-items: center; margin: var(--space-s) var(--space-l); }
+.yt-form .field { flex: 1; height: 40px; border-radius: var(--radius-pill); padding: 0 var(--space-l); }
+.yt-job .actions { display: flex; justify-content: flex-end; gap: var(--space-xs); }
+.yt-job .text-button.danger { color: var(--color-danger); }
