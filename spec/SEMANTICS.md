@@ -19,7 +19,8 @@ lastHlc = (m, counter, myDeviceId)
 
 If `counter` would exceed `ffff`, then `millis + 1` and `counter = 0` are used instead.
 
-**Observe a remote clock `r`** (on every merged op or snapshot):
+**Observe a remote clock `r`** (on every merged op, and on every clock in a
+merged snapshot: each register's `c`, `unmarkedAt` and `createdAt`):
 if `(r.millis, r.counter) > (lastHlc.millis, lastHlc.counter)`, then
 `lastHlc = (r.millis, r.counter, myDeviceId)`.
 This guarantees that a new local change always sorts after every change this

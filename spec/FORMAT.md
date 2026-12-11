@@ -256,12 +256,13 @@ atomically (write `*.tmp`, fsync, rename), except the outbox, which is
 append-only.
 
 ```
-device.json            {"format":1, "deviceId":"…", "name":"Phone", "lastHlc":"<hlc>", "nextSeq":43}
+device.json            {"format":1, "deviceId":"…", "name":"Phone", "lastHlc":"<hlc>"}
 library/state.json     cached library state (§4) — fast startup, rebuilt if lost
 library/outbox.jsonl   one Op per line, applied locally but not yet uploaded
 sync/sync.json         see §7.1
 files/index.json       see §7.2
-settings.json          {"format":1, "playMode":"in_order", "lastTimerMinutes":30}
+settings.json          {"format":1, "playMode":"in_order", "lastTimerMinutes":30,
+                        "syncEnabled":false, "lastSyncAt":0}
 ```
 
 PC only:
@@ -279,8 +280,15 @@ included, counts: unmarked files are candidates, marked ones are played from the
 Files dropped on the page and songs downloaded from Drive are written into it
 (`owner: "app"`) as `<artist> - <title>.<ext>`, or the dropped file's own name.
 
+- `settings.json`: `syncEnabled` is the Settings switch (Drive sync is off until
+  the user turns it on); `lastSyncAt` is the time of the last successful sync
+  (Unix ms, `0` = never).
+- `device.json`: older Android builds also wrote `nextSeq`; it is ignored
+  (`sync.json`'s `lastSeq` replaced it).
+
 Android: app-owned audio (downloaded from Drive) is stored through MediaStore in
-`Music/SetMusicPlayer/<title> - <songId[0:8]>.<ext>`. Android's Google sign-in
+`Music/SetMusicPlayer/<artist> - <title>.<ext>` (just the title if there is no
+artist; MediaStore picks a free name on a clash). Android's Google sign-in
 manages the Drive authorization itself, so there is no token file.
 
 ### 7.1 `sync/sync.json`
@@ -293,12 +301,19 @@ manages the Drive authorization itself, so there is no token file.
   "changesPageToken": "…",
   "applied": {"k3p9x0a2mz": 42, "pc0000abcd": 17},
   "ownSnapshotSeq": 40,
-  "driveSongs": {"<songId>": "<fileId>"}
+  "lastSeq": 43,
+  "driveSongs": {"<songId>": "<fileId>"},
+  "deviceWrittenAt": 1765400000000
 }
 ```
 
+- `lastSeq` is the last batch seq this device reserved (FORMAT §5.1). It is
+  saved **before** the batch is uploaded, so a seq is never reused.
+
 - `applied[d]` is the highest seq of device `d` whose ops are merged locally.
 - `driveSongs` caches which songs already have audio on Drive.
+- `deviceWrittenAt` is when `devices/<deviceId>.json` was last written (Unix ms);
+  it is rewritten at most once an hour.
 
 ### 7.2 `files/index.json`
 Links local files to fingerprints. It is also the fingerprint cache.

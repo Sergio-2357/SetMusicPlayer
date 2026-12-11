@@ -125,6 +125,8 @@ class LibraryStore(
 
     /** Merges another device's snapshot (catching up after its old ops were deleted). */
     suspend fun mergeSnapshot(other: LibraryState) = withContext(dispatcher) {
+        // Like merged ops (SEMANTICS §1): later local edits must come after every clock seen.
+        observeClocks(other)
         Merge.state(state, other)
         publish()
         scheduleSave()
@@ -141,6 +143,25 @@ class LibraryStore(
 
     /** The latest clock value this device has seen (for devices/<id>.json). */
     suspend fun clockNow(): String = withContext(dispatcher) { clock.last }
+
+    private fun observeClocks(other: LibraryState) {
+        for (song in other.songs.values) {
+            song.meta?.let { clock.observe(it.c) }
+            song.marked?.let { clock.observe(it.c) }
+            song.unmarkedAt?.let(clock::observe)
+            song.title?.let { clock.observe(it.c) }
+        }
+        for (playlist in other.playlists.values) {
+            playlist.createdAt?.let(clock::observe)
+            playlist.name?.let { clock.observe(it.c) }
+            playlist.deleted?.let { clock.observe(it.c) }
+            playlist.expr?.let { clock.observe(it.c) }
+            for (member in playlist.members.values) {
+                member.inReg?.let { clock.observe(it.c) }
+                member.pos?.let { clock.observe(it.c) }
+            }
+        }
+    }
 
     private fun publish() {
         _view.value = LibraryView(state)

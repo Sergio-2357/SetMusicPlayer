@@ -47,6 +47,22 @@ class LibraryStoreTest {
     }
 
     @Test
+    fun `edits made after merging a snapshot come after its clocks`() = runBlocking {
+        val store = open()
+        // A snapshot from a device whose clock is far ahead (frozen wall clock here: 1_700_000_000_000).
+        val ahead = "1800000000000-0000-otherdev00"
+        val snapshot = app.setmusicplayer.core.LibraryState()
+        snapshot.playlists["pRemote"] = app.setmusicplayer.core.PlaylistRecord(
+            kind = app.setmusicplayer.core.PlaylistKind.STATIC,
+            createdAt = ahead,
+            name = app.setmusicplayer.core.Register("Gym", ahead),
+        )
+        store.mergeSnapshot(snapshot)
+        val result = store.execute(Command.CreateStaticPlaylist("Run")) as CommandResult.Ok
+        assertTrue(app.setmusicplayer.core.Hlc.parse(result.ops.single().c).millis >= 1_800_000_000_000)
+    }
+
+    @Test
     fun `flush saves state and device files`() = runBlocking {
         val first = open()
         first.execute(Command.CreateStaticPlaylist("Gym"))

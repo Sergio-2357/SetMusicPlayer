@@ -7,15 +7,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 import java.io.File
 
-/** `device.json` (FORMAT §7): this device's identity and counters. */
+/** `device.json` (FORMAT §7): this device's identity and its latest clock. */
 data class DeviceInfo(
     val deviceId: String,
     val name: String,
     val lastHlc: String?,
-    val nextSeq: Long,
 ) {
     fun toJson(): JsonObject = JsonObject(
         buildMap {
@@ -23,7 +21,6 @@ data class DeviceInfo(
             put("deviceId", JsonPrimitive(deviceId))
             put("name", JsonPrimitive(name))
             lastHlc?.let { put("lastHlc", JsonPrimitive(it)) }
-            put("nextSeq", JsonPrimitive(nextSeq))
         },
     )
 
@@ -35,10 +32,9 @@ data class DeviceInfo(
                     deviceId = o.getValue("deviceId").jsonPrimitive.content,
                     name = o.getValue("name").jsonPrimitive.content,
                     lastHlc = o["lastHlc"]?.jsonPrimitive?.content,
-                    nextSeq = o.getValue("nextSeq").jsonPrimitive.long,
                 )
             }
-            val created = DeviceInfo(Ids.newDeviceId(rng), defaultName, null, 1)
+            val created = DeviceInfo(Ids.newDeviceId(rng), defaultName, null)
             JsonFiles.write(file, created.toJson())
             return created
         }

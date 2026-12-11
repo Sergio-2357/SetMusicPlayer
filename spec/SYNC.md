@@ -97,8 +97,10 @@ local file and nothing is downloaded. To guarantee this:
 
 - Transfers run one at a time with streaming I/O (no whole file in RAM), over
   any network.
-- Before uploading, the device checks Drive for an existing file with that
-  `songId` (another device may have uploaded it already).
+- Before uploading, the device checks only its `driveSongs` cache (FORMAT §7.1),
+  which the change feed keeps current; there is no extra Drive query per upload.
+  If two devices upload the same song at the same time, the duplicate is
+  removed later by the rule above (at worst one extra upload).
 
 ## 5. Compaction
 
