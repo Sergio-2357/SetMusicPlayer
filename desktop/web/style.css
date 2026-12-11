@@ -136,6 +136,11 @@ button:disabled { opacity: 0.4; cursor: default; }
 .now-playing { display: flex; flex-direction: column; align-items: center; padding: var(--space-l) var(--space-xl); }
 .artwork { display: grid; place-items: center; width: var(--size-artwork); height: var(--size-artwork); border-radius: var(--radius-m); background: var(--color-surface-raised); color: var(--color-accent); }
 .artwork .icon { width: 96px; height: 96px; }
+/* covers: the embedded picture over the icon, cropped to a square (UI.md §1) */
+.tile, .artwork { position: relative; overflow: hidden; }
+img.cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.has-cover img.cover { opacity: 1; }
+.has-cover > .icon { visibility: hidden; }
 .np-title { margin-top: var(--space-xl); font-size: var(--text-title); font-weight: var(--weight-title-large); text-align: center; }
 .np-artist { margin-top: var(--space-xs); color: var(--color-text-secondary); font-size: var(--text-body-small); }
 .seek-box { width: 100%; margin-top: var(--space-xl); }
@@ -156,12 +161,24 @@ button:disabled { opacity: 0.4; cursor: default; }
 .mode + .mode { border-left: 1px solid var(--color-outline); }
 .mode .icon { width: 18px; height: 18px; }
 .mode.on { background: var(--color-accent-soft); color: var(--color-accent); }
+.volume-row { display: flex; align-items: center; gap: var(--space-m); width: 100%; max-width: 420px; margin-top: var(--space-l); color: var(--color-text-primary); }
+.volume-row .icon { flex: none; }
+.volume-slider { flex: 1; }
+.volume-value { flex: none; min-width: 3.5em; text-align: right; font-size: var(--text-body-small); color: var(--color-text-secondary); }
 .timer-button { display: flex; align-items: center; justify-content: center; gap: var(--space-s); width: 100%; max-width: 420px; height: 44px; margin-top: var(--space-l); border: 1px solid var(--color-outline); border-radius: var(--radius-pill); font-size: var(--text-label); font-weight: 600; }
 .timer-button .icon { width: 20px; height: 20px; }
 .timer-button.on { color: var(--color-accent); }
 
 /* settings */
 .settings { padding: var(--space-s) var(--space-l); }
+.radios { display: flex; flex-direction: column; margin: var(--space-s) calc(-1 * var(--space-xl)) 0; }
+.radio { display: flex; align-items: center; gap: var(--space-l); padding: var(--space-m) var(--space-xl); text-align: left; font-size: var(--text-body); }
+.radio:hover { background: var(--color-surface); }
+.radio-mark { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 2px solid var(--color-text-secondary); }
+.radio.on .radio-mark { border-color: var(--color-accent); background: radial-gradient(circle, var(--color-accent) 0 5px, transparent 6px); }
+.setting-value { margin-top: 2px; color: var(--color-accent); font-size: var(--text-body-small); }
+.settings .volume-settings { margin-top: var(--space-xl); }
+.settings .setting + .setting { margin-top: var(--space-m); }
 .setting { display: flex; align-items: center; gap: var(--space-l); padding: var(--space-s) 0; cursor: pointer; }
 .setting-text { flex: 1; }
 .setting-title { font-size: var(--text-body); font-weight: var(--weight-title); }

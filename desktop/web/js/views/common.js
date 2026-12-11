@@ -1,6 +1,7 @@
 // Rows, pickers and actions shared by several screens.
 
 import { command } from "../api.js";
+import { attachCover } from "../covers.js";
 import * as player from "../player.js";
 import * as router from "../router.js";
 import * as store from "../store.js";
@@ -25,6 +26,7 @@ export function songRow(song, { onClick, trailing = [], isNew = false } = {}) {
     trailing,
   });
   r.dataset.id = song.id;
+  attachCover(r.querySelector(".tile"), song);
   return r;
 }
 
@@ -109,10 +111,43 @@ export async function deletePlaylist(p) {
   return false;
 }
 
-/** The menu items of a playlist: Rename, Delete, and Edit sets for dynamic ones. */
-export function playlistMenuItems(p, { afterDelete = null } = {}) {
+/**
+ * Turns a dynamic playlist into a normal one (SEMANTICS §6), after asking.
+ * Refused, like Delete, while other dynamic playlists are built from it.
+ * @returns {Promise<string | null>} the new normal playlist's id
+ */
+export async function materializePlaylist(p) {
+  const inUse = (ids) =>
+    confirm({ title: S.materializeInUseTitle(p.name), message: S.inUseMessage(ids.map(refName).join(", ")), cancel: false });
+  if (p.usedBy.length) {
+    await inUse(p.usedBy);
+    return null;
+  }
+  const ok = await confirm({ title: S.materializeTitle, message: S.materializeMessage(p.name), confirmText: S.materializeConfirm });
+  if (!ok) return null;
+  const r = await command({ type: "materializePlaylist", playlist: p.id });
+  if (r.ok) {
+    await store.refreshLibrary(); // so the new playlist can be shown right away
+    return r.data.playlist;
+  }
+  if (r.data?.error === "in_use") await inUse(r.data.detail.playlists);
+  else snackbar(commandError(r.data, refName));
+  return null;
+}
+
+/**
+ * The menu items of a playlist: Rename, Delete, and for dynamic ones Edit sets
+ * and Make normal playlist.
+ */
+export function playlistMenuItems(p, { afterDelete = null, afterMaterialize = null } = {}) {
   const items = [{ label: S.rename, action: () => renamePlaylist(p) }];
-  if (p.kind === "dynamic") items.push({ label: S.editSets, action: () => router.go(`dynamic/${p.id}`) });
+  if (p.kind === "dynamic") {
+    items.push({ label: S.editSets, action: () => router.go(`dynamic/${p.id}`) });
+    items.push({ label: S.materializeMenu, action: async () => {
+      const id = await materializePlaylist(p);
+      if (id) afterMaterialize?.(id);
+    } });
+  }
   items.push({ label: S.delete, action: async () => (await deletePlaylist(p)) && afterDelete?.() });
   return items;
 }

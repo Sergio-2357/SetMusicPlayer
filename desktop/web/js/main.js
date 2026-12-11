@@ -1,10 +1,13 @@
 // Starts the page: the screen for the current route, the mini player, the
 // bottom navigation, drag & drop of audio files, and the server's events.
 
+import { attachCover } from "./covers.js";
 import { addFiles } from "./files.js";
 import * as media from "./media.js";
+import * as normalizer from "./normalizer.js";
 import * as player from "./player.js";
 import * as router from "./router.js";
+import * as sound from "./sound.js";
 import * as store from "./store.js";
 import { S } from "./strings.js";
 import { h, icon, iconButton, snackbar } from "./ui.js";
@@ -22,6 +25,7 @@ const VIEWS = {
   new: mountNew,
   playlist: mountPlaylist,
   dynamic: mountDynamicEditor,
+  combination: (root) => mountDynamicEditor(root, null, { playOnly: true }),
   settings: mountSettings,
   playing: mountNowPlaying,
 };
@@ -67,13 +71,19 @@ function drawMiniPlayer() {
   mini.replaceChildren(
     miniBar,
     h("div", { class: "mini-body", role: "button", tabindex: "0", onclick: () => router.go("playing") },
-      h("div", { class: "tile accent" }, icon("song")),
+      miniTile(song),
       h("div", { class: "lines" },
         h("div", { class: "title", text: song?.title ?? "" }),
         h("div", { class: "subtitle", text: song?.artist ?? "" })),
       iconButton(player.state.playing ? "pause" : "play", player.state.playing ? S.pause : S.play, player.toggle),
       iconButton("skipNext", S.next, player.next)));
   drawMiniProgress();
+}
+
+function miniTile(song) {
+  const tile = h("div", { class: "tile accent" }, icon("song"));
+  attachCover(tile, song, { lazy: false });
+  return tile;
 }
 
 function drawMiniProgress() {
@@ -129,6 +139,7 @@ async function main() {
   media.start();
   try {
     await store.start();
+    await Promise.all([sound.load(), normalizer.load()]);
     await player.restore();
   } catch {
     screen.replaceChildren(h("div", { class: "empty", text: S.connectionLost }));
