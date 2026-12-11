@@ -133,6 +133,26 @@ class PlaybackServiceTest {
             remote.state.value.songId == exo.currentMediaItem?.mediaId && remote.state.value.isPlaying && remote.state.value.positionMs < 3000
         }
 
+        // The song changes while the app is away (here: with no screen connected);
+        // coming back, the screens show the new song.
+        val awayFrom = exo.currentMediaItem?.mediaId
+        val away = MediaControllerRemote(app)
+        away.connect()
+        waitFor("second screen connected") { away.isConnected }
+        away.disconnect()
+        engine.onTrackEnded()
+        waitFor("song ends while away") { exo.currentMediaItem?.mediaId != awayFrom }
+        val back = MediaControllerRemote(app)
+        back.connect()
+        waitFor("back: screens show the new song") {
+            back.state.value.songId == exo.currentMediaItem?.mediaId
+        }
+        back.refresh()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(exo.currentMediaItem?.mediaId, back.state.value.songId)
+        back.disconnect()
+        waitFor("screens follow while kept connected") { remote.state.value.songId == exo.currentMediaItem?.mediaId }
+
         remote.setMode(PlayMode.REPEAT_ONE)
         waitFor("mode") { remote.state.value.mode == PlayMode.REPEAT_ONE }
 

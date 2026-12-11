@@ -5,7 +5,6 @@ import android.content.Context
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
-import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
@@ -27,12 +26,9 @@ class MediaControllerRemote(context: Context) : PlayerRemote {
     private val _state = MutableStateFlow(PlayerState())
     override val state: StateFlow<PlayerState> = _state.asStateFlow()
 
-    private val playerListener = object : Player.Listener {
-        override fun onEvents(player: Player, events: Player.Events) = publish()
-    }
-
+    /** The service sends what the screens show as session extras (SessionContract.Extras). */
     private val controllerListener = object : MediaController.Listener {
-        override fun onExtrasChanged(controller: MediaController, extras: Bundle) = publish()
+        override fun onExtrasChanged(controller: MediaController, extras: Bundle) = publish(extras)
     }
 
     /** True once the service has accepted the connection. */
@@ -45,10 +41,18 @@ class MediaControllerRemote(context: Context) : PlayerRemote {
         future = f
         f.addListener({
             if (future !== f) return@addListener
-            controller = runCatching { f.get() }.getOrNull()?.also {
-                it.addListener(playerListener)
-                publish()
-            }
+            controller = runCatching { f.get() }.getOrNull()
+            refresh()
+        }, mainExecutor)
+    }
+
+    /** Asks the service what is playing right now, rather than trusting what arrived before. */
+    override fun refresh() {
+        val result = send(SessionContract.GET_STATE, Bundle.EMPTY) ?: return
+        result.addListener({
+            runCatching { result.get() }.getOrNull()
+                ?.takeIf { it.resultCode == SessionResult.RESULT_SUCCESS }
+                ?.let { publish(it.extras) }
         }, mainExecutor)
     }
 
@@ -101,9 +105,8 @@ class MediaControllerRemote(context: Context) : PlayerRemote {
     private fun send(action: String, args: Bundle): ListenableFuture<SessionResult>? =
         controller?.sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args)
 
-    private fun publish() {
-        val c = controller ?: return
-        val extras = SessionContract.fromBundle(c.sessionExtras)
+    private fun publish(bundle: Bundle) {
+        val extras = SessionContract.fromBundle(bundle)
         val now = extras.now
         _state.value = PlayerState(
             songId = now?.songId,

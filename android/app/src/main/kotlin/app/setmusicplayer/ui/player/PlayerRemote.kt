@@ -31,8 +31,9 @@ data class PlayerState(
 }
 
 /**
- * The screens' handle on the playback service. Connected only while the app is
- * visible ([connect]/[disconnect]); playback itself goes on without it.
+ * The screens' handle on the playback service. Connected from the first time the
+ * app is shown until its screens close for good ([connect]/[disconnect]);
+ * playback itself goes on without it.
  */
 interface PlayerRemote {
     val state: StateFlow<PlayerState>
@@ -40,6 +41,9 @@ interface PlayerRemote {
     fun connect()
 
     fun disconnect()
+
+    /** Updates [state] from the service now (the app came back to the foreground). */
+    fun refresh()
 
     /** Plays a playlist (or `all`) from [startSongId]; [onResult] gets false if nothing could be played. */
     fun playList(listId: String, startSongId: String?, onResult: (Boolean) -> Unit)

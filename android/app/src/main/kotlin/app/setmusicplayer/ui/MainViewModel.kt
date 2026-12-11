@@ -51,7 +51,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     fun requestScan() = container.scanner.requestScan()
 
-    /** Playback; connected by the activity only while it is visible. */
+    /** Playback; connected by the activity, disconnected when this view model is cleared. */
     val player: PlayerRemote = container.createPlayerRemote()
 
     /** The song playing now, for highlighting it in lists. */

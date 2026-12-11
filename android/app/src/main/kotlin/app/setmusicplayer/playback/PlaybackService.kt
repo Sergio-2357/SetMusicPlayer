@@ -96,6 +96,11 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun publishExtras() {
+        session?.setSessionExtras(currentExtras())
+    }
+
+    /** What the screens show (SessionContract.Extras), as of now. */
+    private fun currentExtras(): Bundle {
         val item = player.currentMediaItem
         val now = item?.let {
             SessionContract.NowPlaying(
@@ -109,7 +114,7 @@ class PlaybackService : MediaSessionService() {
             )
         }
         val extras = SessionContract.Extras(engine.mode, engine.lastTimerMinutes, engine.timerInfo(), now)
-        session?.setSessionExtras(SessionContract.toBundle(extras))
+        return SessionContract.toBundle(extras)
     }
 
     /** Plays a playlist (or All songs): its songs that have a file on this phone. */
@@ -136,6 +141,9 @@ class PlaybackService : MediaSessionService() {
             customCommand: SessionCommand,
             args: Bundle,
         ): ListenableFuture<SessionResult> {
+            if (customCommand.customAction == SessionContract.GET_STATE) {
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, currentExtras()))
+            }
             val ok = when (customCommand.customAction) {
                 SessionContract.PLAY_LIST -> playList(
                     args.getString(SessionContract.ARG_LIST) ?: return error(),
