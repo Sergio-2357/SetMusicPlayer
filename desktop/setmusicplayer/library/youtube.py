@@ -5,7 +5,10 @@ serves, saved as it is. Nothing is converted, so the file is never a re-encode
 dressed up at a higher bitrate (SEMANTICS: audio is never re-encoded). A video
 with no m4a audio is refused rather than converted.
 
-Steps: download into a temp folder → write title/artist tags → fingerprint →
+The video's thumbnail becomes the song's cover: black bars trimmed, cropped to
+a centered square and embedded as a JPEG (a missing thumbnail is no error).
+
+Steps: download into a temp folder → write title/artist/cover tags → fingerprint →
 if the same audio is already on this PC or in the library, say so and keep
 nothing → otherwise move it into the music folder, where it shows up under New,
 and the page plays it so the user can check it: **OK** keeps it, **Delete**
@@ -19,6 +22,7 @@ deletes it on its own.
 from __future__ import annotations
 
 import asyncio
+import io
 import itertools
 import logging
 import shutil
@@ -68,6 +72,8 @@ class Fetched:
     codec: str
     """e.g. "mp4a.40.2"."""
     bitrate_kbps: int | None
+    cover: bytes | None = None
+    """The video's thumbnail as it was downloaded (any format Pillow reads)."""
 
 
 class Fetcher(Protocol):
@@ -257,7 +263,7 @@ class Downloads:
 def _tag_and_fingerprint(fetched: Fetched) -> str:
     """Writes title and artist into the m4a (the audio data is untouched, so the
     songId doesn't depend on them) and returns the songId."""
-    from mutagen.mp4 import MP4
+    from mutagen.mp4 import MP4, MP4Cover
 
     audio = MP4(fetched.path)
     if audio.tags is None:
@@ -266,8 +272,39 @@ def _tag_and_fingerprint(fetched: Fetched) -> str:
     audio.tags["\xa9nam"] = [fetched.title]
     if fetched.artist:
         audio.tags["\xa9ART"] = [fetched.artist]
+    cover = square_cover(fetched.cover) if fetched.cover else None
+    if cover:
+        audio.tags["covr"] = [MP4Cover(cover, imageformat=MP4Cover.FORMAT_JPEG)]
     audio.save()
     return fingerprint_file(str(fetched.path))
+
+
+COVER_MAX_PX = 1200
+"""Largest cover kept in the file (the page's covers are shrunk again, covers.py)."""
+
+
+def square_cover(image: bytes) -> bytes | None:
+    """A thumbnail as a square JPEG cover: black bars (letterboxing) trimmed,
+    then the centered square. None if the picture can't be read."""
+    from PIL import Image
+
+    try:
+        with Image.open(io.BytesIO(image)) as img:
+            img = img.convert("RGB")
+            bars = img.convert("L").point(lambda v: 255 if v > 24 else 0).getbbox()
+            # Only trim real bars: a dark picture keeps its size.
+            if bars and bars[2] - bars[0] >= img.width / 2 and bars[3] - bars[1] >= img.height / 2:
+                img = img.crop(bars)
+            side = min(img.size)
+            left, top = (img.width - side) // 2, (img.height - side) // 2
+            img = img.crop((left, top, left + side, top + side))
+            if side > COVER_MAX_PX:
+                img = img.resize((COVER_MAX_PX, COVER_MAX_PX), Image.Resampling.LANCZOS)
+            out = io.BytesIO()
+            img.save(out, "JPEG", quality=90)
+            return out.getvalue()
+    except Exception:  # noqa: BLE001 — a broken thumbnail is no cover
+        return None
 
 
 # --- yt-dlp ---------------------------------------------------------------------------------------
@@ -345,6 +382,7 @@ class YtDlpFetcher:
                 info = ydl.process_ie_result(info, download=True)
             except yt_dlp.utils.YoutubeDLError as e:
                 raise DownloadError(_explain(str(e))) from e
+            cover = _thumbnail(ydl, info)
         downloads = info.get("requested_downloads") or []
         path = Path(downloads[0]["filepath"]) if downloads else None
         if path is None or not path.exists():
@@ -357,7 +395,25 @@ class YtDlpFetcher:
             artist=artist,
             codec=str(info.get("acodec") or ""),
             bitrate_kbps=round(abr) if isinstance(abr, int | float) else None,
+            cover=cover,
         )
+
+
+def _thumbnail(ydl: Any, info: dict[str, Any]) -> bytes | None:
+    """The best thumbnail that downloads (yt-dlp lists them worst first, and
+    the biggest ones don't exist for every video); None if none does."""
+    urls = [t["url"] for t in reversed(info.get("thumbnails") or []) if t.get("url")]
+    if not urls and info.get("thumbnail"):
+        urls = [info["thumbnail"]]
+    for url in urls[:4]:
+        try:
+            with ydl.urlopen(url) as r:
+                data = r.read()
+            if data:
+                return data
+        except Exception as e:  # noqa: BLE001 — try the next one
+            log.info("thumbnail %s: %s", url, e)
+    return None
 
 
 def _tools() -> dict[str, Any]:

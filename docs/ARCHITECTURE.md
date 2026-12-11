@@ -272,7 +272,7 @@ desktop/
       importer.py              dropped uploads → (already present? just mark) else copy into the music folder → mark
       catalog.py               view + file index → what the page shows (songs, New, playlists, playable files)
       covers.py                embedded covers → 600 px JPEGs in covers/ (empty file = none), port of Covers.kt
-      youtube.py               PC only: a YouTube link → yt-dlp → the native AAC m4a, tagged, fingerprinted, duplicate check, kept in New
+      youtube.py               PC only: a YouTube link → yt-dlp → the native AAC m4a, tagged (thumbnail as cover), fingerprinted, duplicate check, kept in New
     sync/
       drive.py                 the Drive interface the engine needs (port of Drive.kt)
       state.py                 sync.json
@@ -347,7 +347,10 @@ command to core makes it available to the page with no new route.
     "drc" (loudness-squashed) copies are skipped. A video with no m4a audio
     is refused with a message.
   - The kept file is `owner: "user"` (FORMAT §7) in the music folder, named
-    "Artist - Title.m4a" with those tags written in. "user", not "app", so
+    "Artist - Title.m4a" with those tags written in. The video's thumbnail is
+    its cover: the biggest one that downloads, black bars trimmed, cropped to
+    the centered square, embedded as a JPEG (the songId doesn't change: it
+    hashes only the audio data). "user", not "app", so
     AudioSync never deletes it while it isn't in the library yet.
   - yt-dlp needs a JavaScript runtime and ffmpeg for YouTube; the pip packages
     `deno` and `imageio-ffmpeg` bring them, so nothing else is installed.

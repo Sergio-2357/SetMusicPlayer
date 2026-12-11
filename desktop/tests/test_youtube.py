@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import functools
 import http.server
+import io
 import json
 import shutil
 import threading
@@ -15,6 +16,7 @@ import pytest
 from audio import make_m4a
 from fastapi.testclient import TestClient
 from mutagen.mp4 import MP4
+from PIL import Image
 
 from setmusicplayer.data.paths import AppPaths
 from setmusicplayer.library.file_index import FileOwner
@@ -29,11 +31,28 @@ from setmusicplayer.library.youtube import (
     Fetched,
     YtDlpFetcher,
     song_names,
+    square_cover,
 )
 from setmusicplayer.server.app import create_app
 from setmusicplayer.server.container import Container
 
 HEADERS = {"X-SetMusicPlayer": "1"}
+
+
+def picture(
+    size: tuple[int, int], inner: tuple[int, int, int, int] | None = None, fmt: str = "PNG"
+) -> bytes:
+    """A black picture with a red box at `inner` (the whole picture if None)."""
+    img = Image.new("RGB", size, (0, 0, 0) if inner else (200, 30, 30))
+    if inner:
+        img.paste((200, 30, 30), inner)
+    out = io.BytesIO()
+    img.save(out, fmt)
+    return out.getvalue()
+
+
+def opened(data: bytes) -> Image.Image:
+    return Image.open(io.BytesIO(data)).convert("RGB")
 
 
 class FakeFetcher:
@@ -49,7 +68,8 @@ class FakeFetcher:
         out = folder / "abc.m4a"
         shutil.copy(self.sources[url], out)
         progress(1.0)
-        return Fetched(out, "Song " + url[-1], "Band", "mp4a.40.2", 129)
+        cover = picture((128, 72))
+        return Fetched(out, "Song " + url[-1], "Band", "mp4a.40.2", 129, cover)
 
 
 class Server:
@@ -98,6 +118,8 @@ def test_a_download_lands_in_new_and_plays(server: Server):
     assert f.name == "Band - Song a.m4a"
     tags = MP4(f).tags
     assert tags["\xa9nam"] == ["Song a"] and tags["\xa9ART"] == ["Band"]
+    assert opened(bytes(tags["covr"][0])).size == (72, 72)  # the thumbnail, made square
+    assert server.client.get(f"/cover/{song}?v=1").headers["content-type"] == "image/jpeg"
     (entry,) = server.c.index.files_of(song)
     assert entry.owner is FileOwner.USER  # a kept New song is never deleted by the app
     q = server.client.post("/api/queue", json={"list": "new", "start": song}, headers=HEADERS)
@@ -159,6 +181,35 @@ def test_song_names(info: dict, expected: tuple[str, str]):
     assert song_names(info) == expected
 
 
+# --- the thumbnail as the cover ------------------------------------------------------------------
+
+
+def test_cover_is_the_centered_square():
+    img = opened(square_cover(picture((160, 90))))
+    assert img.size == (90, 90)
+
+
+def test_cover_trims_letterboxing():
+    # A square album cover in a 16:9 thumbnail (bars at the sides), and a 16:9
+    # picture in a 4:3 thumbnail (bars above and below): no black is kept.
+    for size, inner, side in [
+        ((1280, 720), (280, 0, 1000, 720), 720),
+        ((480, 360), (0, 45, 480, 315), 270),
+    ]:
+        img = opened(square_cover(picture(size, inner)))
+        assert img.size == (side, side)
+        assert all(img.getpixel(p)[0] > 150 for p in [(0, 0), (side - 1, side - 1)])
+
+
+def test_cover_size_and_bad_pictures():
+    assert opened(square_cover(picture((2000, 2000), fmt="WEBP"))).size == (1200, 1200)
+    dark = Image.new("RGB", (160, 90), (10, 10, 10))
+    out = io.BytesIO()
+    dark.save(out, "PNG")
+    assert opened(square_cover(out.getvalue())).size == (90, 90)  # a dark picture isn't "all bars"
+    assert square_cover(b"not a picture") is None
+
+
 # --- yt-dlp: the format choice, against a local server ----------------------------------------
 
 
@@ -167,6 +218,7 @@ def local_files(tmp_path: Path):
     root = tmp_path / "www"
     make_m4a(root / "aac.m4a", 440, 3.0)
     (root / "opus.webm").write_bytes(b"not used")
+    (root / "hq.jpg").write_bytes(picture((480, 360), (0, 45, 480, 315), "JPEG"))
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(root))
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -185,6 +237,11 @@ def youtube_like(base: str) -> dict:
         "extractor": "youtube",
         "extractor_key": "Youtube",
         "webpage_url": "https://www.youtube.com/watch?v=vid00000001",
+        # Worst first, as yt-dlp lists them; the best one doesn't exist for every video.
+        "thumbnails": [
+            {"url": f"{base}/hq.jpg", "id": "hq"},
+            {"url": f"{base}/maxres.jpg", "id": "maxres"},
+        ],
         "formats": [
             {
                 **audio,
@@ -226,6 +283,7 @@ def test_yt_dlp_picks_the_real_aac_stream(local_files: str, tmp_path: Path, monk
     assert (got.title, got.artist) == ("Song", "Band")
     assert got.path.suffix == ".m4a" and MP4(got.path).info.codec.startswith("mp4a")
     assert seen and seen[-1] == 1.0
+    assert got.cover == (tmp_path / "www" / "hq.jpg").read_bytes()  # maxres is missing
 
 
 def test_yt_dlp_refuses_to_convert(local_files: str, tmp_path: Path, monkeypatch):

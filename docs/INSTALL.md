@@ -141,7 +141,7 @@ on in **Settings** → **Google Drive sync**. Sync is off until you do.
 ### Downloading from YouTube
 
 Paste a YouTube link in the **New** tab and click **Download**. The song
-plays when it's ready: click **OK** to keep it in New, or **Delete** if it was
+plays when it's ready, with the video's thumbnail as its cover: click **OK** to keep it in New, or **Delete** if it was
 the wrong link. If you already have the same audio, it says which song it is
 and keeps nothing.
 
