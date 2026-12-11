@@ -107,6 +107,10 @@ the page (`--open`): only one copy ever runs.
 background; open <http://localhost:8765> whenever you want music (bookmark it).
 To stop it, end **pythonw.exe** in Task Manager.
 
+The keyboard's media keys (play/pause, next, previous) and the Windows media
+controls (next to the volume) control the music while the page is open in a
+tab.
+
 ### Your music folder
 
 Only songs in the **music folder** count, including its subfolders. By default

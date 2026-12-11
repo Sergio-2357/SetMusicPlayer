@@ -38,7 +38,8 @@ requirements in `desktop/`, then run `python start_setmusicplayer.pyw --open`.
 - **Milestone 6 (done, sync not yet tried with a real Drive account):** the PC
   version. A local server (127.0.0.1 only, one instance) with a web page laid
   out like the phone app: the same tabs, playlists and dynamic playlists, search,
-  drag & drop reordering, play modes and sleep timer. Songs come from one music
+  drag & drop reordering, play modes and sleep timer; keyboard media keys and
+  the Windows media controls work too. Songs come from one music
   folder; dropping files on the page copies them there. Google Drive sync is the
   same as on Android (switch in Settings, off by default).
 - **Milestone 7 (PC part done):** start with Windows from the Startup folder,

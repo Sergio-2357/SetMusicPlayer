@@ -257,7 +257,7 @@ desktop/
       player.py                the play queue (core PlayQueue) and the saved play mode
   web/
     index.html  style.css  generated/ (tokens.css, icons.js from design/)
-    js/ main.js  api.js  store.js  router.js  player.js  timer.js  search.js  files.js  strings.js  ui.js
+    js/ main.js  api.js  store.js  router.js  player.js  media.js  timer.js  search.js  files.js  strings.js  ui.js
     js/views/ common.js  playlists.js  playlist.js  dynamicEditor.js  allSongs.js  new.js  nowPlaying.js  settings.js
 ```
 
@@ -303,6 +303,9 @@ command to core makes it available to the page with no new route.
 - `player.js` drives a single `<audio>` element. The server decides the queue
   (core `PlayQueue`); the page asks for the next or previous song. "Previous"
   more than 5 s into a song restarts it.
+- `media.js` mirrors the player into the Media Session API: keyboard media
+  keys and the Windows media overlay show the current song and play, pause,
+  skip and seek through the same `player.js` functions as the page's buttons.
 - `timer.js` and `search.js` are direct ports of core `timer.py` and
   `search.py`. `tests/test_web_spec.py` runs `spec/testcases/timer.json` and
   `search.json` against them (with node). The fade uses `audio.volume`.

@@ -2,6 +2,7 @@
 // bottom navigation, drag & drop of audio files, and the server's events.
 
 import { addFiles } from "./files.js";
+import * as media from "./media.js";
 import * as player from "./player.js";
 import * as router from "./router.js";
 import * as store from "./store.js";
@@ -125,6 +126,7 @@ async function main() {
   });
   player.onProgress(drawMiniProgress);
   router.onChange(show);
+  media.start();
   try {
     await store.start();
     await player.restore();
