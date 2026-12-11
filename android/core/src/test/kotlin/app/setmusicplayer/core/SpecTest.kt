@@ -386,6 +386,11 @@ class SpecTest {
         val weights = Plays.weights(playDevices(c.getValue("devices")))
         val songs = c.getValue("songs").jsonObject.mapValues { strings(it.value) }
         assertEquals(strings(c.getValue("expect")), Plays.rank(strings(c.getValue("order")), { songs.getValue(it) }, weights))
+        for ((playlist, value) in c["playlistWeights"]?.jsonObject.orEmpty()) {
+            val want = value.jsonPrimitive.double
+            val got = Plays.playlistWeight(songs.getValue(playlist), weights)
+            assertTrue(kotlin.math.abs(got - want) <= 1e-12 * kotlin.math.abs(want), playlist)
+        }
     }
 
     @TestFactory

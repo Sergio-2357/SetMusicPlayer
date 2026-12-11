@@ -53,9 +53,12 @@ object Plays {
         return total
     }
 
-    /** A playlist's weight: its songs' weights, added in songId order. */
-    fun playlistWeight(songs: Collection<String>, weights: Map<String, Double>): Double =
-        songs.toSortedSet(BY_CODE_POINT).sumOf { weights[it] ?: 0.0 }
+    /** A playlist's weight: its songs' weights, added in songId order, divided by √(number of songs); 0 if empty. */
+    fun playlistWeight(songs: Collection<String>, weights: Map<String, Double>): Double {
+        val distinct = songs.toSortedSet(BY_CODE_POINT)
+        if (distinct.isEmpty()) return 0.0
+        return distinct.sumOf { weights[it] ?: 0.0 } / Math.sqrt(distinct.size.toDouble())
+    }
 
     /** [order] (the name order) re-sorted by weight, heaviest first; equal weights keep [order]. */
     fun rank(order: List<String>, songsOf: (String) -> Collection<String>, weights: Map<String, Double>): List<String> {
