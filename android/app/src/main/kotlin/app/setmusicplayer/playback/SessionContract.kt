@@ -31,7 +31,28 @@ object SessionContract {
     private const val EXTRA_TIMER_COUNTING = "timerCounting"
     private const val EXTRA_TIMER_AT = "timerAt"
 
-    data class Extras(val mode: PlayMode, val lastTimerMinutes: Int, val timer: TimerInfo?)
+    // ...and what is playing. The screens read this, not the MediaController's own
+    // player state, which the controller can hold back while it waits on a command.
+    private const val EXTRA_SONG = "song"
+    private const val EXTRA_TITLE = "title"
+    private const val EXTRA_ARTIST = "artist"
+    private const val EXTRA_PLAYING = "playing"
+    private const val EXTRA_POSITION = "positionMs"
+    private const val EXTRA_DURATION = "durationMs"
+    private const val EXTRA_AT = "at"
+
+    /** The current song; [positionMs] was measured at [at] (elapsed realtime, the same clock in every process). */
+    data class NowPlaying(
+        val songId: String,
+        val title: String,
+        val artist: String,
+        val playing: Boolean,
+        val positionMs: Long,
+        val durationMs: Long,
+        val at: Long,
+    )
+
+    data class Extras(val mode: PlayMode, val lastTimerMinutes: Int, val timer: TimerInfo?, val now: NowPlaying? = null)
 
     fun toBundle(extras: Extras) = Bundle().apply {
         putString(EXTRA_MODE, extras.mode.json)
@@ -40,6 +61,15 @@ object SessionContract {
             putLong(EXTRA_TIMER_REMAINING, it.remainingMs)
             putBoolean(EXTRA_TIMER_COUNTING, it.counting)
             putLong(EXTRA_TIMER_AT, it.at)
+        }
+        extras.now?.let {
+            putString(EXTRA_SONG, it.songId)
+            putString(EXTRA_TITLE, it.title)
+            putString(EXTRA_ARTIST, it.artist)
+            putBoolean(EXTRA_PLAYING, it.playing)
+            putLong(EXTRA_POSITION, it.positionMs)
+            putLong(EXTRA_DURATION, it.durationMs)
+            putLong(EXTRA_AT, it.at)
         }
     }
 
@@ -50,6 +80,17 @@ object SessionContract {
             TimerInfo(bundle.getLong(EXTRA_TIMER_REMAINING), bundle.getBoolean(EXTRA_TIMER_COUNTING), bundle.getLong(EXTRA_TIMER_AT))
         } else {
             null
+        },
+        now = bundle.getString(EXTRA_SONG)?.let { song ->
+            NowPlaying(
+                song,
+                bundle.getString(EXTRA_TITLE).orEmpty(),
+                bundle.getString(EXTRA_ARTIST).orEmpty(),
+                bundle.getBoolean(EXTRA_PLAYING),
+                bundle.getLong(EXTRA_POSITION),
+                bundle.getLong(EXTRA_DURATION),
+                bundle.getLong(EXTRA_AT),
+            )
         },
     )
 }

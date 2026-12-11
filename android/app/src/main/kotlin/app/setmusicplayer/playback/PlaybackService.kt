@@ -4,7 +4,9 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
 import androidx.media3.common.AudioAttributes
+import android.os.SystemClock
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -53,6 +55,14 @@ class PlaybackService : MediaSessionService() {
         engine = PlaybackEngine(output, AlarmTimerScheduler(this), container.settings, SecureRandomSource())
         output.attach(engine)
         engine.onChange = ::publishExtras
+        // The screens follow playback through the session extras (SessionContract.NowPlaying).
+        player.addListener(
+            object : Player.Listener {
+                override fun onEvents(player: Player, events: Player.Events) {
+                    if (events.containsAny(*NOW_PLAYING_EVENTS)) publishExtras()
+                }
+            },
+        )
 
         setMediaNotificationProvider(DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification) })
         session = MediaSession.Builder(this, QueuePlayer(player, engine))
@@ -62,6 +72,17 @@ class PlaybackService : MediaSessionService() {
             )
             .build()
         publishExtras()
+    }
+
+    private companion object {
+        val NOW_PLAYING_EVENTS = intArrayOf(
+            Player.EVENT_MEDIA_ITEM_TRANSITION,
+            Player.EVENT_TIMELINE_CHANGED,
+            Player.EVENT_IS_PLAYING_CHANGED,
+            Player.EVENT_PLAYBACK_STATE_CHANGED,
+            Player.EVENT_POSITION_DISCONTINUITY,
+            Player.EVENT_MEDIA_METADATA_CHANGED,
+        )
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
@@ -75,7 +96,19 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun publishExtras() {
-        val extras = SessionContract.Extras(engine.mode, engine.lastTimerMinutes, engine.timerInfo())
+        val item = player.currentMediaItem
+        val now = item?.let {
+            SessionContract.NowPlaying(
+                songId = it.mediaId,
+                title = it.mediaMetadata.title?.toString().orEmpty(),
+                artist = it.mediaMetadata.artist?.toString().orEmpty(),
+                playing = player.isPlaying,
+                positionMs = player.currentPosition,
+                durationMs = player.duration.takeIf { d -> d != C.TIME_UNSET } ?: 0,
+                at = SystemClock.elapsedRealtime(),
+            )
+        }
+        val extras = SessionContract.Extras(engine.mode, engine.lastTimerMinutes, engine.timerInfo(), now)
         session?.setSessionExtras(SessionContract.toBundle(extras))
     }
 

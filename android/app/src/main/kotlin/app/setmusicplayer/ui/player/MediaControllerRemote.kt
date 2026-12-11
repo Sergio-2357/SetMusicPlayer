@@ -5,7 +5,6 @@ import android.content.Context
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
-import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
@@ -105,15 +104,15 @@ class MediaControllerRemote(context: Context) : PlayerRemote {
     private fun publish() {
         val c = controller ?: return
         val extras = SessionContract.fromBundle(c.sessionExtras)
-        val item = c.currentMediaItem
+        val now = extras.now
         _state.value = PlayerState(
-            songId = item?.mediaId,
-            title = item?.mediaMetadata?.title?.toString().orEmpty(),
-            artist = item?.mediaMetadata?.artist?.toString().orEmpty(),
-            isPlaying = c.isPlaying,
-            durationMs = c.duration.takeIf { it != C.TIME_UNSET } ?: 0,
-            positionMs = c.currentPosition,
-            at = SystemClock.elapsedRealtime(),
+            songId = now?.songId,
+            title = now?.title.orEmpty(),
+            artist = now?.artist.orEmpty(),
+            isPlaying = now?.playing == true,
+            durationMs = now?.durationMs ?: 0,
+            positionMs = now?.positionMs ?: 0,
+            at = now?.at ?: SystemClock.elapsedRealtime(),
             mode = extras.mode,
             timer = extras.timer,
             lastTimerMinutes = extras.lastTimerMinutes,
