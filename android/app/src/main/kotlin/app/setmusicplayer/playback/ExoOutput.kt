@@ -2,6 +2,7 @@ package app.setmusicplayer.playback
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import android.os.Handler
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -12,6 +13,8 @@ class ExoOutput(private val player: ExoPlayer) : AudioOutput {
 
     /** Last "playing" reported to the engine. */
     private var playing = false
+
+    private val handler = Handler(player.applicationLooper)
 
     fun attach(engine: PlaybackEngine) {
         this.engine = engine
@@ -29,12 +32,15 @@ class ExoOutput(private val player: ExoPlayer) : AudioOutput {
                     }
                 }
 
+                // Load the next song after ExoPlayer has told every listener (the media
+                // session too) about this one: changing the player inside its own callback
+                // can leave the session, and so the screens, behind.
                 override fun onPlaybackStateChanged(state: Int) {
-                    if (state == Player.STATE_ENDED) engine.onTrackEnded()
+                    if (state == Player.STATE_ENDED) handler.post { engine.onTrackEnded() }
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
-                    engine.onTrackFailed()
+                    handler.post { engine.onTrackFailed() }
                 }
             },
         )

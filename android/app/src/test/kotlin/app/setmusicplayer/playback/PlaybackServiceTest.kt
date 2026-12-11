@@ -111,6 +111,28 @@ class PlaybackServiceTest {
         waitFor("next song") { remote.state.value.songId != first }
         assertNotEquals(first, remote.state.value.songId)
 
+        // A song that ends on its own (here in shuffle, as reported): the screens must follow.
+        remote.setMode(PlayMode.SHUFFLE)
+        waitFor("shuffle") { remote.state.value.mode == PlayMode.SHUFFLE }
+        val beforeEnd = remote.state.value.songId
+        val exo = PlaybackService::class.java.getDeclaredField("player").apply { isAccessible = true }.get(service) as androidx.media3.exoplayer.ExoPlayer
+        // What a user does: pause, play, seek; then the song ends on its own. The real end
+        // can't happen here (no audio clock), so call what ExoOutput calls at that moment.
+        remote.togglePlayPause()
+        waitFor("paused") { !remote.state.value.isPlaying }
+        remote.togglePlayPause()
+        waitFor("resumed") { remote.state.value.isPlaying }
+        remote.seekTo(1000)
+        shadowOf(Looper.getMainLooper()).idle()
+        val engine = PlaybackService::class.java.getDeclaredField("engine").apply { isAccessible = true }.get(service) as PlaybackEngine
+        engine.onTrackEnded()
+        waitFor("song ends") { exo.currentMediaItem?.mediaId != beforeEnd }
+        Thread.sleep(300)
+        shadowOf(Looper.getMainLooper()).idle()
+        waitFor("screens follow the song change") {
+            remote.state.value.songId == exo.currentMediaItem?.mediaId && remote.state.value.isPlaying && remote.state.value.positionMs < 3000
+        }
+
         remote.setMode(PlayMode.REPEAT_ONE)
         waitFor("mode") { remote.state.value.mode == PlayMode.REPEAT_ONE }
 
