@@ -20,6 +20,7 @@ import app.setmusicplayer.ui.player.MiniPlayer
 import app.setmusicplayer.ui.player.PlayerFragment
 import app.setmusicplayer.ui.screens.AllSongsFragment
 import app.setmusicplayer.ui.screens.DynamicEditorFragment
+import app.setmusicplayer.ui.screens.SyncFragment
 import app.setmusicplayer.ui.screens.NewSongsFragment
 import app.setmusicplayer.ui.screens.PlaylistFragment
 import app.setmusicplayer.ui.screens.PlaylistsFragment
@@ -114,6 +115,8 @@ class MainActivity : AppCompatActivity(), Navigator {
     override fun openPlaylist(playlistId: String) = push(PlaylistFragment.newInstance(playlistId))
 
     override fun openDynamicEditor(playlistId: String?) = push(DynamicEditorFragment.newInstance(playlistId))
+
+    override fun openSync() = push(SyncFragment())
 
     override fun openPlayer() {
         if (supportFragmentManager.findFragmentByTag(PLAYER) == null) push(PlayerFragment(), PLAYER)

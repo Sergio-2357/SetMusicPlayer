@@ -9,6 +9,8 @@ interface Navigator {
 
     /** The dynamic playlist editor; [playlistId] null creates a new one. */
     fun openDynamicEditor(playlistId: String?)
+    fun openSync()
+
     fun back()
 }
 

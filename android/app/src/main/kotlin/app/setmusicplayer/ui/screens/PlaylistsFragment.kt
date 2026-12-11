@@ -1,6 +1,7 @@
 package app.setmusicplayer.ui.screens
 
 import android.view.View
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.isVisible
 import app.setmusicplayer.R
 import app.setmusicplayer.library.Catalog
@@ -20,6 +21,16 @@ class PlaylistsFragment : ListScreen() {
         binding.toolbar.title.setText(R.string.tab_playlists)
         binding.fab.isVisible = true
         binding.fab.setOnClickListener { PlaylistActions.createAny(this, vm) }
+        binding.toolbar.more.isVisible = true
+        binding.toolbar.more.setOnClickListener { anchor ->
+            PopupMenu(requireContext(), anchor).apply {
+                menu.add(R.string.sync_menu).setOnMenuItemClickListener {
+                    navigator.openSync()
+                    true
+                }
+                show()
+            }
+        }
     }
 
     override fun content(catalog: Catalog, query: String, playing: String?) = ListContent(

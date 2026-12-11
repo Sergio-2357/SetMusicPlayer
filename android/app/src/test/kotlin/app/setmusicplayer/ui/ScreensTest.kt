@@ -322,6 +322,18 @@ class ScreensTest {
                 idle()
                 assertEquals(true, catalog.playlists.any { it.name == "Road trip" })
 
+                // Sync screen, opened from the Playlists tab's ⋮ menu (not signed in).
+                a.tab(R.id.tab_playlists)
+                a.openSync()
+                waitFor("sync screen") { a.screen().javaClass.simpleName == "SyncFragment" }
+                val sync = a.screen().requireView()
+                assertEquals(a.getString(R.string.sync_off), sync.findViewById<android.widget.TextView>(R.id.status).text.toString())
+                assertEquals(a.getString(R.string.sync_sign_in), sync.findViewById<android.widget.TextView>(R.id.action).text.toString())
+                assertEquals(false, sync.findViewById<View>(R.id.signOut).isShown)
+                shot("24_sync_signed_out")
+                a.onBackPressedDispatcher.onBackPressed()
+                idle()
+
                 // Last, as the popup stays open: a playlist's ⋮ menu.
                 a.screen().list().row("Workout").findViewById<View>(R.id.action1).performClick()
                 shot("15_playlist_menu")

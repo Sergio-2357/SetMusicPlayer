@@ -6,7 +6,11 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import android.app.PendingIntent
+import android.content.Intent
 import app.setmusicplayer.App
+import app.setmusicplayer.data.auth.GoogleAuth
+import app.setmusicplayer.sync.SyncStatus
 import app.setmusicplayer.AppContainer
 import app.setmusicplayer.R
 import app.setmusicplayer.core.Command
@@ -111,6 +115,37 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
             Command.SongToAdd(id, if (isNew) catalog.candidateMeta(id) else null)
         }
     }
+
+    // --- Drive sync ---
+
+    val syncStatus: StateFlow<SyncStatus> = container.sync.status
+
+    /**
+     * Starts Google sign-in. Calls [needsUser] with the account screen to show if
+     * Google needs the user; otherwise sync turns on right away.
+     */
+    fun signIn(needsUser: (PendingIntent) -> Unit) {
+        viewModelScope.launch {
+            try {
+                when (val outcome = container.auth.authorize()) {
+                    is GoogleAuth.Outcome.Granted -> container.sync.enable()
+                    is GoogleAuth.Outcome.NeedsUser -> needsUser(outcome.intent)
+                }
+            } catch (e: Exception) {
+                message(R.string.sync_sign_in_failed)
+            }
+        }
+    }
+
+    /** The answer of the account screen started by [signIn]. */
+    fun signInResult(data: Intent?) {
+        val granted = runCatching { container.auth.resultFrom(data).accessToken != null }.getOrDefault(false)
+        if (granted) container.sync.enable() else message(R.string.sync_sign_in_failed)
+    }
+
+    fun syncNow() = container.sync.request()
+
+    fun signOut() = container.sync.disable()
 
     private fun run(command: Command, onOk: (CommandResult.Ok) -> Unit = {}) {
         viewModelScope.launch {
