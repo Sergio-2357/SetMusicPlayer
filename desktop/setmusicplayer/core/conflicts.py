@@ -1,4 +1,4 @@
-"""Name clashes between devices (SEMANTICS §11); mirrors Kotlin `Conflicts`.
+"""Name clashes between devices (SEMANTICS §12); mirrors Kotlin `Conflicts`.
 
 Playlists with the same name, or different recordings with the same title and
 artist, that come from two devices are numbered ("Gym 1", "Gym 2"). Nothing is

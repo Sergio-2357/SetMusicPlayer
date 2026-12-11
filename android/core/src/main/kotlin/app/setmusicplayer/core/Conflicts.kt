@@ -1,7 +1,7 @@
 package app.setmusicplayer.core
 
 /**
- * Name clashes between devices (SEMANTICS §11). When two devices each had a
+ * Name clashes between devices (SEMANTICS §12). When two devices each had a
  * playlist called "Gym", or each marked a different recording titled "Intro"
  * by the same artist, both are numbered ("Gym 1", "Gym 2"). Nothing is deleted
  * or merged. The result depends only on the library, so every device that sees

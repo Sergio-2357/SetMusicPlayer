@@ -107,7 +107,8 @@ the local state cache (§6.2).
                            "ext": "mp3", "originalName": "Song.mp3"},
                      "c": "<hlc>"},
       "marked":     {"v": true, "c": "<hlc>"},
-      "unmarkedAt": "<hlc>"
+      "unmarkedAt": "<hlc>",
+      "title": {"v": "Intro 1", "c": "<hlc>"}
     }
   },
   "playlists": {
@@ -138,6 +139,9 @@ Field notes:
 - `meta` is read from the file's tags when the song is first marked. `title`
   falls back to the file name without its extension; `artist` may be `""`.
 - `unmarkedAt` is the greatest clock of any unmark of this song (SEMANTICS.md §3).
+- `title` (optional) is a title set in the app (`song.rename`, SEMANTICS §12); it
+  overrides `meta.title` wherever the song is shown. It and `song.rename` were added
+  to format 1 before any library had been synced, so no version bump was needed.
 - `kind` and `createdAt` never change after creation.
 - `expr` is used only when `kind = "dynamic"`; `members` only when `kind = "static"`.
 - `members` keeps removed entries (`in.v = false`) as tombstones.

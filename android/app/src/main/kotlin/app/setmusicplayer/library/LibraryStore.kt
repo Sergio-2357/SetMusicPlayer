@@ -130,7 +130,7 @@ class LibraryStore(
         scheduleSave()
     }
 
-    /** Numbers name clashes between devices (SEMANTICS §11); the renames sync like any edit. */
+    /** Numbers name clashes between devices (SEMANTICS §12); the renames sync like any edit. */
     suspend fun resolveConflicts() {
         val view = _view.value ?: return
         for (command in Conflicts.resolve(view)) execute(command)
