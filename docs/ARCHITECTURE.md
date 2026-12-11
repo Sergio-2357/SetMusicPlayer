@@ -168,9 +168,9 @@ on the same single thread, so there are no locks or races.
   place audio plays. The screens talk to it through a `MediaController`
   (`ui/player/MediaControllerRemote`), the same channel the notification, lock
   screen and headphones use. The screens learn what plays from the session extras
-  (`SessionContract.Extras`). The controller stays connected while the app is in
-  the background, and each time the app comes back it asks the service for the
-  current state (`GET_STATE`), so a song change made while away always shows.
+  (`SessionContract.Extras`). The controller is connected only while the app is
+  visible; each time the app comes back it asks the service for the current
+  state (`GET_STATE`), so a song change made while away always shows.
 - `PlaybackEngine` holds everything except decoding, and is tested on the JVM with
   fakes:
   - the queue (core `PlayQueue`, so phone and PC play in the same order);

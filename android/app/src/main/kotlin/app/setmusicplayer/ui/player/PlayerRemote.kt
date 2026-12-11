@@ -31,9 +31,8 @@ data class PlayerState(
 }
 
 /**
- * The screens' handle on the playback service. Connected from the first time the
- * app is shown until its screens close for good ([connect]/[disconnect]);
- * playback itself goes on without it.
+ * The screens' handle on the playback service. Connected only while the app is
+ * visible ([connect]/[disconnect]); playback itself goes on without it.
  */
 interface PlayerRemote {
     val state: StateFlow<PlayerState>

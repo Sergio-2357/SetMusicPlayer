@@ -68,14 +68,16 @@ class MainActivity : AppCompatActivity(), Navigator {
         }
     }
 
-    /**
-     * The player stays connected while the app is in the background (the view model
-     * disconnects it); coming back, the screens ask the service what is playing now.
-     */
+    /** Coming back, the screens ask the service what is playing now. */
     override fun onStart() {
         super.onStart()
         vm.player.connect()
         vm.player.refresh()
+    }
+
+    override fun onStop() {
+        vm.player.disconnect()
+        super.onStop()
     }
 
     /** System bars and the keyboard pad the whole screen (edge-to-edge is on). */
