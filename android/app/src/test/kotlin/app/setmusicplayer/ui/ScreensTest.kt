@@ -38,11 +38,16 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
+import app.setmusicplayer.data.media.CoverReader
+import app.setmusicplayer.library.TestCovers
 
 /** Fake phone: a few audio files, read as their key's bytes. */
 class TestApp : App() {
     override fun createContainer() = object : AppContainer(this, FakeMedia, FakeOpener) {
         override fun createPlayerRemote() = FakePlayerRemote(this)
+
+        // Two songs have covers (files 2 and 5); the others show the music-note icon.
+        override fun createCoverReader() = CoverReader { key -> if (key == "2" || key == "5") TestCovers.png(key.toInt()) else null }
     }
 
     object FakeMedia : MediaSource {

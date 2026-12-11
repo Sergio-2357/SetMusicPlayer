@@ -6,6 +6,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.setmusicplayer.R
+import app.setmusicplayer.ui.common.showCover
 import app.setmusicplayer.databinding.ViewMiniPlayerBinding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,7 @@ class MiniPlayer(
                 launch {
                     combine(player.state, hiddenByScreen) { state, hidden -> state to hidden }.collect { (state, hidden) ->
                         b.root.isVisible = state.songId != null && !hidden
+                        if (b.cover.getTag(R.id.tag_cover_song) != state.songId) b.cover.showCover(state.songId, R.drawable.ic_song, R.color.accent)
                         b.title.text = state.title
                         b.artist.text = state.artist
                         b.playPause.setImageResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)

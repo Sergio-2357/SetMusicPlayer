@@ -26,6 +26,8 @@ data class Row(
     val draggable: Boolean = false,
     /** The song playing now: shown in the accent color. */
     val playing: Boolean = false,
+    /** Song rows: shows this song's cover in place of [icon] when it has one. */
+    val coverSongId: String? = null,
 )
 
 object RowActions {

@@ -76,6 +76,7 @@ object Rows {
         actions = actions,
         draggable = draggable,
         playing = playing,
+        coverSongId = song.id,
     )
 
     fun playlist(context: Context, p: PlaylistItem, actions: List<RowAction> = emptyList()) = Row(

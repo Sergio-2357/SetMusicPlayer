@@ -47,6 +47,9 @@ requirements in `desktop/`, then run `python start_setmusicplayer.pyw --open`.
   phone app may need for full compatibility:
   [`docs/MOBILE_CHANGES.md`](docs/MOBILE_CHANGES.md).
 
+- **Extras (after milestone 7):** cover art on Android (the picture embedded in
+  each song's file); the PC part is in [`docs/PC_CHANGES.md`](docs/PC_CHANGES.md).
+
 ## Running the tests
 
 ```bash

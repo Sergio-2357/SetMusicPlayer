@@ -21,3 +21,27 @@ behind can stamp new edits earlier than edits it has already seen, so they lose.
 
 FORMAT §7 dropped `nextSeq` (`sync.json`'s `lastSeq` replaced it). The PC may
 keep writing it, but should not require it when reading.
+
+## 3. Cover art (TODO item 1)
+
+Android now shows each song's cover. Do the same on the PC page so both look alike.
+
+- **Source:** only the picture embedded in the song's own file (mutagen: ID3
+  `APIC`, FLAC pictures, MP4 `covr`, Ogg `METADATA_BLOCK_PICTURE`). Prefer the
+  front-cover picture, else the first one.
+- **No Drive or format change** (decided: option A). Covers sync because the
+  audio files go to Drive byte for byte. Nothing is uploaded for covers.
+- **Light:** read a cover only when the page asks for it, once per song. Keep it
+  as a JPEG of at most 600 px (quality 85) in `%APPDATA%\SetMusicPlayer\covers\<songId>.jpg`,
+  where an empty file means "no cover". A cached file older than the song's file
+  (tags edited) is read again. A song with no local file yet gets no answer and
+  is asked again later.
+- **Where:** a song row's 40 × 40 tile, the mini player's tile and the 220 × 220
+  artwork on Now playing. Show the cover with rounded corners (the tile's radius),
+  cropped to a square; keep the `song` icon when there is none. Playlist rows are
+  unchanged. See `docs/UI.md` §1 ("Covers") and the screenshots
+  `06_all_songs`, `16_playing_in_playlist` and `17_now_playing`.
+- **Suggested API:** `GET /cover/{songId}` → the JPEG with a long cache header,
+  or 404 when there is none (the page then keeps the icon).
+- Android reference: `android/app/src/main/kotlin/app/setmusicplayer/library/Covers.kt`
+  and `ui/common/CoverImage.kt`.

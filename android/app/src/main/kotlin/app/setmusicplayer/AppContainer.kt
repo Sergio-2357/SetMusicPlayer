@@ -17,6 +17,9 @@ import app.setmusicplayer.data.media.ContentResolverOpener
 import app.setmusicplayer.data.media.MediaObserver
 import app.setmusicplayer.data.media.MediaStoreSource
 import app.setmusicplayer.library.Catalog
+import app.setmusicplayer.data.media.CoverReader
+import app.setmusicplayer.data.media.RetrieverCoverReader
+import app.setmusicplayer.library.Covers
 import app.setmusicplayer.library.FileIndex
 import app.setmusicplayer.library.FileOpener
 import app.setmusicplayer.library.MediaSource
@@ -68,6 +71,11 @@ open class AppContainer(
 
     /** Creates the screens' connection to the playback service (tests swap in a fake). */
     open fun createPlayerRemote(): PlayerRemote = MediaControllerRemote(app)
+
+    /** Song covers for the screens (read from each song's own file). */
+    val covers by lazy { Covers(File(app.filesDir, "covers"), fileIndex, createCoverReader()) }
+
+    protected open fun createCoverReader(): CoverReader = RetrieverCoverReader(app)
 
     private val mediaObserver = MediaObserver(app) { scanner.requestScan() }
 

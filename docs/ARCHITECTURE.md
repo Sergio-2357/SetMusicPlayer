@@ -95,6 +95,7 @@ app/
     DeviceFile           device.json: deviceId, name, last clock
     media/   MediaStoreSource (queries, exclusions), ContentResolverOpener, MediaObserver
              AppAudioWriter (Music/SetMusicPlayer, through MediaStore)
+             CoverReader (the picture embedded in a file, via MediaMetadataRetriever)
     drive/   DriveRest (Drive v3 REST over HttpURLConnection, streamed transfers)
     auth/    GoogleAuth (AuthorizationClient → access token)
   library/
@@ -103,6 +104,9 @@ app/
     ScanService          scans MediaStore, fingerprints new files one at a time on a
                          low-priority thread
     Catalog              LibraryView + file index → what screens list (songs, New, playlists)
+    Covers               song covers: read on demand, once per song, from the song's own
+                         file; kept as 600 px JPEGs in filesDir/covers (empty file = none)
+                         plus a 6 MB bitmap cache. Screens use ui/common/CoverImage
   sync/
     Drive                the port to Drive (DriveRest; FakeDrive in tests)
     SyncEngine           SYNC.md §2–5: bootstrap, push, pull, compaction

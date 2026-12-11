@@ -3,7 +3,7 @@
 ## Android (phone)
 
 The ready-to-install app is [`dist/SetMusicPlayer.apk`](../dist/SetMusicPlayer.apk)
-(version 0.5.4, about 5 MB, Android 10 or newer).
+(version 0.6.0, about 5 MB, Android 10 or newer).
 
 ### 1. Download the APK on the phone
 

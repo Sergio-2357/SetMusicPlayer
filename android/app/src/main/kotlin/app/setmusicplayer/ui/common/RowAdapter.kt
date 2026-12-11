@@ -120,8 +120,7 @@ class RowAdapter(
         fun bind(r: Row) {
             row = r
             val context = b.root.context
-            b.icon.setImageResource(r.icon)
-            b.icon.imageTintList = ContextCompat.getColorStateList(context, if (r.playing) R.color.accent else r.iconTint)
+            b.icon.showCover(r.coverSongId, r.icon, if (r.playing) R.color.accent else r.iconTint)
             b.title.text = r.title
             b.title.setTextColor(ContextCompat.getColor(context, if (r.playing) R.color.accent else R.color.text_primary))
             b.subtitle.text = r.subtitle

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- View tags used by ui/common/CoverImage.kt. -->
+    <item name="tag_cover_song" type="id" />
+    <item name="tag_cover_padding" type="id" />
+</resources>

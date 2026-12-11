@@ -20,6 +20,9 @@ Units: Android `dp`/`sp` = CSS `px`.
   and the playing song.
 - **Lists are the main element:** full-width rows of 64, an icon or 40 × 40
   tile on the left, two lines of text, and one trailing action.
+- **Covers:** a song's tile shows the cover embedded in its file (rounded
+  corners, cropped to a square), else the `song` icon. The same goes for the mini
+  player's tile and the large 220 × 220 artwork on *Now playing*.
 
 ## 2. Layout (same on both)
 

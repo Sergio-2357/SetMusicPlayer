@@ -11,6 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.setmusicplayer.R
+import app.setmusicplayer.ui.common.showCover
 import app.setmusicplayer.core.PlayMode
 import app.setmusicplayer.databinding.FragmentPlayerBinding
 import app.setmusicplayer.ui.MainViewModel
@@ -79,6 +80,7 @@ class PlayerFragment : Fragment() {
     }
 
     private fun show(state: PlayerState) {
+        if (binding.cover.getTag(R.id.tag_cover_song) != state.songId) binding.cover.showCover(state.songId, R.drawable.ic_song, R.color.accent)
         binding.songTitle.text = state.title
         binding.songArtist.text = state.artist
         binding.playPause.setImageResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)

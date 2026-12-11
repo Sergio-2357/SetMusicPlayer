@@ -31,6 +31,7 @@
         android:paddingEnd="@dimen/space_xs">
 
         <ImageView
+            android:id="@+id/cover"
             android:layout_width="@dimen/size_row_icon"
             android:layout_height="@dimen/size_row_icon"
             android:background="@drawable/bg_tile"

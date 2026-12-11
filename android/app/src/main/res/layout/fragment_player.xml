@@ -28,6 +28,7 @@
             android:paddingBottom="@dimen/space_xl">
 
             <ImageView
+                android:id="@+id/cover"
                 android:layout_width="@dimen/size_artwork"
                 android:layout_height="@dimen/size_artwork"
                 android:layout_marginTop="@dimen/space_l"
