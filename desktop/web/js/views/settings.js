@@ -1,10 +1,14 @@
-// Settings (UI.md §3): Google Drive sync first, then the PC's music folder.
+// Settings (UI.md §3): Google Drive sync first, then the volume settings
+// (SEMANTICS §13, §14), then the PC's music folder.
 
 import { get, send } from "../api.js";
+import * as player from "../player.js";
 import * as router from "../router.js";
+import * as sound from "../sound.js";
 import * as store from "../store.js";
 import { ago, S } from "../strings.js";
-import { confirm, h, pill, snackbar, toolbar } from "../ui.js";
+import { chooseOne, confirm, h, pill, snackbar, toolbar } from "../ui.js";
+import { NORMALIZATIONS } from "../volume.js";
 
 export function mountSettings(root) {
   const toggle = h("button", { class: "switch", role: "switch", "aria-label": S.syncTitle, onclick: () => flip() });
@@ -31,6 +35,43 @@ export function mountSettings(root) {
   }
   folderInput.addEventListener("keydown", (e) => e.key === "Enter" && saveFolder());
 
+  // --- volume ---------------------------------------------------------------------------------
+  const switchRow = (title, detail, isOn, flipIt) => {
+    const button = h("button", { class: "switch", role: "switch", "aria-label": title, onclick: flipIt });
+    const el = h("div", { class: "setting", onclick: (e) => e.target !== button && flipIt() },
+      h("div", { class: "setting-text" },
+        h("div", { class: "setting-title", text: title }),
+        h("div", { class: "setting-detail", text: detail })),
+      button);
+    return { el, draw: () => {
+      button.classList.toggle("on", isOn());
+      button.setAttribute("aria-checked", String(isOn()));
+    } };
+  };
+  const slider = switchRow(S.volumeSliderTitle, S.volumeSliderDetail, () => sound.settings.volumeSlider,
+    () => sound.update({ volumeSlider: !sound.settings.volumeSlider }));
+  const boost = switchRow(S.volumeBoostTitle, S.volumeBoostDetail, () => sound.settings.volumeBoost,
+    () => sound.update({ volumeBoost: !sound.settings.volumeBoost }));
+  const normalizationValue = h("div", { class: "setting-value" });
+  const normalization = h("div", { class: "setting", role: "button", tabindex: "0", onclick: async () => {
+    const choice = await chooseOne(S.normalizationTitle,
+      NORMALIZATIONS.map((value) => ({ value, label: S.normalizations[value] })), sound.settings.normalization);
+    if (choice === null || choice === sound.settings.normalization) return;
+    await sound.update({ normalization: choice });
+    player.normalizationChanged();
+  } },
+  h("div", { class: "setting-text" },
+    h("div", { class: "setting-title", text: S.normalizationTitle }),
+    normalizationValue,
+    h("div", { class: "setting-detail", text: S.normalizationDetail })));
+  const drawVolume = () => {
+    slider.draw();
+    boost.draw();
+    boost.el.hidden = !sound.settings.volumeSlider; // the 200% switch only while the slider is on
+    normalizationValue.textContent = S.normalizations[sound.settings.normalization];
+  };
+  const stopSound = sound.subscribe(drawVolume);
+
   root.append(
     toolbar(S.settings, { back: () => router.back() }),
     h("div", { class: "settings" },
@@ -41,6 +82,7 @@ export function mountSettings(root) {
         toggle),
       status,
       h("p", { class: "explanation", text: S.syncExplanation }),
+      h("div", { class: "volume-settings" }, slider.el, boost.el, normalization),
       h("div", { class: "setting-title", text: S.musicFolder }),
       h("div", { class: "setting-detail", text: S.musicFolderDetail }),
       h("div", { class: "folder-row" }, folderInput, pill(S.save, saveFolder, { kind: "tonal" })),
@@ -79,5 +121,6 @@ export function mountSettings(root) {
     status.replaceChildren(...lines.filter(Boolean), button ?? "");
   };
   update();
-  return { update };
+  drawVolume();
+  return { update, destroy: stopSound };
 }

@@ -144,7 +144,11 @@ class FileIndex:
 
     def add_app_file(self, scanned: ScannedFile, song_id: str) -> None:
         """Records a copy the app wrote itself (dropped or downloaded)."""
-        self._map[scanned.key] = _entry(scanned, song_id, FileOwner.APP)
+        self.add_file(scanned, song_id, FileOwner.APP)
+
+    def add_file(self, scanned: ScannedFile, song_id: str, owner: FileOwner) -> None:
+        """Records a file written into the music folder, already fingerprinted."""
+        self._map[scanned.key] = _entry(scanned, song_id, owner)
         self.publish()
         self.save()
 

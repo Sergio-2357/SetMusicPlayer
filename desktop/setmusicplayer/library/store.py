@@ -136,6 +136,8 @@ class LibraryStore:
 
     def merge_snapshot(self, other: LibraryState) -> None:
         """Merges another device's snapshot (catching up after its old ops were deleted)."""
+        # Like merged ops (SEMANTICS §1): later local edits must come after every clock seen.
+        self._observe_clocks(other)
         merge_state(self._state, other)
         self._publish()
         self._schedule_save()
@@ -154,6 +156,25 @@ class LibraryStore:
         return self._clock.last
 
     # --- internals -------------------------------------------------------------------------------
+
+    def _observe_clocks(self, other: LibraryState) -> None:
+        observe = self._clock.observe
+        for song in other.songs.values():
+            for reg in (song.meta, song.marked, song.title):
+                if reg is not None:
+                    observe(reg.c)
+            if song.unmarked_at is not None:
+                observe(song.unmarked_at)
+        for playlist in other.playlists.values():
+            if playlist.created_at is not None:
+                observe(playlist.created_at)
+            for reg in (playlist.name, playlist.deleted, playlist.expr):
+                if reg is not None:
+                    observe(reg.c)
+            for member in playlist.members.values():
+                for reg in (member.in_, member.pos):
+                    if reg is not None:
+                        observe(reg.c)
 
     def _publish(self) -> None:
         self._view = LibraryView(self._state)

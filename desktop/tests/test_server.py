@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 from pathlib import Path
 
 import pytest
-from audio import make_mp3
+from audio import add_cover, make_mp3
 from fake_drive import FakeDrive
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from setmusicplayer.data.paths import AppPaths
 from setmusicplayer.server.app import create_app
@@ -139,7 +141,7 @@ def test_queue_and_audio_with_ranges(server: Server):
     server.scan()
     songs = server.library()["newSongs"]
     q = server.post("/api/queue", {"list": "new", "start": songs[1]}).json()["queue"]
-    assert q == {"list": "new", "mode": "in_order", "song": songs[1]}
+    assert q == {"list": "new", "mode": "in_order", "song": songs[1], "upcoming": songs[2]}
     assert server.post("/api/queue/next").json()["queue"]["song"] == songs[2]
     assert server.post("/api/queue/previous").json()["queue"]["song"] == songs[1]
     r = server.client.put("/api/queue/mode", json={"mode": "repeat_one"}, headers=HEADERS)
@@ -152,6 +154,107 @@ def test_queue_and_audio_with_ranges(server: Server):
     assert r.status_code == 206 and len(r.content) == 10
     assert r.headers["content-type"] == "audio/mpeg"
     assert server.client.get("/audio/" + "0" * 32).status_code == 404
+
+
+def test_play_a_combination_without_saving_it(server: Server):
+    for i in range(3):
+        make_mp3(server.music / f"{i}.mp3", i)
+    server.scan()
+    songs = server.library()["newSongs"]
+    server.post("/api/commands", {"type": "markSong", "song": songs[0]})
+    server.post("/api/commands", {"type": "markSong", "song": songs[1]})
+    gym = server.post("/api/commands", {"type": "createStaticPlaylist", "name": "Gym"}).json()[
+        "playlist"
+    ]
+    server.post(
+        "/api/commands", {"type": "addSongs", "playlist": gym, "songs": [{"song": songs[0]}]}
+    )
+    expr = {"op": "difference", "args": [{"ref": "all"}, {"ref": gym}]}
+    before = server.library()["playlists"]
+    q = server.post("/api/queue", {"expr": expr}).json()["queue"]
+    assert q["list"] == "" and q["song"] == songs[1]
+    assert server.library()["playlists"] == before  # nothing saved
+    empty = {"op": "intersection", "args": [{"ref": "all"}, {"ref": gym}, {"ref": "new"}]}
+    assert server.post("/api/queue", {"expr": empty}).status_code == 409
+    assert server.post("/api/queue", {"expr": {"op": 3}}).status_code == 400
+
+
+def test_make_a_dynamic_playlist_normal(server: Server):
+    make_mp3(server.music / "a.mp3", 1)
+    server.scan()
+    song = server.library()["newSongs"][0]
+    server.post("/api/commands", {"type": "markSong", "song": song})
+    expr = {"op": "union", "args": [{"ref": "all"}, {"ref": "all"}]}
+    dyn = server.post(
+        "/api/commands", {"type": "createDynamicPlaylist", "name": "Everything", "expr": expr}
+    ).json()["playlist"]
+    r = server.post("/api/commands", {"type": "materializePlaylist", "playlist": dyn}).json()
+    (made,) = server.library()["playlists"]
+    assert r["playlist"] == made["id"] != dyn
+    assert made["kind"] == "static" and made["name"] == "Everything" and made["songs"] == [song]
+
+
+def test_volume_settings(server: Server):
+    def put(body: dict):
+        return server.client.put("/api/settings", json=body, headers=HEADERS)
+
+    s = server.client.get("/api/settings").json()
+    assert (s["appVolume"], s["volumeBoost"], s["volumeSlider"], s["normalization"]) == (
+        100,
+        False,
+        False,
+        "off",
+    )
+    assert put({"appVolume": 150}).status_code == 400  # above 100 needs the 200% switch
+    assert put({"volumeBoost": True, "appVolume": 150}).json()["appVolume"] == 150
+    assert put({"volumeBoost": False}).json()["appVolume"] == 100  # clamped
+    assert put({"volumeSlider": True, "normalization": "loudness"}).json()["normalization"] == (
+        "loudness"
+    )
+    assert put({"normalization": "louder"}).status_code == 400
+    saved = json.loads(server.c.paths.settings.read_text())
+    assert saved["volumeSlider"] is True and saved["appVolume"] == 100
+
+
+def test_levels_are_kept_per_song(server: Server):
+    make_mp3(server.music / "a.mp3", 1)
+    server.scan()
+    song = server.library()["newSongs"][0]
+    assert server.client.get(f"/api/levels/{song}/source").json() == {"sampleRate": 44100}
+    r = server.client.put(
+        f"/api/levels/{song}", json={"peak": 0.5, "loudness": -20.5}, headers=HEADERS
+    )
+    assert r.status_code == 200
+    server.client.put("/api/levels/quiet", json={"peak": 0}, headers=HEADERS)
+    assert server.client.get("/api/levels").json()["songs"] == {
+        song: {"peak": 0.5, "loudness": -20.5},
+        "quiet": {"peak": 0.0},
+    }
+    bad = server.client.put(f"/api/levels/{song}", json={"peak": "x"}, headers=HEADERS)
+    assert bad.status_code == 400
+    assert json.loads(server.c.paths.levels.read_text())["songs"][song]["peak"] == 0.5
+
+
+def test_covers(server: Server):
+    make_mp3(server.music / "plain.mp3", 1)
+    add_cover(make_mp3(server.music / "covered.mp3", 2), (1200, 800))
+    server.scan()
+    lib = server.library()
+    by_file = {s["search"]: s for s in lib["songs"].values()}
+    covered = next(s for k, s in by_file.items() if "covered" in k)
+    plain = next(s for k, s in by_file.items() if "plain" in k)
+    assert isinstance(covered["cover"], int)
+    r = server.client.get(f"/cover/{covered['id']}?v={covered['cover']}")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+    assert "immutable" in r.headers["cache-control"]
+    with Image.open(io.BytesIO(r.content)) as img:
+        assert img.size == (600, 400)
+    r = server.client.get(f"/cover/{plain['id']}")
+    assert r.status_code == 404 and "max-age" in r.headers["cache-control"]
+    assert server.c.covers.path(plain["id"]).read_bytes() == b""  # "no cover", kept
+    r = server.client.get("/cover/" + "0" * 32)
+    assert r.status_code == 404 and r.headers["cache-control"] == "no-store"  # no file yet
+    assert server.client.get("/cover/..%2Fsettings").status_code == 404
 
 
 def test_settings(server: Server, tmp_path: Path):

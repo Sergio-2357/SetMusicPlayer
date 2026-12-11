@@ -1,8 +1,11 @@
-// Now playing (UI.md §3): song, progress, controls, play mode and sleep timer.
+// Now playing (UI.md §3): song, progress, controls, play mode, app volume
+// (with the Volume slider setting on) and sleep timer.
 
 import { get, send } from "../api.js";
+import { attachCover } from "../covers.js";
 import * as player from "../player.js";
 import * as router from "../router.js";
+import * as sound from "../sound.js";
 import * as store from "../store.js";
 import { duration, S } from "../strings.js";
 import { actions, h, icon, iconButton, modal, textButton, toolbar } from "../ui.js";
@@ -32,11 +35,39 @@ export function mountNowPlaying(root) {
   const playButton = h("button", { class: "play-button", onclick: player.toggle });
   const modes = h("div", { class: "modes" });
   const timerButton = h("button", { class: "timer-button", onclick: () => timerDialog() });
+  const artwork = h("div", { class: "artwork" });
+
+  // App volume (SEMANTICS §13): live while dragged, saved when released.
+  const volume = h("input", { type: "range", class: "seek volume-slider", min: "0", step: "1", "aria-label": S.appVolume });
+  const volumeValue = h("span", { class: "volume-value" });
+  const volumeRow = h("div", { class: "volume-row" }, icon("volume"), volume, volumeValue);
+  let draggingVolume = false;
+  const paintVolume = (value) => {
+    volume.style.setProperty("--fill", `${(100 * value) / sound.maxVolume()}%`);
+    volumeValue.textContent = S.percent(value);
+  };
+  volume.addEventListener("input", () => {
+    draggingVolume = true;
+    sound.previewVolume(volume.valueAsNumber);
+    paintVolume(volume.valueAsNumber);
+  });
+  volume.addEventListener("change", () => {
+    draggingVolume = false;
+    sound.saveVolume(volume.valueAsNumber);
+  });
+  function drawVolume() {
+    volumeRow.hidden = !sound.settings.volumeSlider;
+    if (draggingVolume) return;
+    volume.max = String(sound.maxVolume());
+    volume.value = String(sound.appVolume());
+    paintVolume(sound.appVolume());
+  }
+  let artworkOf = null;
 
   root.append(
     toolbar(S.nowPlaying, { back: () => router.back() }),
     h("div", { class: "now-playing" },
-      h("div", { class: "artwork" }, icon("song")),
+      artwork,
       title, artist,
       h("div", { class: "seek-box" }, slider, h("div", { class: "times" }, at, length)),
       h("div", { class: "controls" },
@@ -44,6 +75,7 @@ export function mountNowPlaying(root) {
         playButton,
         iconButton("skipNext", S.next, player.next, "big")),
       modes,
+      volumeRow,
       timerButton));
 
   function paintSlider() {
@@ -70,6 +102,13 @@ export function mountNowPlaying(root) {
 
   const update = () => {
     const song = store.song(player.currentSong() ?? "");
+    const coverKey = song ? `${song.id}@${song.cover}@${song.hasFile}` : "";
+    if (coverKey !== artworkOf) {
+      artworkOf = coverKey;
+      artwork.className = "artwork";
+      artwork.replaceChildren(icon("song"));
+      attachCover(artwork, song, { lazy: false });
+    }
     title.textContent = song?.title ?? "";
     artist.textContent = song?.artist ?? "";
     playButton.replaceChildren(icon(player.state.playing ? "pause" : "play"));
@@ -79,13 +118,16 @@ export function mountNowPlaying(root) {
       onclick: () => player.setMode(m.mode),
     }, icon(m.icon), S.modes[m.mode])));
     drawTimer();
+    drawVolume();
     progress();
   };
   const stopProgress = player.onProgress(progress);
+  const stopSound = sound.subscribe(drawVolume);
   const ticker = setInterval(drawTimer, 500); // the countdown runs only while visible
   update();
   return { update, destroy: () => {
     stopProgress();
+    stopSound();
     clearInterval(ticker);
   } };
 }

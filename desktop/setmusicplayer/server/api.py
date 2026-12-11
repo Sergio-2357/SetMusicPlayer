@@ -12,11 +12,16 @@ from fastapi import APIRouter, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
 from ..core.candidates import extension
-from ..core.codec import FormatError, encode_expr, encode_meta
+from ..core.codec import FormatError, decode_expr, encode_expr, encode_meta
 from ..core.commands import CommandError, decode_command
 from ..core.ids import ALL
 from ..core.model import PlaylistCreate
-from ..library.catalog import SongItem
+from ..data.levels import Levels
+from ..data.settings import NORMALIZATIONS, max_app_volume
+from ..data.tags import sample_rate
+from ..library.catalog import Catalog, SongItem
+from ..library.covers import CoverResult
+from ..library.youtube import DownloadError
 from ..sync.audio import mime_type
 from .container import Container
 from .player import NothingToPlay, QueueState
@@ -24,7 +29,12 @@ from .player import NothingToPlay, QueueState
 APP_ID = "SetMusicPlayer"
 
 
-def _song(s: SongItem) -> dict[str, Any]:
+COVER_CACHE = "public, max-age=31536000, immutable"
+"""Cover URLs carry the file's version (`?v=`), so a cached cover never goes stale."""
+NO_COVER_CACHE = "public, max-age=86400"
+
+
+def _song(s: SongItem, cat: Catalog) -> dict[str, Any]:
     return {
         "id": s.id,
         "title": s.title,
@@ -33,13 +43,19 @@ def _song(s: SongItem) -> dict[str, Any]:
         "isNew": s.is_new,
         "hasFile": s.has_file,
         "search": s.search_text,
+        "cover": cat.file_version(s.id),
     }
 
 
 def _queue(state: QueueState | None) -> dict[str, Any] | None:
     if state is None:
         return None
-    return {"list": state.list_id, "mode": state.mode, "song": state.song}
+    return {
+        "list": state.list_id,
+        "mode": state.mode,
+        "song": state.song,
+        "upcoming": state.upcoming,
+    }
 
 
 def _error(status: int, code: str, **detail: Any) -> JSONResponse:
@@ -80,7 +96,7 @@ def router(c: Container) -> APIRouter:
             )
         scan = c.watcher.progress
         return {
-            "songs": {s.id: _song(s) for s in cat.all_songs + cat.new_songs},
+            "songs": {s.id: _song(s, cat) for s in cat.all_songs + cat.new_songs},
             "allSongs": [s.id for s in cat.all_songs],
             "newSongs": [s.id for s in cat.new_songs],
             "playlists": playlists,
@@ -131,10 +147,19 @@ def router(c: Container) -> APIRouter:
     @api.post("/api/queue")
     async def queue_play(request: Request) -> Any:
         body = await request.json()
-        list_id = str(body.get("list") or ALL)
         start = body.get("start")
+        if body.get("expr") is not None:
+            # A combination that isn't saved (SEMANTICS §4): it only becomes the queue.
+            try:
+                songs = c.catalog.playable_expression(decode_expr(body["expr"]))
+            except (FormatError, KeyError, TypeError, ValueError):
+                return _error(400, "malformed", message="bad expression")
+            list_id = ""
+        else:
+            list_id = str(body.get("list") or ALL)
+            songs = c.catalog.playable(list_id)
         try:
-            return {"queue": _queue(c.player.play(list_id, c.catalog.playable(list_id), start))}
+            return {"queue": _queue(c.player.play(list_id, songs, start))}
         except NothingToPlay:
             return _error(409, "nothing_to_play", list=list_id)
 
@@ -166,6 +191,77 @@ def router(c: Container) -> APIRouter:
             key, media_type=mime_type(extension(key)), headers={"Cache-Control": "no-cache"}
         )
 
+    @api.get("/cover/{song_id}")
+    async def cover(song_id: str) -> Any:
+        """The song's embedded cover as a JPEG; 404 when it has none (the page keeps
+        the icon), or when its file isn't on this PC yet (asked again later)."""
+        if not _safe_id(song_id):
+            raise HTTPException(404)
+        key = c.catalog.local_file(song_id)
+        async with c.covers_lock:
+            result = await asyncio.to_thread(c.covers.produce, song_id, key)
+        if result is CoverResult.COVER:
+            return FileResponse(
+                c.covers.path(song_id),
+                media_type="image/jpeg",
+                headers={"Cache-Control": COVER_CACHE},
+            )
+        cache = NO_COVER_CACHE if result is CoverResult.NONE else "no-store"
+        return JSONResponse({"error": "no_cover"}, 404, headers={"Cache-Control": cache})
+
+    # --- downloads from YouTube (PC only, the New tab) ----------------------------------------
+
+    @api.get("/api/downloads")
+    def downloads() -> dict[str, Any]:
+        return {"jobs": [j.to_json() for j in c.downloads.jobs()]}
+
+    @api.post("/api/downloads")
+    async def download(request: Request) -> Any:
+        body = await request.json()
+        try:
+            job = c.downloads.start(str(body.get("url") or ""))
+        except DownloadError as e:
+            return _error(400, "bad_link", message=str(e))
+        return job.to_json()
+
+    @api.post("/api/downloads/{job_id}/ok")
+    def download_ok(job_id: int) -> dict[str, Any]:
+        c.downloads.dismiss(job_id)
+        return downloads()
+
+    @api.delete("/api/downloads/{job_id}")
+    async def download_delete(job_id: int) -> Any:
+        try:
+            await c.downloads.delete(job_id)
+        except DownloadError as e:
+            return _error(409, "in_library", message=str(e))
+        return downloads()
+
+    # --- volume normalization levels (SEMANTICS §14) ------------------------------------------
+
+    @api.get("/api/levels")
+    def levels() -> dict[str, Any]:
+        return {"songs": {k: v.to_json() for k, v in c.levels.all().items()}}
+
+    @api.get("/api/levels/{song_id}/source")
+    async def level_source(song_id: str) -> Any:
+        """The sample rate to decode the song at, so the page measures the samples
+        as they are in the file (no resampling)."""
+        key = c.catalog.local_file(song_id)
+        if key is None:
+            raise HTTPException(404)
+        return {"sampleRate": await asyncio.to_thread(sample_rate, Path(key))}
+
+    @api.put("/api/levels/{song_id}")
+    async def put_levels(song_id: str, request: Request) -> Any:
+        if not _safe_id(song_id):
+            return _error(400, "malformed", message="bad song id")
+        found = Levels.from_json(await request.json())
+        if found is None:
+            return _error(400, "malformed", message="bad levels")
+        c.levels.put(song_id, found)
+        return found.to_json()
+
     # --- settings and sync -----------------------------------------------------------------------
 
     @api.get("/api/settings")
@@ -175,6 +271,10 @@ def router(c: Container) -> APIRouter:
             "playMode": s.play_mode,
             "lastTimerMinutes": s.last_timer_minutes,
             "musicFolder": c.config.music_folder,
+            "appVolume": s.app_volume,
+            "volumeBoost": s.volume_boost,
+            "volumeSlider": s.volume_slider,
+            "normalization": s.normalization,
         }
 
     @api.put("/api/settings")
@@ -185,6 +285,28 @@ def router(c: Container) -> APIRouter:
             if not isinstance(minutes, int) or not 0 < minutes <= 24 * 60:
                 return _error(400, "malformed", message="minutes out of range")
             c.settings.update(last_timer_minutes=minutes)
+        changes: dict[str, Any] = {}
+        for key, field in (("volumeBoost", "volume_boost"), ("volumeSlider", "volume_slider")):
+            if key in body:
+                if not isinstance(body[key], bool):
+                    return _error(400, "malformed", message=f"{key} must be true or false")
+                changes[field] = body[key]
+        if "normalization" in body:
+            if body["normalization"] not in NORMALIZATIONS:
+                return _error(400, "malformed", message="unknown normalization")
+            changes["normalization"] = body["normalization"]
+        if "appVolume" in body:
+            volume = body["appVolume"]
+            boost = changes.get("volume_boost", c.settings.load().volume_boost)
+            if (
+                not isinstance(volume, int)
+                or isinstance(volume, bool)
+                or not 0 <= volume <= max_app_volume(boost)
+            ):
+                return _error(400, "malformed", message="volume out of range")
+            changes["app_volume"] = volume
+        if changes:
+            c.settings.update(**changes)
         folder = body.get("musicFolder")
         if folder is not None:
             problem = await asyncio.to_thread(_check_folder, folder)
@@ -219,6 +341,11 @@ def router(c: Container) -> APIRouter:
         return sync_status()
 
     return api
+
+
+def _safe_id(song_id: str) -> bool:
+    """Song ids name files in covers/; refuse anything that could leave the folder."""
+    return 0 < len(song_id) <= 128 and all(ch.isalnum() or ch in "-_" for ch in song_id)
 
 
 def _fill_meta(c: Container, body: dict[str, Any]) -> None:

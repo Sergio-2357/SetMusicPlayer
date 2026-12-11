@@ -64,5 +64,13 @@ class AppPaths:
         return self.root / "client_secret.json"
 
     @property
+    def levels(self) -> Path:
+        return self.root / "levels.json"
+
+    @property
+    def covers(self) -> Path:
+        return self.root / "covers"
+
+    @property
     def logs(self) -> Path:
         return self.root / "logs"

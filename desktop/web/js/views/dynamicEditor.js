@@ -1,16 +1,18 @@
 // The dynamic playlist editor (UI.md §3): one operation over a list of
 // playlists. Deeper nesting comes from using another dynamic playlist.
+// With `playOnly` it plays the combination instead of saving it (no name field).
 
+import * as player from "../player.js";
 import * as router from "../router.js";
 import * as store from "../store.js";
 import { S } from "../strings.js";
-import { dragHandle, empty, enableReorder, h, iconButton, pill, row, toolbar } from "../ui.js";
+import { dragHandle, empty, enableReorder, h, iconButton, pill, row, snackbar, toolbar } from "../ui.js";
 import { pickOperand, playlistTile, refName, run } from "./common.js";
 
 const OPS = ["union", "intersection", "difference", "symmetric_difference"];
 
-export function mountDynamicEditor(root, id) {
-  const editing = id && id !== "new" ? store.playlist(id) : null;
+export function mountDynamicEditor(root, id, { playOnly = false } = {}) {
+  const editing = !playOnly && id && id !== "new" ? store.playlist(id) : null;
   const flat = editing?.expr?.args?.every((a) => a.ref);
   let op = flat ? editing.expr.op : "union";
   /** @type {string[]} */
@@ -22,7 +24,7 @@ export function mountDynamicEditor(root, id) {
   const help = h("p", { class: "help" });
   const rows = h("div", { class: "list" });
   const error = h("div", { class: "field-error" });
-  const save = pill(S.save, onSave, { kind: "primary wide" });
+  const save = pill(playOnly ? S.play : S.save, playOnly ? onPlay : onSave, { kind: "primary wide" });
 
   enableReorder(rows, (ref, toIndex) => {
     operands = operands.filter((o) => o !== ref);
@@ -56,6 +58,11 @@ export function mountDynamicEditor(root, id) {
     save.disabled = operands.length < 2;
   }
 
+  async function onPlay() {
+    if (await player.playExpression({ op, args: operands.map((ref) => ({ ref })) })) router.back();
+    else snackbar(S.nothingToPlay);
+  }
+
   async function onSave() {
     const name = nameInput.value.trim();
     if (!name) {
@@ -75,9 +82,9 @@ export function mountDynamicEditor(root, id) {
   }
 
   root.append(
-    toolbar(editing ? S.editDynamic : S.newDynamic, { back: () => router.back() }),
+    toolbar(playOnly ? S.playCombination : editing ? S.editDynamic : S.newDynamic, { back: () => router.back() }),
     h("div", { class: "editor" },
-      nameLabel, error,
+      playOnly ? null : nameLabel, playOnly ? null : error,
       h("div", { class: "section-label", text: S.combine }), chips, help,
       h("div", { class: "section-head" },
         h("div", { class: "section-label", text: S.operands }),

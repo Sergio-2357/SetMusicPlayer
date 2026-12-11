@@ -3,6 +3,8 @@
 // the SEMANTICS §8 state machine in timer.js.
 
 import { get, send } from "./api.js";
+import * as normalizer from "./normalizer.js";
+import * as sound from "./sound.js";
 import { FADING, PAUSE, RESTORE_VOLUME, RUNNING, SleepTimer, START_FADE } from "./timer.js";
 
 const PREVIOUS_RESTARTS_AFTER_S = 5;
@@ -27,6 +29,8 @@ export const state = {
 
 let switching = false;
 let timerHandle = 0;
+/** Counts song loads, so a measurement that finishes late can't start an old song. */
+let loads = 0;
 
 /** @param {() => void} fn */
 export function subscribe(fn) {
@@ -68,6 +72,18 @@ export async function playList(list, start = null) {
   return true;
 }
 
+/**
+ * Plays a combination that isn't saved (SEMANTICS §4): it only becomes the queue.
+ * @param {object} expr FORMAT §4.1 JSON
+ * @returns {Promise<boolean>} false if nothing in it can be played
+ */
+export async function playExpression(expr) {
+  const r = await send("POST", "/api/queue", { expr });
+  if (!r.ok) return false;
+  load(r.data.queue, true);
+  return true;
+}
+
 async function step(name) {
   const r = await send("POST", `/api/queue/${name}`);
   if (r.ok && r.data.queue) load(r.data.queue, state.playing || name !== "ended");
@@ -95,21 +111,47 @@ export async function setMode(mode) {
 
 function load(queue, autoplay) {
   const changed = !state.queue || state.queue.song !== queue.song;
+  const token = ++loads;
   state.queue = queue;
   state.mode = queue.mode;
   audio.loop = queue.mode === "repeat_one";
+  const wait = autoplay && normalizer.mustWait(queue.song);
   if (changed || audio.ended) {
     switching = autoplay;
     audio.src = `/audio/${queue.song}`;
   } else if (autoplay) {
     audio.currentTime = 0; // the same song again: from the start
   }
+  sound.setNormalization(normalizer.gainNow(queue.song));
   if (autoplay) {
     state.playing = true;
-    audio.play().catch(() => {});
-    onUserPlaying();
+    if (wait) {
+      // Normalization (SEMANTICS §14): measure first, 3 s at most, then start at its gain.
+      switching = true;
+      audio.pause();
+      normalizer.measureForPlay(queue.song).then(() => {
+        if (token !== loads || !state.playing) return;
+        sound.setNormalization(normalizer.gainNow(queue.song));
+        start();
+      });
+    } else {
+      start();
+    }
   }
+  if (!autoplay) normalizer.measureAhead(queue.song); // restored paused: ready when played
+  if (queue.upcoming) normalizer.measureAhead(queue.upcoming);
   notify();
+}
+
+function start() {
+  audio.play().catch(() => {});
+  onUserPlaying();
+}
+
+/** Normalization was turned on or off: the current song follows at once if measured. */
+export function normalizationChanged() {
+  sound.setNormalization(normalizer.gainNow(currentSong()));
+  if (state.queue?.upcoming) normalizer.measureAhead(state.queue.upcoming);
 }
 
 // --- play / pause -----------------------------------------------------------------------------
@@ -202,9 +244,9 @@ function applyEffects(effects) {
       state.playing = false;
       audio.pause();
     } else if (effect === RESTORE_VOLUME) {
-      audio.volume = 1;
+      sound.setFade(1);
     } else if (effect === START_FADE) {
-      audio.volume = timer.volume(now());
+      sound.setFade(timer.volume(now()));
     }
   }
   scheduleTimer();
@@ -220,7 +262,7 @@ function scheduleTimer() {
   timerHandle = setTimeout(() => {
     const t = now();
     const effects = timer.tick(t);
-    if (timer.state === FADING) audio.volume = timer.volume(t);
+    if (timer.state === FADING) sound.setFade(timer.volume(t));
     applyEffects(effects);
   }, Math.min(wait, 60000));
 }

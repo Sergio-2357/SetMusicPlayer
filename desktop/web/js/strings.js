@@ -70,6 +70,14 @@ export const S = {
   newDynamic: "New dynamic playlist",
   editDynamic: "Edit dynamic playlist",
   editSets: "Edit sets",
+  materializeMenu: "Make normal playlist",
+  materializeTitle: "Make it a normal playlist?",
+  materializeMessage: (name) =>
+    `"${name}" will keep the songs it has now, and you can add, remove and reorder them. Changes to the playlists it was built from will no longer affect it. This can't be undone.`,
+  materializeConfirm: "Make normal",
+  materializeInUseTitle: (name) => `Can't change "${name}"`,
+  playCombination: "Play a combination",
+  playCombinationMenu: "Play a combination (not saved)",
   combine: "Combine",
   ops: {
     union: "Union",
@@ -119,6 +127,33 @@ export const S = {
   syncSignInFailed: "Google sign-in failed",
   syncExplanation:
     "Your songs and playlists are kept in a folder named SetMusicPlayer in your Google Drive. Syncing runs in the background while SetMusicPlayer runs on this PC, and works offline: changes are sent the next time there is a connection.",
+  appVolume: "App volume",
+  percent: (n) => `${n}%`,
+  volumeSliderTitle: "Volume slider",
+  volumeSliderDetail:
+    "Shows a volume slider on the player screen that works on top of the computer's volume, for fine control at low volume. While off, the app plays at full volume.",
+  volumeBoostTitle: "Volume up to 200%",
+  volumeBoostDetail:
+    "Lets the app volume slider on the player screen go up to 200% for quiet songs. Above 100% the sound may distort and use a little more battery.",
+  normalizationTitle: "Volume normalization",
+  normalizationDetail:
+    "Plays every song at the same volume. Same loudness makes songs sound equally loud; same peak raises each song's loudest moment to the maximum (most songs barely change). Each song is read once, the first time it plays, so it may take a moment to start.",
+  normalizations: { off: "Off", loudness: "Same loudness", peak: "Same peak" },
+  ytLabel: "YouTube link",
+  ytHint: "Paste a YouTube link",
+  ytDownload: "Download",
+  ytDownloading: "Downloading…",
+  ytChecking: "Checking the file…",
+  ytQuality: (codec, kbps) => [codec?.startsWith("mp4a") ? "AAC" : codec, kbps ? `${kbps} kbps` : ""].filter(Boolean).join(" · "),
+  ytReview: "Playing now. Is it the song you wanted?",
+  ytOk: "OK",
+  ytDelete: "Delete",
+  ytDeleted: "Download deleted",
+  ytDuplicateTitle: "Already here",
+  ytDuplicate: (title, artist, where) =>
+    `This is the same audio as "${title}"${artist ? ` by ${artist}` : ""}, already ${where === "library" ? "in your library" : "in New"}. It wasn't stored twice.`,
+  ytPlayIt: "Play it",
+  ytFailed: "Download failed",
   musicFolder: "Music folder",
   musicFolderDetail: "Only audio in this folder (and its subfolders) counts. Files you drop on this page are copied here.",
   musicFolderSaved: "Music folder changed",

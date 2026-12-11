@@ -15,6 +15,19 @@ from .paths import default_music_folder
 DEFAULT_PORT = 8765
 DEFAULT_TIMER_MINUTES = 30
 
+# App volume (SEMANTICS §13): the slider in percent.
+DEFAULT_APP_VOLUME = 100
+MAX_APP_VOLUME = 100
+MAX_APP_VOLUME_BOOSTED = 200
+
+# Volume normalization (SEMANTICS §14).
+NORMALIZATION_OFF = "off"
+NORMALIZATIONS = (NORMALIZATION_OFF, "loudness", "peak")
+
+
+def max_app_volume(boost: bool) -> int:
+    return MAX_APP_VOLUME_BOOSTED if boost else MAX_APP_VOLUME
+
 
 def _load(path: Path) -> dict[str, Any]:
     try:
@@ -33,6 +46,12 @@ class Settings:
     sync_enabled: bool = False
     last_sync_at: int = 0
     """Milliseconds since the epoch of the last successful sync; 0 if none."""
+    app_volume: int = DEFAULT_APP_VOLUME
+    volume_boost: bool = False
+    """*Volume up to 200%*; while off, `app_volume` is at most 100."""
+    volume_slider: bool = False
+    """*Volume slider*; while off the slider is hidden and counts as 100 %."""
+    normalization: str = NORMALIZATION_OFF
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -41,6 +60,10 @@ class Settings:
             "lastTimerMinutes": self.last_timer_minutes,
             "syncEnabled": self.sync_enabled,
             "lastSyncAt": self.last_sync_at,
+            "appVolume": self.app_volume,
+            "volumeBoost": self.volume_boost,
+            "volumeSlider": self.volume_slider,
+            "normalization": self.normalization,
         }
 
     @staticmethod
@@ -48,6 +71,11 @@ class Settings:
         d = Settings()
         mode = obj.get("playMode", d.play_mode)
         minutes = obj.get("lastTimerMinutes", d.last_timer_minutes)
+        boost = obj.get("volumeBoost") is True
+        volume = obj.get("appVolume")
+        if not isinstance(volume, int) or isinstance(volume, bool):
+            volume = d.app_volume
+        normalization = obj.get("normalization")
         return Settings(
             play_mode=mode if mode in PLAY_MODES else d.play_mode,
             last_timer_minutes=minutes
@@ -55,6 +83,10 @@ class Settings:
             else d.last_timer_minutes,
             sync_enabled=obj.get("syncEnabled") is True,
             last_sync_at=obj["lastSyncAt"] if isinstance(obj.get("lastSyncAt"), int) else 0,
+            app_volume=min(max(volume, 0), max_app_volume(boost)),
+            volume_boost=boost,
+            volume_slider=obj.get("volumeSlider") is True,
+            normalization=normalization if normalization in NORMALIZATIONS else d.normalization,
         )
 
 
@@ -91,7 +123,9 @@ class SettingsFile:
         write_json(self.path, settings.to_json())
 
     def update(self, **changes: Any) -> Settings:
-        settings = replace(self.load(), **changes)
+        """Applies the changes; values out of range are brought into it the same
+        way as when loading (turning the 200% switch off clamps the volume to 100)."""
+        settings = Settings.from_json(replace(self.load(), **changes).to_json())
         self.save(settings)
         return settings
 

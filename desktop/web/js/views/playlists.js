@@ -34,7 +34,10 @@ export function mountPlaylists(root) {
     }
   } }, icon("add"));
   root.append(
-    toolbar(S.tabPlaylists, { menu: () => [{ label: S.settings, action: () => router.go("settings") }] }),
+    toolbar(S.tabPlaylists, { menu: () => [
+      { label: S.playCombinationMenu, action: () => router.go("combination") },
+      { label: S.settings, action: () => router.go("settings") },
+    ] }),
     list.search,
     list.list,
     fab,

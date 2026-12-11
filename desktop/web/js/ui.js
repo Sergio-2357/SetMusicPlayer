@@ -206,6 +206,24 @@ export function choose(title, choices) {
 }
 
 /**
+ * A single choice with radio buttons and Cancel; resolves to the chosen value,
+ * or null when cancelled.
+ * @param {string} title
+ * @param {{label: string, value: string}[]} options
+ * @param {string} selected
+ */
+export function chooseOne(title, options, selected) {
+  return modal((close) => [
+    h("h2", { text: title }),
+    h("div", { class: "radios", role: "radiogroup" }, ...options.map((o) => h("button", {
+      class: `radio${o.value === selected ? " on" : ""}`, role: "radio", "aria-checked": String(o.value === selected),
+      onclick: () => close(o.value),
+    }, h("span", { class: "radio-mark" }), o.label))),
+    actions(textButton(S.cancel, () => close(null))),
+  ]);
+}
+
+/**
  * A popup menu next to `anchor`.
  * @param {HTMLElement} anchor
  * @param {{label: string, action: () => void}[]} items

@@ -10,6 +10,8 @@ LIBRARY = "library"
 """Songs, playlists, New files or the scan progress changed."""
 SYNC = "sync"
 """The sync status changed."""
+DOWNLOADS = "downloads"
+"""A YouTube download started, progressed or finished."""
 
 KEEPALIVE_S = 15.0
 

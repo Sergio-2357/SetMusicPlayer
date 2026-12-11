@@ -5,20 +5,29 @@ from __future__ import annotations
 import asyncio
 import io
 import json
+import os
 from pathlib import Path
 
 import pytest
-from audio import make_mp3
+from audio import add_cover, make_mp3
+from PIL import Image
 
 from setmusicplayer.core.commands import CommandError, CreateStaticPlaylist, MarkSong
 from setmusicplayer.core.fingerprint import fingerprint_file
-from setmusicplayer.core.model import PlaylistRename
+from setmusicplayer.core.model import (
+    KIND_STATIC,
+    LibraryState,
+    PlaylistRecord,
+    PlaylistRename,
+    Register,
+)
 from setmusicplayer.core.rng import SplitMix64
 from setmusicplayer.data.files import OutboxFile
 from setmusicplayer.data.paths import AppPaths
 from setmusicplayer.data.settings import Config, ConfigFile, Settings, SettingsFile
 from setmusicplayer.data.tags import read_tags
 from setmusicplayer.library.catalog import NEW_LIST, Catalog
+from setmusicplayer.library.covers import CoverResult, Covers, embedded_picture
 from setmusicplayer.library.file_index import FileIndex, FileOwner
 from setmusicplayer.library.importer import ADDED, ALREADY, MARKED, NOT_AUDIO, Importer
 from setmusicplayer.library.music_folder import MusicFolder, safe_file_name
@@ -159,6 +168,32 @@ def test_store_observes_remote_clocks(env: Env):
     assert op.c > future
 
 
+def test_edits_made_after_merging_a_snapshot_come_after_its_clocks(env: Env):
+    ahead = "1800000000000-0000-otherdev00"
+    snapshot = LibraryState()
+    snapshot.playlists["pRemote"] = PlaylistRecord(
+        kind=KIND_STATIC, created_at=ahead, name=Register("Gym", ahead)
+    )
+    env.store.merge_snapshot(snapshot)
+    (op,) = env.store.execute(CreateStaticPlaylist("Run"))
+    assert int(op.c.split("-")[0]) >= 1_800_000_000_000
+
+
+def test_device_file_without_next_seq_loads(tmp_path: Path):
+    paths = AppPaths(tmp_path)
+    paths.device.parent.mkdir(parents=True, exist_ok=True)
+    paths.device.write_text(
+        json.dumps({"format": 1, "deviceId": "pc0000abcd", "name": "PC", "lastHlc": None})
+    )
+    store = LibraryStore(paths, "PC", wall=Wall())
+    store.load()
+    assert store.device_id == "pc0000abcd"
+    store.execute(CreateStaticPlaylist("Gym"))
+    store.flush()
+    assert json.loads(paths.device.read_text())["lastHlc"]
+    assert "nextSeq" not in json.loads(paths.device.read_text())
+
+
 def test_store_notifies_listeners(env: Env):
     views, local = [], []
     env.store.on_view(lambda: views.append(1))
@@ -241,3 +276,17 @@ def test_dropped_names_never_overwrite(env: Env, tmp_path: Path):
     result = _drop(env, make_mp3(tmp_path / "Song.mp3", 2))
     assert result.status == ADDED
     assert sorted(p.name for p in env.music.iterdir()) == ["Song (1).mp3", "Song.mp3"]
+
+
+def test_the_front_cover_is_preferred_and_a_newer_file_is_read_again(tmp_path: Path):
+    song = add_cover(make_mp3(tmp_path / "a.mp3", 1), (50, 50), kind=4, color="blue")
+    add_cover(song, (40, 30), kind=3, color="green")
+    with Image.open(io.BytesIO(embedded_picture(str(song)))) as img:
+        assert img.size == (40, 30)
+    covers = Covers(tmp_path / "covers")
+    plain = make_mp3(tmp_path / "b.mp3", 2)
+    assert covers.produce("b", str(plain)) is CoverResult.NONE
+    os.utime(covers.path("b"), (1, 1))  # the cache is older than the file...
+    add_cover(plain, (20, 20))  # ...whose tags were edited
+    assert covers.produce("b", str(plain)) is CoverResult.COVER
+    assert covers.produce("c", None) is CoverResult.UNKNOWN

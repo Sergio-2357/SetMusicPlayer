@@ -21,7 +21,7 @@ export function mountPlaylist(root, id) {
     title,
     iconButton("moreVert", S.more, (e) => {
       const p = store.playlist(id);
-      if (p) showMenu(e.currentTarget, playlistMenuItems(p, { afterDelete: () => router.back() }));
+      if (p) showMenu(e.currentTarget, playlistMenuItems(p, { afterDelete: () => router.back(), afterMaterialize: (id) => router.replace(`playlist/${id}`) }));
     }));
   const info = h("div");
   const buttons = h("div", { class: "buttons" });
@@ -40,15 +40,23 @@ export function mountPlaylist(root, id) {
     },
   });
   enableReorder(list.list, (song, toIndex) => run({ type: "moveSong", playlist: id, song, toIndex }));
-  root.append(head, list.search, info, buttons, list.list);
+  const screen = [head, list.search, info, buttons, list.list];
+  root.append(...screen);
 
   let kind = null;
+  let gone = false;
   const update = () => {
     const p = store.playlist(id);
     if (!p) {
+      // Deleted, or not known yet (just made here or by sync): shown once it is.
+      gone = true;
       title.textContent = "";
       root.replaceChildren(toolbar("", { back: () => router.back() }), empty(S.playlistGone));
       return;
+    }
+    if (gone) {
+      gone = false;
+      root.replaceChildren(...screen);
     }
     title.textContent = p.name;
     info.replaceChildren(
