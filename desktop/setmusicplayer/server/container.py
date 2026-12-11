@@ -11,9 +11,11 @@ from pathlib import Path
 from ..core.rng import SecureRandomSource
 from ..data.auth import GoogleAuth
 from ..data.drive import DriveRest
+from ..data.levels import LevelsFile
 from ..data.paths import AppPaths
 from ..data.settings import Config, ConfigFile, SettingsFile
 from ..library.catalog import Catalog
+from ..library.covers import Covers
 from ..library.file_index import FileIndex
 from ..library.importer import Importer
 from ..library.music_folder import MusicFolder
@@ -58,6 +60,10 @@ class Container:
         self.watcher = FolderWatcher(MusicFolder(Path(self.config.music_folder)), self.index)
         self.importer = Importer(self.watcher, self.store, paths.root / "incoming")
         self.player = Player(self.settings)
+        self.levels = LevelsFile(paths.levels)
+        self.covers = Covers(paths.covers)
+        self.covers_lock = asyncio.Lock()
+        """Covers are read one at a time, like Android's single worker."""
 
         self.auth = auth or GoogleAuth(paths.client_secret, paths.token)
         self.drive: Drive = drive or DriveRest(self.auth)

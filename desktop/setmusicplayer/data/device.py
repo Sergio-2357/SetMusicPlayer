@@ -1,4 +1,5 @@
-"""`device.json` (FORMAT §7): this device's identity and counters."""
+"""`device.json` (FORMAT §7): this device's identity and latest clock. Older
+versions also wrote `nextSeq`; it is ignored (`sync.json`'s `lastSeq` replaced it)."""
 
 from __future__ import annotations
 
@@ -17,7 +18,6 @@ class DeviceInfo:
     device_id: str
     name: str
     last_hlc: str | None
-    next_seq: int
 
     def to_json(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -27,7 +27,6 @@ class DeviceInfo:
         }
         if self.last_hlc is not None:
             out["lastHlc"] = self.last_hlc
-        out["nextSeq"] = self.next_seq
         return out
 
     def with_last_hlc(self, hlc: str) -> DeviceInfo:
@@ -42,8 +41,7 @@ def load_or_create_device(path: Path, default_name: str, rng: RandomSource) -> D
             device_id=obj["deviceId"],
             name=obj["name"],
             last_hlc=obj.get("lastHlc"),
-            next_seq=int(obj["nextSeq"]),
         )
-    created = DeviceInfo(new_device_id(rng), default_name, None, 1)
+    created = DeviceInfo(new_device_id(rng), default_name, None)
     write_json(path, created.to_json())
     return created

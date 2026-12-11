@@ -18,8 +18,11 @@ class NothingToPlay(ValueError):
 @dataclass(frozen=True)
 class QueueState:
     list_id: str
+    """The playlist id, "all" or "new"; "" for a combination that isn't saved."""
     mode: str
     song: str
+    upcoming: str | None
+    """The song after this one if it ends on its own (measured ahead, SEMANTICS §14)."""
 
 
 class Player:
@@ -35,10 +38,12 @@ class Player:
     def state(self) -> QueueState | None:
         if self._queue is None:
             return None
-        return QueueState(self._list_id, self._queue.mode, self._queue.current)
+        q = self._queue
+        return QueueState(self._list_id, q.mode, q.current, q.upcoming())
 
     def play(self, list_id: str, songs: list[str], start: str | None) -> QueueState:
-        """Builds a new queue from the list as it is now (later edits don't change it)."""
+        """Builds a new queue from the list as it is now (later edits don't change it).
+        `list_id` is "" for a combination that isn't saved (SEMANTICS §4)."""
         if not songs:
             raise NothingToPlay(list_id)
         self._queue = PlayQueue(songs, self.mode, SecureRandomSource(), start)

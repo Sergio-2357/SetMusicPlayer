@@ -48,3 +48,13 @@ def read_tags(path: Path) -> Tags:
     length = getattr(audio.info, "length", 0) or 0
     tags = audio.tags
     return Tags(_first(tags, _TITLE_KEYS), _first(tags, _ARTIST_KEYS), int(round(length * 1000)))
+
+
+def sample_rate(path: Path) -> int | None:
+    """The file's sample rate in Hz, or None when unknown or unreadable."""
+    try:
+        audio = mutagen.File(path)
+    except Exception:  # noqa: BLE001
+        return None
+    rate = getattr(getattr(audio, "info", None), "sample_rate", None) if audio is not None else None
+    return rate if isinstance(rate, int) and rate > 0 else None
