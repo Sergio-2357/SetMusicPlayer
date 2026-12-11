@@ -29,6 +29,10 @@ The Android app is ready to try: see [`docs/INSTALL.md`](docs/INSTALL.md)
   intersection, difference, symmetric difference) and the playlists to combine,
   *All songs* included; a dynamic playlist can use other dynamic ones. Playlists
   used by a dynamic one can't be deleted, and loops are refused.
+- **Milestone 5 (done, not yet tried with a real Drive account):** Google Drive
+  sync on Android. Songs and playlists sync through a `SetMusicPlayer` folder in
+  your Drive; audio is uploaded once and downloaded on other devices, reusing
+  a copy already on the device. Setup: [`docs/SETUP.md`](docs/SETUP.md).
 
 ## Running the tests
 

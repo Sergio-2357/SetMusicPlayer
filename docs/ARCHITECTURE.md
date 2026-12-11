@@ -78,7 +78,8 @@ from any thread.
 **Dependencies:**
 - Chosen: AndroidX AppCompat, Fragment, RecyclerView, Lifecycle/ViewModel,
   Material Components (bottom navigation, sheets, dialogs), Kotlin coroutines,
-  Media3 (ExoPlayer, Session), WorkManager, OkHttp, Play services auth.
+  Media3 (ExoPlayer, Session), WorkManager, Play services auth. Drive is reached
+  with the platform HTTP client (no OkHttp needed).
 - Deliberately not used, for runtime cost or complexity: Jetpack Compose, Hilt/Dagger
   (manual DI instead), Room (JSON files suffice), Retrofit, Google API Java client.
 
@@ -93,16 +94,21 @@ app/
     OutboxFile           append + fsync, replayed at startup
     DeviceFile           device.json: deviceId, name, last clock
     media/   MediaStoreSource (queries, exclusions), ContentResolverOpener, MediaObserver
-             AppAudioWriter (Music/SetMusicPlayer)                         [milestone 5]
-    drive/   DriveApi (REST over OkHttp)                                    [milestone 5]
-    auth/    GoogleAuth (AuthorizationClient → access token)                [milestone 5]
+             AppAudioWriter (Music/SetMusicPlayer, through MediaStore)
+    drive/   DriveRest (Drive v3 REST over HttpURLConnection, streamed transfers)
+    auth/    GoogleAuth (AuthorizationClient → access token)
   library/
     LibraryStore         owns LibraryState; executes commands; StateFlow<LibraryView>
     FileIndex            files/index.json: local files ↔ songIds (fingerprint cache)
     ScanService          scans MediaStore, fingerprints new files one at a time on a
                          low-priority thread
     Catalog              LibraryView + file index → what screens list (songs, New, playlists)
-  sync/                  SyncEngine, SyncWorker, SyncScheduler              [milestone 5]
+  sync/
+    Drive                the port to Drive (DriveRest; FakeDrive in tests)
+    SyncEngine           SYNC.md §2–5: bootstrap, push, pull, compaction
+    AudioSync            SYNC.md §4: uploads, downloads after the scan barrier, cleanup
+    SyncController       on/off, status for the screen, WorkManager scheduling (SyncWorker)
+    SyncStateFile        sync/sync.json
   playback/
     PlaybackEngine       queue + play mode + sleep timer (pure logic over two ports)
     PlaybackService      MediaSessionService: ExoPlayer, session commands, notification
@@ -122,7 +128,7 @@ app/
     screens/             PlaylistsFragment, AllSongsFragment, NewSongsFragment,
                          PlaylistFragment (drag to reorder), SongPickerSheet, PlaylistPickerSheet,
                          DynamicEditorFragment + OperandPickerSheet
-                         Settings                                           [milestone 5]
+                         SyncFragment (sign in, status, sync now, sign out)
 ```
 
 The dynamic editor edits a flat `SetFormula` (one operation over a list of
