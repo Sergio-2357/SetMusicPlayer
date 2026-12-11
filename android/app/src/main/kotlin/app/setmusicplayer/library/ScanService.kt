@@ -8,8 +8,10 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Lists the device's candidate audio files (exclusions already applied). */
 fun interface MediaSource {
@@ -57,11 +59,36 @@ class ScanService(
         }
     }
 
-    fun requestScan() {
+    private val requested = AtomicInteger()
+    private val completed = MutableStateFlow(0)
+
+    /** Asks for a scan; returns its number, for [awaitScan]. */
+    fun requestScan(): Int {
+        val n = requested.incrementAndGet()
         requests.trySend(Unit)
+        return n
+    }
+
+    /**
+     * Scans now and waits until every file found has been tried for a fingerprint
+     * (the scan barrier, SYNC §4). Returns false if the app may not read audio files.
+     */
+    suspend fun scanAndWait(): Boolean {
+        val n = requestScan()
+        completed.first { it >= n }
+        return _progress.value.permissionGranted
     }
 
     private fun scanOnce() {
+        val n = requested.get()
+        try {
+            scanFiles()
+        } finally {
+            completed.value = n
+        }
+    }
+
+    private fun scanFiles() {
         val scanned = source.query()
         if (scanned == null) {
             _progress.value = ScanProgress(permissionGranted = false)

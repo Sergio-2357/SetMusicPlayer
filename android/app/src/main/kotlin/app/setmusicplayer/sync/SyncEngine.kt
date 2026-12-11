@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.io.IOException
 
 /** The audio step of a sync (SYNC §4), kept apart so the metadata sync can be tested alone. */
 fun interface AudioTransfer {
@@ -148,8 +149,15 @@ class SyncEngine(
                     }
                     songsFolder in file.parents -> {
                         val id = file.songId ?: continue
-                        // Keep the first one known; duplicates are cleaned up by the audio step.
-                        songs.putIfAbsent(id, file.id)
+                        val known = songs.putIfAbsent(id, file.id)
+                        // Two devices uploaded the same song: the feed lists the newer one
+                        // later, so it goes (SYNC §4). Another device may delete it first.
+                        if (known != null && known != file.id) {
+                            try {
+                                drive.delete(file.id)
+                            } catch (_: IOException) {
+                            }
+                        }
                     }
                 }
             }

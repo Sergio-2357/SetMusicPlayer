@@ -120,6 +120,25 @@ class FileIndex(private val file: File) {
         map[key] = entry.copy(songId = songId)
     }
 
+    /** Records a copy the app wrote itself (downloaded from Drive). */
+    @Synchronized
+    fun addAppFile(file: ScannedFile, songId: String) {
+        map[file.key] = FileEntry(
+            file.key, file.name, file.size, file.mtime, file.addedAt, file.title, file.artist, file.durationMs,
+            songId, FileOwner.APP,
+        )
+        publish()
+        save()
+    }
+
+    @Synchronized
+    fun remove(key: String) {
+        if (map.remove(key) != null) {
+            publish()
+            save()
+        }
+    }
+
     @Synchronized
     fun publish() {
         _entries.value = map.values.toList()
