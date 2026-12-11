@@ -139,7 +139,8 @@ export const S = {
   playlistOrderValue: (k) =>
     k === 1 ? "Divide by the number of songs (average per song)"
       : k === 2 ? "Divide by the square root of the number of songs"
-        : `Divide by the ${k}th root of the number of songs`,
+        : k === 3 ? "Divide by the cube root of the number of songs"
+          : `Divide by the ${k}th root of the number of songs`,
   playlistOrderDetail:
     "Playlists are sorted by their songs' listens. Their total is divided by this root of the playlist's number of songs: 1 favors small playlists, 10 is almost the plain total, so big playlists come first.",
   normalizationTitle: "Volume normalization",
