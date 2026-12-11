@@ -74,12 +74,12 @@ export function mountSettings(root) {
 
   // --- playlist order (SEMANTICS §15): the root of the song count that divides a playlist's total
   const rootValue = h("div", { class: "setting-value" });
-  const rootSlider = h("input", { type: "range", class: "seek", min: "1", max: "10", step: "1", value: "2",
+  const rootSlider = h("input", { type: "range", class: "seek", min: "1", max: "5", step: "0.5", value: "2",
     "aria-label": S.playlistOrderTitle });
   const drawRoot = () => {
     const k = rootSlider.valueAsNumber;
     rootValue.textContent = S.playlistOrderValue(k);
-    rootSlider.style.setProperty("--fill", `${((k - 1) / 9) * 100}%`);
+    rootSlider.style.setProperty("--fill", `${((k - 1) / 4) * 100}%`);
   };
   rootSlider.addEventListener("input", drawRoot);
   rootSlider.addEventListener("change", () => send("PUT", "/api/settings", { playlistSizeRoot: rootSlider.valueAsNumber }));

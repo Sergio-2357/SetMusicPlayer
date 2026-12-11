@@ -309,8 +309,10 @@ Files dropped on the page and songs downloaded from Drive are written into it
   (default off; while off, `appVolume` is at most 100). `volumeSlider` is the
   *Volume slider* switch (default off: the slider is hidden and counts as 100 %).
   `normalization` is `off`, `loudness` or `peak` (SEMANTICS §14).
-  `playlistSizeRoot` is the playlist order's $k$ (SEMANTICS §15): a whole
-  number from 1 to 10, default 2; a value out of range is brought into it.
+  `playlistSizeRoot` is the playlist order's $k$ (SEMANTICS §15): a number
+  from 1 to 5 in steps of 0.5, default 2. A reader rounds any other number to
+  the nearest half (halves up: $\lfloor 2x + \tfrac12 \rfloor / 2$) and
+  then into 1–5 (an older 6–10 becomes 5); a value that isn't a number is 2.
 - `levels.json`: each measured song's sample peak (full scale = 1) and integrated
   loudness in LUFS (SEMANTICS §14; `loudness` left out for silence). A cache:
   losing it only means songs are measured again.

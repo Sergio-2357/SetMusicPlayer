@@ -336,7 +336,7 @@ def test_listens_order_the_playlists(server: Server):
 
 
 def test_the_playlist_size_root_setting_changes_the_order(server: Server):
-    """SEMANTICS §15: W = total / |p|^(1/k), k from Settings (1 to 10, default 2)."""
+    """SEMANTICS §15: W = total / |p|^(1/k), k from Settings (1 to 5 in steps of 0.5, default 2)."""
     for i in range(1, 6):
         make_mp3(server.music / f"{i}.mp3", i)
     server.scan()
@@ -357,12 +357,20 @@ def test_the_playlist_size_root_setting_changes_the_order(server: Server):
     names = lambda: [p["name"] for p in server.library()["playlists"]]  # noqa: E731
     assert server.client.get("/api/settings").json()["playlistSizeRoot"] == 2
     assert names() == ["Small", "Big"]  # 3 > 4 / √4
-    r = server.client.put("/api/settings", json={"playlistSizeRoot": 10}, headers=HEADERS)
+    r = server.client.put("/api/settings", json={"playlistSizeRoot": 5}, headers=HEADERS)
     assert r.status_code == 200
-    assert names() == ["Big", "Small"]  # 4 / 4^0.1 ≈ 3.48 > 3
-    for bad in (0, 11, 2.5, True, "3"):
+    assert names() == ["Big", "Small"]  # 4 / 4^0.2 ≈ 3.03 > 3
+    r = server.client.put("/api/settings", json={"playlistSizeRoot": 2.5}, headers=HEADERS)
+    assert (
+        r.status_code == 200
+        and server.client.get("/api/settings").json()["playlistSizeRoot"] == 2.5
+    )
+    assert names() == ["Small", "Big"]  # 4 / 4^0.4 ≈ 2.30 < 3
+    server.client.put("/api/settings", json={"playlistSizeRoot": 5}, headers=HEADERS)
+    for bad in (0, 0.5, 5.5, 10, 2.25, True, "3"):
         r = server.client.put("/api/settings", json={"playlistSizeRoot": bad}, headers=HEADERS)
         assert r.status_code == 400
-    assert server.c.settings.load().playlist_size_root == 10
-    server.c.paths.settings.write_text(json.dumps({"format": 1, "playlistSizeRoot": 99}))
-    assert server.c.settings.load().playlist_size_root == 10  # out of range: brought into it
+    assert server.c.settings.load().playlist_size_root == 5
+    for stored, read in ((10, 5), (0, 1), (2.3, 2.5), (2.2, 2), (1.75, 2), ("x", 2)):
+        server.c.paths.settings.write_text(json.dumps({"format": 1, "playlistSizeRoot": stored}))
+        assert server.c.settings.load().playlist_size_root == read  # rounded to a half, into 1–5

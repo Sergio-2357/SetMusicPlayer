@@ -47,7 +47,7 @@ class Catalog:
         view: LibraryView,
         files: list[FileEntry],
         song_weights: Mapping[str, float] | None = None,
-        size_root: int = plays.DEFAULT_SIZE_ROOT,
+        size_root: float = plays.DEFAULT_SIZE_ROOT,
     ) -> None:
         """`song_weights`: songId → listen weight (SEMANTICS §15; none = never played);
         `size_root`: the playlist order's setting (a total is divided by the k-th root

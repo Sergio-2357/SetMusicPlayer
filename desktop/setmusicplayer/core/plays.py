@@ -19,10 +19,18 @@ EPOCH_MS = 1_767_225_600_000
 UNIT = 1_000_000
 """`PlayStat.score` unit: one listen = 1 000 000."""
 
-DEFAULT_SIZE_ROOT = 2
-MIN_SIZE_ROOT = 1
-MAX_SIZE_ROOT = 10
-"""A playlist's total is divided by the k-th root of its number of songs (a setting)."""
+DEFAULT_SIZE_ROOT = 2.0
+MIN_SIZE_ROOT = 1.0
+MAX_SIZE_ROOT = 5.0
+SIZE_ROOT_STEP = 0.5
+"""A playlist's total is divided by the k-th root of its number of songs; k is a
+setting from 1 to 5 in steps of 0.5."""
+
+
+def clamp_size_root(value: float) -> float:
+    """The nearest allowed k: rounded to a half (halves up), then into 1–5."""
+    rounded = math.floor(value / SIZE_ROOT_STEP + 0.5) * SIZE_ROOT_STEP
+    return min(max(rounded, MIN_SIZE_ROOT), MAX_SIZE_ROOT)
 
 
 @dataclass(frozen=True)
@@ -67,7 +75,7 @@ def counts(by_device: Mapping[str, Mapping[str, PlayStat]]) -> dict[str, int]:
     return total
 
 
-def size_divisor(n: int, root: int) -> float:
+def size_divisor(n: int, root: float) -> float:
     """n^(1/root): exactly n for 1, the correctly rounded square root for 2."""
     if root == 1:
         return float(n)
@@ -77,7 +85,7 @@ def size_divisor(n: int, root: int) -> float:
 
 
 def playlist_weight(
-    songs: Collection[str], song_weights: Mapping[str, float], root: int = DEFAULT_SIZE_ROOT
+    songs: Collection[str], song_weights: Mapping[str, float], root: float = DEFAULT_SIZE_ROOT
 ) -> float:
     """A playlist's weight: its songs' weights, added in songId order, divided by
     the `root`-th root of its number of songs (0 for an empty playlist)."""
@@ -94,7 +102,7 @@ def rank(
     order: Sequence[str],
     songs_of: Callable[[str], Collection[str]],
     song_weights: Mapping[str, float],
-    root: int = DEFAULT_SIZE_ROOT,
+    root: float = DEFAULT_SIZE_ROOT,
 ) -> list[str]:
     """`order` (the name order) re-sorted by weight, heaviest first; equal weights keep `order`."""
     w = {p: playlist_weight(songs_of(p), song_weights, root) for p in order}

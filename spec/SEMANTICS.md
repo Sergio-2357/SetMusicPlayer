@@ -412,9 +412,9 @@ W(p) = \frac{\sum_{s \in p} w(s)}{|p|^{1/k}}, \qquad W(p) = 0 \text{ if } p \tex
 $$
 
 Every song of the playlist counts in $|p|$, played or not. $k$ is a setting
-of each device (`playlistSizeRoot`, FORMAT §7): a whole number from 1 to 10,
-default 2 (the square root). $k = 1$ ranks by the average per song; a large
-$k$ comes close to the plain total, where big playlists come first.
+of each device (`playlistSizeRoot`, FORMAT §7): from 1 to 5 in steps of 0.5,
+default 2 (the square root). $k = 1$ ranks by the average per song; the larger
+$k$, the closer to the plain total, where big playlists come first.
 The list starts in name order (`playlistOrder`)
 and is then stably sorted by weight, highest first: playlists with equal
 weight (for example never played) stay in name order.

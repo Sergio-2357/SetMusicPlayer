@@ -17,7 +17,7 @@ from ..core.codec import FormatError, decode_expr, encode_expr, encode_meta
 from ..core.commands import CommandError, decode_command
 from ..core.ids import ALL
 from ..core.model import PlaylistCreate
-from ..core.plays import MAX_SIZE_ROOT, MIN_SIZE_ROOT
+from ..core.plays import MAX_SIZE_ROOT, MIN_SIZE_ROOT, clamp_size_root
 from ..data.levels import Levels
 from ..data.settings import NORMALIZATIONS, max_app_volume
 from ..data.tags import sample_rate
@@ -320,12 +320,15 @@ def router(c: Container) -> APIRouter:
         if "playlistSizeRoot" in body:
             root = body["playlistSizeRoot"]
             if (
-                not isinstance(root, int)
+                not isinstance(root, int | float)
                 or isinstance(root, bool)
                 or not MIN_SIZE_ROOT <= root <= MAX_SIZE_ROOT
+                or clamp_size_root(root) != root
             ):
-                return _error(400, "malformed", message="playlistSizeRoot must be 1 to 10")
-            changes["playlist_size_root"] = root
+                return _error(
+                    400, "malformed", message="playlistSizeRoot must be 1 to 5 in steps of 0.5"
+                )
+            changes["playlist_size_root"] = float(root)
         if changes:
             before = c.settings.load().playlist_size_root
             c.settings.update(**changes)
