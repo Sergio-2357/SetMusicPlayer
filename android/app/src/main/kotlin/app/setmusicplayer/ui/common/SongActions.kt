@@ -93,10 +93,45 @@ object PlaylistActions {
         }
     }
 
-    fun showMenu(fragment: Fragment, vm: MainViewModel, playlistId: String, anchor: View, onDeleted: () -> Unit = {}) {
+    /**
+     * Turns a dynamic playlist into a normal one with the songs it has now (asks
+     * first). Like delete, refused while other dynamic playlists are built from it.
+     * [onDone] gets the new playlist's id.
+     */
+    fun materialize(fragment: Fragment, vm: MainViewModel, playlistId: String, onDone: (String) -> Unit = {}) {
+        val context = fragment.requireContext()
+        val catalog = vm.catalog.value ?: return
+        val playlist = catalog.playlist(playlistId) ?: return
+        val users = catalog.view.referrers(playlistId).mapNotNull { catalog.playlist(it)?.name }
+        if (users.isNotEmpty()) {
+            Dialogs.info(
+                context,
+                context.getString(R.string.materialize_in_use_title, playlist.name),
+                context.getString(R.string.playlist_in_use_message, users.joinToString(", ")),
+            )
+            return
+        }
+        Dialogs.confirm(
+            context,
+            context.getString(R.string.materialize_title),
+            context.getString(R.string.materialize_message, playlist.name),
+            R.string.materialize_confirm,
+        ) { vm.materializePlaylist(playlistId, onDone) }
+    }
+
+    /** [onDeleted] runs when the playlist is gone (deleted, or replaced by a normal one with [onReplaced]). */
+    fun showMenu(
+        fragment: Fragment,
+        vm: MainViewModel,
+        playlistId: String,
+        anchor: View,
+        onDeleted: () -> Unit = {},
+        onReplaced: (String) -> Unit = {},
+    ) {
         val dynamic = vm.catalog.value?.playlist(playlistId)?.kind == app.setmusicplayer.core.PlaylistKind.DYNAMIC
         PopupMenu(fragment.requireContext(), anchor).apply {
             if (dynamic) menu.add(0, 3, 0, R.string.edit_sets)
+            if (dynamic) menu.add(0, 4, 0, R.string.materialize_menu)
             menu.add(0, 1, 1, R.string.rename)
             menu.add(0, 2, 2, R.string.delete)
             setOnMenuItemClickListener {
@@ -104,6 +139,7 @@ object PlaylistActions {
                     1 -> rename(fragment, vm, playlistId)
                     2 -> delete(fragment, vm, playlistId, onDeleted)
                     3 -> fragment.navigator.openDynamicEditor(playlistId)
+                    4 -> materialize(fragment, vm, playlistId, onReplaced)
                 }
                 true
             }

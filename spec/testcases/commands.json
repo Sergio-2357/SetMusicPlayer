@@ -3046,6 +3046,605 @@
    }
   },
   {
+   "name": "materializePlaylist: a normal playlist with its songs in order; the dynamic one is deleted",
+   "device": "cccccccccc",
+   "wall": 9000,
+   "seed": "1",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "song": "s2",
+     "meta": {
+      "title": "S2",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S2.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "song": "s3",
+     "meta": {
+      "title": "S3",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S3.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s8",
+     "meta": {
+      "title": "S8",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S8.mp3"
+     }
+    },
+    {
+     "t": "song.unmark",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "song": "s8"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "A"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000006-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000006-0001-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s2",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000006-0002-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s3",
+     "pos": "a2"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pB",
+     "kind": "static",
+     "name": "B"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000007-0000-aaaaaaaaaa",
+     "pl": "pD",
+     "kind": "dynamic",
+     "name": "D",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "pB"
+       }
+      ]
+     }
+    }
+   ],
+   "command": {
+    "type": "materializePlaylist",
+    "playlist": "pD"
+   },
+   "expected": {
+    "ops": [
+     {
+      "t": "playlist.create",
+      "c": "0000000009000-0000-cccccccccc",
+      "pl": "4h18pys282bk0vxtwdm5jrxv37",
+      "kind": "static",
+      "name": "D"
+     },
+     {
+      "t": "playlist.addSong",
+      "c": "0000000009000-0001-cccccccccc",
+      "pl": "4h18pys282bk0vxtwdm5jrxv37",
+      "song": "s1",
+      "pos": "a0"
+     },
+     {
+      "t": "playlist.addSong",
+      "c": "0000000009000-0002-cccccccccc",
+      "pl": "4h18pys282bk0vxtwdm5jrxv37",
+      "song": "s2",
+      "pos": "a1"
+     },
+     {
+      "t": "playlist.addSong",
+      "c": "0000000009000-0003-cccccccccc",
+      "pl": "4h18pys282bk0vxtwdm5jrxv37",
+      "song": "s3",
+      "pos": "a2"
+     },
+     {
+      "t": "playlist.delete",
+      "c": "0000000009000-0004-cccccccccc",
+      "pl": "pD"
+     }
+    ]
+   },
+   "reference": true
+  },
+  {
+   "name": "materializePlaylist used by another dynamic",
+   "device": "cccccccccc",
+   "wall": 9000,
+   "seed": "1",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "song": "s2",
+     "meta": {
+      "title": "S2",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S2.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "song": "s3",
+     "meta": {
+      "title": "S3",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S3.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s8",
+     "meta": {
+      "title": "S8",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S8.mp3"
+     }
+    },
+    {
+     "t": "song.unmark",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "song": "s8"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "A"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000006-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000006-0001-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s2",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000006-0002-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s3",
+     "pos": "a2"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pB",
+     "kind": "static",
+     "name": "B"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000007-0000-aaaaaaaaaa",
+     "pl": "pD",
+     "kind": "dynamic",
+     "name": "D",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "pB"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000007-0000-aaaaaaaaaa",
+     "pl": "pE",
+     "kind": "dynamic",
+     "name": "E",
+     "expr": {
+      "op": "difference",
+      "args": [
+       {
+        "ref": "all"
+       },
+       {
+        "ref": "pD"
+       }
+      ]
+     }
+    }
+   ],
+   "command": {
+    "type": "materializePlaylist",
+    "playlist": "pD"
+   },
+   "expected": {
+    "error": {
+     "error": "in_use",
+     "detail": {
+      "playlists": [
+       "pE"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "materializePlaylist with no songs",
+   "device": "cccccccccc",
+   "wall": 9000,
+   "seed": "1",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "song": "s2",
+     "meta": {
+      "title": "S2",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S2.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "song": "s3",
+     "meta": {
+      "title": "S3",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S3.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s8",
+     "meta": {
+      "title": "S8",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S8.mp3"
+     }
+    },
+    {
+     "t": "song.unmark",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "song": "s8"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "A"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000006-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000006-0001-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s2",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000006-0002-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s3",
+     "pos": "a2"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pB",
+     "kind": "static",
+     "name": "B"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000007-0000-aaaaaaaaaa",
+     "pl": "pD",
+     "kind": "dynamic",
+     "name": "D",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "pB"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000007-0000-aaaaaaaaaa",
+     "pl": "pE",
+     "kind": "dynamic",
+     "name": "E",
+     "expr": {
+      "op": "difference",
+      "args": [
+       {
+        "ref": "all"
+       },
+       {
+        "ref": "pD"
+       }
+      ]
+     }
+    }
+   ],
+   "command": {
+    "type": "materializePlaylist",
+    "playlist": "pE"
+   },
+   "expected": {
+    "ops": [
+     {
+      "t": "playlist.create",
+      "c": "0000000009000-0000-cccccccccc",
+      "pl": "4h18pys282bk0vxtwdm5jrxv37",
+      "kind": "static",
+      "name": "E"
+     },
+     {
+      "t": "playlist.delete",
+      "c": "0000000009000-0001-cccccccccc",
+      "pl": "pE"
+     }
+    ]
+   },
+   "reference": true
+  },
+  {
+   "name": "materializePlaylist on static",
+   "device": "cccccccccc",
+   "wall": 9000,
+   "seed": "1",
+   "ops": [
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s1",
+     "meta": {
+      "title": "S1",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S1.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000002-0000-aaaaaaaaaa",
+     "song": "s2",
+     "meta": {
+      "title": "S2",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S2.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000003-0000-aaaaaaaaaa",
+     "song": "s3",
+     "meta": {
+      "title": "S3",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S3.mp3"
+     }
+    },
+    {
+     "t": "song.mark",
+     "c": "0000000000001-0000-aaaaaaaaaa",
+     "song": "s8",
+     "meta": {
+      "title": "S8",
+      "artist": "",
+      "durationMs": 180000,
+      "ext": "mp3",
+      "originalName": "S8.mp3"
+     }
+    },
+    {
+     "t": "song.unmark",
+     "c": "0000000000004-0000-aaaaaaaaaa",
+     "song": "s8"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "kind": "static",
+     "name": "A"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000006-0000-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s1",
+     "pos": "a0"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000006-0001-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s2",
+     "pos": "a1"
+    },
+    {
+     "t": "playlist.addSong",
+     "c": "0000000000006-0002-aaaaaaaaaa",
+     "pl": "pA",
+     "song": "s3",
+     "pos": "a2"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000005-0000-aaaaaaaaaa",
+     "pl": "pB",
+     "kind": "static",
+     "name": "B"
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000007-0000-aaaaaaaaaa",
+     "pl": "pD",
+     "kind": "dynamic",
+     "name": "D",
+     "expr": {
+      "op": "union",
+      "args": [
+       {
+        "ref": "pA"
+       },
+       {
+        "ref": "pB"
+       }
+      ]
+     }
+    },
+    {
+     "t": "playlist.create",
+     "c": "0000000000007-0000-aaaaaaaaaa",
+     "pl": "pE",
+     "kind": "dynamic",
+     "name": "E",
+     "expr": {
+      "op": "difference",
+      "args": [
+       {
+        "ref": "all"
+       },
+       {
+        "ref": "pD"
+       }
+      ]
+     }
+    }
+   ],
+   "command": {
+    "type": "materializePlaylist",
+    "playlist": "pA"
+   },
+   "expected": {
+    "error": {
+     "error": "not_dynamic",
+     "detail": {
+      "playlist": "pA"
+     }
+    }
+   }
+  },
+  {
    "name": "addSongs: marks candidates, skips members and duplicates, appends in order",
    "ops": [
     {

@@ -29,7 +29,11 @@ class PlaylistFragment : ListScreen() {
         binding.toolbar.back.setOnClickListener { navigator.back() }
         binding.toolbar.more.isVisible = true
         binding.toolbar.more.setOnClickListener { anchor ->
-            PlaylistActions.showMenu(this, vm, playlistId, anchor) { navigator.back() }
+            PlaylistActions.showMenu(this, vm, playlistId, anchor, onDeleted = { navigator.back() }) { newId ->
+                // The dynamic playlist is gone: show the normal one that replaced it.
+                navigator.back()
+                navigator.openPlaylist(newId)
+            }
         }
         binding.headerButtons.isVisible = true
         binding.playButton.isVisible = true

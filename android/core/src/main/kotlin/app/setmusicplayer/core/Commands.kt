@@ -20,6 +20,9 @@ sealed interface Command {
     data class RenameSong(val song: String, val title: String) : Command
     data class DeletePlaylist(val playlist: String) : Command
 
+    /** Turns a dynamic playlist into a normal one holding its songs right now. */
+    data class MaterializePlaylist(val playlist: String) : Command
+
     /** [meta] is needed only when the song was never marked before. */
     data class SongToAdd(val song: String, val meta: SongMeta? = null)
     data class AddSongs(val playlist: String, val songs: List<SongToAdd>) : Command
@@ -99,6 +102,7 @@ class Commands(private val clock: HlcClock, private val rng: RandomSource) {
             if (users.isNotEmpty()) fail("in_use", "playlists" to users)
             listOf(Op.PlaylistDelete(clock.now(), cmd.playlist))
         }
+        is Command.MaterializePlaylist -> materialize(view, cmd)
         is Command.AddSongs -> addSongs(view, cmd)
         is Command.RemoveSong -> {
             val info = require(view, cmd.playlist, PlaylistKind.STATIC)
@@ -108,6 +112,22 @@ class Commands(private val clock: HlcClock, private val rng: RandomSource) {
             listOf(Op.PlaylistRemoveSong(clock.now(), cmd.playlist, cmd.song))
         }
         is Command.MoveSong -> moveSong(view, cmd)
+    }
+
+    private fun materialize(view: LibraryView, cmd: Command.MaterializePlaylist): List<Op> {
+        val info = require(view, cmd.playlist, PlaylistKind.DYNAMIC)
+        val users = view.referrers(cmd.playlist)
+        if (users.isNotEmpty()) fail("in_use", "playlists" to users)
+        val newId = Ids.newPlaylistId(rng)
+        val ops = ArrayList<Op>()
+        ops.add(Op.PlaylistCreate(clock.now(), newId, PlaylistKind.STATIC, info.name))
+        var last: String? = null
+        for (song in view.evaluate(cmd.playlist).songs) {
+            last = Positions.keyBetween(last, null)
+            ops.add(Op.PlaylistAddSong(clock.now(), newId, song, last))
+        }
+        ops.add(Op.PlaylistDelete(clock.now(), cmd.playlist))
+        return ops
     }
 
     private fun addSongs(view: LibraryView, cmd: Command.AddSongs): List<Op> {
@@ -188,6 +208,7 @@ class Commands(private val clock: HlcClock, private val rng: RandomSource) {
                     "setExpression" -> Command.SetExpression(s("playlist"), Codec.decodeExpr(o["expr"]))
                     "renamePlaylist" -> Command.RenamePlaylist(s("playlist"), s("name"))
                     "deletePlaylist" -> Command.DeletePlaylist(s("playlist"))
+                    "materializePlaylist" -> Command.MaterializePlaylist(s("playlist"))
                     "addSongs" -> Command.AddSongs(
                         s("playlist"),
                         o.getValue("songs").jsonArray.map {

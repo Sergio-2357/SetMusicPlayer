@@ -104,6 +104,12 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     fun deletePlaylist(playlistId: String) = run(Command.DeletePlaylist(playlistId))
 
+    /** Turns a dynamic playlist into a normal one; [onDone] gets the new playlist's id. */
+    fun materializePlaylist(playlistId: String, onDone: (String) -> Unit) =
+        run(Command.MaterializePlaylist(playlistId)) { ok ->
+            (ok.ops.first() as? Op.PlaylistCreate)?.let { onDone(it.pl) }
+        }
+
     fun removeSong(playlistId: String, songId: String) = run(Command.RemoveSong(playlistId, songId))
 
     fun moveSong(playlistId: String, songId: String, toIndex: Int) = run(Command.MoveSong(playlistId, songId, toIndex))

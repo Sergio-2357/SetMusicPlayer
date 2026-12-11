@@ -194,7 +194,7 @@ and extension checklists.
   audio files themselves, which go to Drive byte for byte; there is no separate
   cover file on Drive (decided: option A). Known gap: if two devices each have
   their own copy of a song and only one copy has a cover, only that device shows it.
-- **Materialize a dynamic playlist.** Turn a dynamic playlist into a normal one
+- **Materialize a dynamic playlist (Android done; PC: docs/PC_CHANGES.md).** Turn a dynamic playlist into a normal one
   holding the songs it has right now (a snapshot; later changes to its sources
   no longer affect it).
 - **Temporary playlist.** Play a set combination (e.g. the union of two

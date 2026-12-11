@@ -132,6 +132,7 @@ effective library and emits zero or more ops. Only commands create ops.
 | `setExpression(pl, expr)` | dynamic; expression valid | `playlist.setExpression` |
 | `renamePlaylist(pl, name)` | visible; name not blank | `playlist.rename` |
 | `deletePlaylist(pl)` | visible; **no visible dynamic playlist refers to it**, otherwise error with their names | `playlist.delete` |
+| `materializePlaylist(pl)` | dynamic; **no visible dynamic playlist refers to it** (`in_use`, as for delete) | `playlist.create` (static, same name, new id), then `playlist.addSong` for each song of `eval(pl)` in that order, then `playlist.delete(pl)` |
 | `addSongs(pl, songs)` | static; songs already in it are skipped | `song.mark` for unmarked candidates, then `playlist.addSong` |
 | `removeSong(pl, song)` | counted member | `playlist.removeSong` |
 | `moveSong(pl, song, after?, before?)` | counted member | `playlist.moveSong` |
@@ -153,6 +154,9 @@ effective library and emits zero or more ops. Only commands create ops.
   unmarked song reuses its stored `meta` if none is given; otherwise the error
   is `unknown_song`. Each op gets its own clock, so the order is
   mark₁, add₁, mark₂, add₂, …
+- `materializePlaylist` turns a dynamic playlist into a normal one holding the
+  songs it has right now; later changes to its operands no longer affect it. A
+  broken playlist keeps the songs it shows. Each op gets its own clock.
 - `moveSong(toIndex)`: `toIndex` is the position among the *other* members,
   clamped to range. Same position → no ops.
 - New playlist ids come from the injected random source (§11).

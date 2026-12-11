@@ -102,6 +102,13 @@ class DeletePlaylist:
 
 
 @dataclass(frozen=True)
+class MaterializePlaylist:
+    """Turns a dynamic playlist into a normal one holding its songs right now."""
+
+    playlist: str
+
+
+@dataclass(frozen=True)
 class SongToAdd:
     song: str
     meta: SongMeta | None = None
@@ -137,6 +144,7 @@ Command = Union[
     RenamePlaylist,
     RenameSong,
     DeletePlaylist,
+    MaterializePlaylist,
     AddSongs,
     RemoveSong,
     MoveSong,
@@ -203,6 +211,20 @@ class Commands:
         if users:
             raise CommandError("in_use", playlists=users)
         return [PlaylistDelete(self._clock.now(), cmd.playlist)]
+
+    def _MaterializePlaylist(self, view: LibraryView, cmd: MaterializePlaylist) -> list[Op]:
+        info = _require(view, cmd.playlist, KIND_DYNAMIC)
+        users = view.referrers(cmd.playlist)
+        if users:
+            raise CommandError("in_use", playlists=users)
+        new_id = new_playlist_id(self._rng)
+        ops: list[Op] = [PlaylistCreate(self._clock.now(), new_id, KIND_STATIC, info.name)]
+        last: str | None = None
+        for song in view.evaluate(cmd.playlist).songs:
+            last = key_between(last, None)
+            ops.append(PlaylistAddSong(self._clock.now(), new_id, song, last))
+        ops.append(PlaylistDelete(self._clock.now(), cmd.playlist))
+        return ops
 
     # membership
 
@@ -312,6 +334,8 @@ def decode_command(obj: dict[str, Any]) -> Command:
             return RenamePlaylist(obj["playlist"], obj["name"])
         if t == "deletePlaylist":
             return DeletePlaylist(obj["playlist"])
+        if t == "materializePlaylist":
+            return MaterializePlaylist(obj["playlist"])
         if t == "addSongs":
             return AddSongs(
                 obj["playlist"],

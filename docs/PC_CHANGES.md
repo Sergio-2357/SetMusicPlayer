@@ -45,3 +45,21 @@ Android now shows each song's cover. Do the same on the PC page so both look ali
   or 404 when there is none (the page then keeps the icon).
 - Android reference: `android/app/src/main/kotlin/app/setmusicplayer/library/Covers.kt`
   and `ui/common/CoverImage.kt`.
+
+## 4. Make a dynamic playlist normal (TODO item 2)
+
+New core command `materializePlaylist(pl)` (SEMANTICS §6). It is already in the
+Python core (`core/commands.py`, `MaterializePlaylist`) with shared test cases in
+`spec/testcases/commands.json`, so the PC only needs the page:
+
+- In a dynamic playlist's `⋮` menu (row and detail screen), after *Edit sets*:
+  **Make normal playlist**.
+- First, if other dynamic playlists are built from it, show the same dialog as
+  for Delete ("Can't change "X"", listing them) and send nothing. Otherwise ask:
+  title *Make it a normal playlist?*, text *"X" will keep the songs it has now,
+  and you can add, remove and reorder them. Changes to the playlists it was built
+  from will no longer affect it. This can't be undone.*, buttons *Cancel* /
+  *Make normal*. Then send `{"type": "materializePlaylist", "playlist": id}`.
+- On the detail screen, then show the new normal playlist (its id is the `pl` of
+  the first op, `playlist.create`).
+- Screenshot: `docs/screenshots/android/25_make_normal_confirm.png`.

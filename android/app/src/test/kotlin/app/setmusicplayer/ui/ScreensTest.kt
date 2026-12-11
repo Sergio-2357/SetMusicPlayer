@@ -327,6 +327,15 @@ class ScreensTest {
                 idle()
                 assertEquals(true, catalog.playlists.any { it.name == "Road trip" })
 
+                // A dynamic playlist made normal keeps the songs it has now.
+                PlaylistActions.materialize(a.screen(), vm(a), dynamic.id)
+                idle()
+                shot("25_make_normal_confirm")
+                latestAlert().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+                waitFor("made normal") { catalog.playlists.any { it.name == "Not on the road" && it.kind == PlaylistKind.STATIC } }
+                val normal = catalog.playlists.single { it.name == "Not on the road" }
+                assertEquals(listOf("Paper Planes"), catalog.playlistSongs(normal.id).map { it.title })
+
                 // Settings, opened from the Playlists tab's ⋮ menu: Drive sync is off.
                 a.tab(R.id.tab_playlists)
                 a.openSettings()
