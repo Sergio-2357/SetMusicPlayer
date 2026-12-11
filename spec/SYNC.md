@@ -89,7 +89,7 @@ local file and nothing is downloaded. To guarantee this:
 | Situation | Action |
 |---|---|
 | Song marked, not on Drive, local file exists | **upload** `songs/<songId>.<ext>` with `appProperties.songId` |
-| Song marked, no local file (after the scan barrier), on Drive | **download**: Android via MediaStore into `Music/SetMusicPlayer/`, PC into `audio/`; index with `owner: "app"` |
+| Song marked, no local file (after the scan barrier), on Drive | **download**: Android via MediaStore into `Music/SetMusicPlayer/`, PC into the music folder (FORMAT §7); index with `owner: "app"` |
 | Song unmarked, on Drive | **delete** the Drive file |
 | Song unmarked, local file with `owner: "app"` | **delete** the local copy |
 | Song unmarked, local file with `owner: "user"` | keep it; it becomes a candidate again |

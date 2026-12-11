@@ -233,7 +233,7 @@ both platforms; the PC's JavaScript implements this section directly.
   `/Telegram/`, `/org.telegram.messenger/`, `/Recordings/`, `/Call/`,
   `/MIUI/sound_recorder/`, `/Notifications/`, `/Ringtones/`, `/Alarms/`.
 
-**PC** (watched folder, recursive): extensions `mp3 m4a aac ogg oga opus flac wav`.
+**PC** (the music folder, FORMAT §7, recursive): extensions `mp3 m4a aac ogg oga opus flac wav`.
 
 Both: candidates are sorted by `addedAt` descending (newest first).
 

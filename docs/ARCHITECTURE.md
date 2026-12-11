@@ -235,8 +235,8 @@ desktop/
     library/
       store.py                 LibraryStore (all mutations on the event loop)
       file_index.py            files/index.json
-      watcher.py               FolderWatcher: rescans watchFolder every 30 s
-      importer.py              dropped uploads → (already present? just mark) else audio/<songId>.<ext> → mark
+      watcher.py               FolderWatcher: rescans the music folder every 30 s
+      importer.py              dropped uploads → (already present? just mark) else copy into the music folder → mark
     sync/
       engine.py                SyncEngine (same steps as Android)
       scheduler.py             30 s pull loop + 3 s debounced push

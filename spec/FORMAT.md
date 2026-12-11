@@ -267,11 +267,17 @@ settings.json          {"format":1, "playMode":"in_order", "lastTimerMinutes":30
 PC only:
 
 ```
-config.json            {"format":1, "port":8765, "watchFolder":"C:\\Users\\…\\Downloads"}
+config.json            {"format":1, "port":8765, "musicFolder":"C:\\Users\\…\\Music\\SetMusicPlayer"}
 token.json             Google OAuth refresh token (never put inside a synced folder)
-audio/<songId>.<ext>   app-owned audio: dropped files and downloaded songs
+client_secret.json     the Desktop OAuth client downloaded from Google Cloud (docs/SETUP.md)
 logs/app.log           rotating log (no console under pythonw)
 ```
+
+PC: audio lives only in the **music folder** (`musicFolder`, configurable;
+default `Music\SetMusicPlayer` in the user's folder). Only audio in it, subfolders
+included, counts: unmarked files are candidates, marked ones are played from there.
+Files dropped on the page and songs downloaded from Drive are written into it
+(`owner: "app"`) as `<artist> - <title>.<ext>`, or the dropped file's own name.
 
 Android: app-owned audio (downloaded from Drive) is stored through MediaStore in
 `Music/SetMusicPlayer/<title> - <songId[0:8]>.<ext>`. Android's Google sign-in

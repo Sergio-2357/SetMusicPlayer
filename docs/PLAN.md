@@ -159,12 +159,13 @@ Case- and accent-insensitive substring match on title, artist and filename. Avai
 ### 5.6 PC
 - `start_setmusicplayer.pyw` in the Windows Startup folder. It runs one
   instance with no window and serves on `127.0.0.1:<port>` only.
-- Data in `%APPDATA%\SetMusicPlayer` (logs, token, audio cache).
-- **Watched folder** (default: Downloads, configurable), checked every ~30 s.
-  New audio appears in the PC's own New list as candidates.
+- Data in `%APPDATA%\SetMusicPlayer` (logs, token, sync state).
+- **Music folder** (default: `Music\SetMusicPlayer`, configurable), checked every ~30 s.
+  Only audio in it counts: new files appear in the PC's own New list as
+  candidates. Anything else must be moved there, or dropped on the page.
 - **Drag & drop / "Add songs" button** on the page: files are copied into the
   PC library folder and marked immediately.
-- Marked songs from other devices are pre-downloaded into the cache.
+- Marked songs from other devices are downloaded into the music folder.
 - Sync: poll Drive's change feed about every 30 s (no battery concern).
 - The web page has the same playlists, dynamic playlists, search, play modes and sleep timer.
 
@@ -181,7 +182,7 @@ and extension checklists.
 3. Android: playback service, modes, sleep timer.
 4. Android: dynamic playlists (editor, evaluation, delete protection).
 5. Android: Drive sign-in and sync.
-6. PC: server, watched folder, drag & drop, sync, web UI, sleep timer.
+6. PC: server, music folder, drag & drop, sync, web UI, sleep timer.
 7. Startup launcher and `docs/SETUP.md` (Google Cloud project with OAuth in
    "In production" mode so tokens don't expire every 7 days; Xiaomi
    battery "No restrictions" and Autostart; PC install).
