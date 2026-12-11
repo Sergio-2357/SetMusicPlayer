@@ -15,6 +15,7 @@ from ..core.candidates import extension
 from ..core.codec import FormatError, encode_expr, encode_meta
 from ..core.commands import CommandError, decode_command
 from ..core.ids import ALL
+from ..core.model import PlaylistCreate
 from ..library.catalog import SongItem
 from ..sync.audio import mime_type
 from .container import Container
@@ -67,6 +68,13 @@ def router(c: Container) -> APIRouter:
                     "songs": list(view.evaluate(p.id).songs),
                     "broken": p.broken,
                     "expr": encode_expr(info.expr) if info.expr is not None else None,
+                    # Can't be deleted while this isn't empty.
+                    "usedBy": view.referrers(p.id),
+                    # Playlists built from this one (directly or not): using one of
+                    # them in this playlist's sets would make a loop.
+                    "dependents": [
+                        q for q in view.playlist_order if q != p.id and view.reaches(q, p.id)
+                    ],
                     "search": p.search_text,
                 }
             )
@@ -103,7 +111,8 @@ def router(c: Container) -> APIRouter:
             return JSONResponse(e.to_json(), status_code=409)
         except FormatError as e:
             return _error(400, "malformed", message=str(e))
-        return JSONResponse({"ok": True, "ops": len(ops)})
+        created = next((op.pl for op in ops if isinstance(op, PlaylistCreate)), None)
+        return JSONResponse({"ok": True, "ops": len(ops), "playlist": created})
 
     @api.post("/api/upload")
     async def upload(files: list[UploadFile]) -> dict[str, Any]:

@@ -96,8 +96,10 @@ def test_playlists_carry_their_songs_and_expression(server: Server):
     make_mp3(server.music / "a.mp3", 1)
     server.scan()
     song = server.library()["newSongs"][0]
-    server.post("/api/commands", {"type": "createStaticPlaylist", "name": "Gym"})
-    gym = server.library()["playlists"][0]["id"]
+    gym = server.post("/api/commands", {"type": "createStaticPlaylist", "name": "Gym"}).json()[
+        "playlist"
+    ]
+    assert server.library()["playlists"][0]["id"] == gym
     server.post("/api/commands", {"type": "addSongs", "playlist": gym, "songs": [{"song": song}]})
     server.post(
         "/api/commands",
@@ -110,6 +112,7 @@ def test_playlists_carry_their_songs_and_expression(server: Server):
     pls = {p["name"]: p for p in server.library()["playlists"]}
     assert pls["Gym"]["songs"] == [song] and pls["Gym"]["kind"] == "static"
     assert pls["Not gym"]["songs"] == [] and pls["Not gym"]["expr"]["op"] == "difference"
+    assert pls["Gym"]["dependents"] == [pls["Not gym"]["id"]] and pls["Not gym"]["dependents"] == []
     r = server.post("/api/commands", {"type": "deletePlaylist", "playlist": gym})
     assert r.json() == {"error": "in_use", "detail": {"playlists": [pls["Not gym"]["id"]]}}
 
