@@ -1,6 +1,9 @@
 /* SetMusicPlayer's page: the phone's layout (docs/UI.md), one centered column. */
 
 * { box-sizing: border-box; }
+:root { color-scheme: dark; }
+/* Dark scrollbars to match the theme (Chrome, Edge, Firefox). */
+* { scrollbar-color: var(--color-outline) transparent; }
 html, body { margin: 0; height: 100%; background: var(--color-background); color: var(--color-text-primary); }
 body { font: var(--weight-body) var(--text-body)/1.35 system-ui, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
 button, input { font: inherit; color: inherit; }
