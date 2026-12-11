@@ -404,12 +404,22 @@ the sum of $n$ (shown nowhere yet; kept for later use).
 
 **Playlist order.** A playlist's weight is the sum of its songs' weights,
 over the distinct songs of its evaluation (§4; a broken playlist has none),
-added in `songId` order. The list starts in name order (`playlistOrder`)
+added in `songId` order, divided by the square root of how many songs that
+is, so a big playlist doesn't win only by being big:
+
+$$
+W(p) = \frac{\sum_{s \in p} w(s)}{\sqrt{|p|}}, \qquad W(p) = 0 \text{ if } p \text{ has no songs}
+$$
+
+Every song of the playlist counts in $|p|$, played or not.
+The list starts in name order (`playlistOrder`)
 and is then stably sorted by weight, highest first: playlists with equal
 weight (for example never played) stay in name order.
-(`plays.json` → `weights`, `rank`.)
+(`plays.json` → `weights`, `rank`; a `rank` case may also give
+`playlistWeights`, each playlist's exact $W$.)
 
 All devices with the same files compute the same order. Doubles are
-IEEE 754; $2^x$ is `Math.pow(2.0, x)` / `math.pow(2.0, x)`. A rounding
+IEEE 754; $2^x$ is `Math.pow(2.0, x)` / `math.pow(2.0, x)`, and $\sqrt{n}$
+is `Math.sqrt(n.toDouble())` / `math.sqrt(n)` (both correctly rounded). A rounding
 difference in the last bit could only swap two playlists of practically
 equal weight.

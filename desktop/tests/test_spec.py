@@ -387,6 +387,8 @@ def test_plays_weights(case):
 def test_plays_rank(case):
     w = plays.weights(_plays_devices(case["devices"]))
     assert plays.rank(case["order"], lambda p: case["songs"][p], w) == case["expect"]
+    for p, expected in case.get("playlistWeights", {}).items():
+        assert plays.playlist_weight(case["songs"][p], w) == pytest.approx(expected, rel=1e-12)
 
 
 @pytest.mark.parametrize("case", load("plays.json")["file"], ids=lambda c: c["name"])

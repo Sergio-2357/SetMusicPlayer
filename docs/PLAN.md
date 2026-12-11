@@ -212,8 +212,8 @@ and extension checklists.
   music player widget. Play resumes the last song after the app was closed (UI.md §5).
 - **Playlists ordered by listens (done on both).** Each
   listen updates a per-song counter and an exponentially decayed score (half-life
-  30 days); the Playlists tab sorts by the sum over each playlist's songs, then by
-  name. Shared through `plays/<deviceId>.json` on Drive, outside the library
+  30 days); the Playlists tab sorts by the sum over each playlist's songs divided
+  by the square root of its number of songs, then by name. Shared through `plays/<deviceId>.json` on Drive, outside the library
   format (SEMANTICS §15).
 
 ## 9. Not included (possible later, only on request)

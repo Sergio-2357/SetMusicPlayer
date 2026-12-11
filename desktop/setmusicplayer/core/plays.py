@@ -63,11 +63,15 @@ def counts(by_device: Mapping[str, Mapping[str, PlayStat]]) -> dict[str, int]:
 
 
 def playlist_weight(songs: Collection[str], song_weights: Mapping[str, float]) -> float:
-    """A playlist's weight: its songs' weights, added in songId order."""
+    """A playlist's weight: its songs' weights, added in songId order, divided by
+    the square root of its number of songs (0 for an empty playlist)."""
+    distinct = sorted(set(songs))
+    if not distinct:
+        return 0.0
     total = 0.0
-    for song in sorted(set(songs)):
+    for song in distinct:
         total += song_weights.get(song, 0.0)
-    return total
+    return total / math.sqrt(len(distinct))
 
 
 def rank(
