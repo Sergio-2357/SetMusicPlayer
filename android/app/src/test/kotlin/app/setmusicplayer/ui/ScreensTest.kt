@@ -6,6 +6,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
@@ -249,6 +250,14 @@ class ScreensTest {
                 a.findViewById<View>(R.id.body).performClick()
                 waitFor("player screen") { a.screen().javaClass.simpleName == "PlayerFragment" }
                 assertEquals(false, a.findViewById<View>(R.id.miniPlayer).isShown)
+
+                // App volume: up to 100% while the boost is off; the slider follows the service.
+                val volume = a.screen().requireView().findViewById<com.google.android.material.slider.Slider>(R.id.volume)
+                assertEquals(100f, volume.valueTo)
+                vm(a).player.setVolume(80, save = true)
+                waitFor("volume shown") { volume.value == 80f }
+                assertEquals("80%", a.screen().requireView().findViewById<TextView>(R.id.volumeLabel).text.toString())
+                assertEquals(80, container.settings.value.appVolume)
                 shot("17_now_playing")
 
                 // Shuffle is remembered; next follows the queue.
@@ -359,7 +368,14 @@ class ScreensTest {
                 val settings = a.screen().requireView()
                 assertEquals(false, settings.findViewById<android.widget.CompoundButton>(R.id.syncSwitch).isChecked)
                 assertEquals(false, settings.findViewById<View>(R.id.syncPanel).isShown)
+                assertEquals(false, settings.findViewById<android.widget.CompoundButton>(R.id.boostSwitch).isChecked)
                 shot("24_settings_sync_off")
+
+                // The volume boost lets the app volume go up to 200%.
+                settings.findViewById<View>(R.id.boostRow).performClick()
+                waitFor("boost on") { vm(a).player.state.value.volumeBoost }
+                assertEquals(true, container.settings.value.volumeBoost)
+                assertEquals(true, settings.findViewById<android.widget.CompoundButton>(R.id.boostSwitch).isChecked)
                 a.onBackPressedDispatcher.onBackPressed()
                 idle()
 

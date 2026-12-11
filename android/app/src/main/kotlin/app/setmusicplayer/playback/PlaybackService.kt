@@ -115,7 +115,7 @@ class PlaybackService : MediaSessionService() {
                 at = SystemClock.elapsedRealtime(),
             )
         }
-        val extras = SessionContract.Extras(engine.mode, engine.lastTimerMinutes, engine.timerInfo(), now)
+        val extras = SessionContract.Extras(engine.mode, engine.lastTimerMinutes, engine.timerInfo(), now, engine.appVolume, engine.volumeBoost)
         return SessionContract.toBundle(extras)
     }
 
@@ -159,6 +159,14 @@ class PlaybackService : MediaSessionService() {
                     args.getString(SessionContract.ARG_START),
                 )
                 SessionContract.PLAY_EXPR -> playExpression(args.getString(SessionContract.ARG_EXPR) ?: return error())
+                SessionContract.SET_VOLUME -> {
+                    engine.setAppVolume(args.getInt(SessionContract.ARG_PERCENT, -1).takeIf { it >= 0 } ?: return error(), args.getBoolean(SessionContract.ARG_SAVE))
+                    true
+                }
+                SessionContract.SET_VOLUME_BOOST -> {
+                    engine.setVolumeBoost(args.getBoolean(SessionContract.ARG_ON))
+                    true
+                }
                 SessionContract.SET_MODE -> {
                     val mode = args.getString(SessionContract.ARG_MODE)?.let { runCatching { PlayMode.fromJson(it) }.getOrNull() }
                         ?: return error()

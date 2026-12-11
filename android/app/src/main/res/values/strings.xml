@@ -96,6 +96,10 @@
     <string name="new_dynamic_playlist">New dynamic playlist</string>
     <string name="edit_dynamic_playlist">Edit dynamic playlist</string>
     <string name="edit_sets">Edit sets</string>
+    <string name="app_volume">App volume</string>
+    <string name="percent">%1$d%%</string>
+    <string name="volume_boost_title" formatted="false">Volume up to 200%</string>
+    <string name="volume_boost_detail" formatted="false">Lets the app volume slider on the player screen go up to 200% for quiet songs. Above 100% the sound may distort and use a little more battery.</string>
     <string name="play_combination">Play a combination</string>
     <string name="play_combination_menu">Play a combination (not saved)</string>
     <string name="materialize_menu">Make normal playlist</string>

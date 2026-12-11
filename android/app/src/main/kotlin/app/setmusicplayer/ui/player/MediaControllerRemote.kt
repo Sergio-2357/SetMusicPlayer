@@ -112,6 +112,14 @@ class MediaControllerRemote(context: Context) : PlayerRemote {
         send(SessionContract.CANCEL_TIMER, Bundle.EMPTY)
     }
 
+    override fun setVolume(percent: Int, save: Boolean) {
+        send(SessionContract.SET_VOLUME, Bundle().apply { putInt(SessionContract.ARG_PERCENT, percent); putBoolean(SessionContract.ARG_SAVE, save) })
+    }
+
+    override fun setVolumeBoost(on: Boolean) {
+        send(SessionContract.SET_VOLUME_BOOST, Bundle().apply { putBoolean(SessionContract.ARG_ON, on) })
+    }
+
     private fun send(action: String, args: Bundle): ListenableFuture<SessionResult>? =
         controller?.sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args)
 
@@ -129,6 +137,8 @@ class MediaControllerRemote(context: Context) : PlayerRemote {
             mode = extras.mode,
             timer = extras.timer,
             lastTimerMinutes = extras.lastTimerMinutes,
+            appVolume = extras.appVolume,
+            volumeBoost = extras.volumeBoost,
         )
     }
 }

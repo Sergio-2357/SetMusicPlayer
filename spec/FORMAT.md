@@ -262,7 +262,8 @@ library/outbox.jsonl   one Op per line, applied locally but not yet uploaded
 sync/sync.json         see §7.1
 files/index.json       see §7.2
 settings.json          {"format":1, "playMode":"in_order", "lastTimerMinutes":30,
-                        "syncEnabled":false, "lastSyncAt":0}
+                        "syncEnabled":false, "lastSyncAt":0, "appVolume":100,
+                        "volumeBoost":false}
 ```
 
 PC only:
@@ -282,7 +283,9 @@ Files dropped on the page and songs downloaded from Drive are written into it
 
 - `settings.json`: `syncEnabled` is the Settings switch (Drive sync is off until
   the user turns it on); `lastSyncAt` is the time of the last successful sync
-  (Unix ms, `0` = never).
+  (Unix ms, `0` = never). `appVolume` is the app volume slider in percent
+  (SEMANTICS §13; default 100) and `volumeBoost` the *Volume up to 200%* switch
+  (default off; while off, `appVolume` is at most 100).
 - `device.json`: older Android builds also wrote `nextSeq`; it is ignored
   (`sync.json`'s `lastSeq` replaced it).
 

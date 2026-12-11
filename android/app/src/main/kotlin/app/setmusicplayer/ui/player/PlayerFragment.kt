@@ -11,6 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.setmusicplayer.R
+import app.setmusicplayer.playback.AppVolume
 import app.setmusicplayer.ui.common.showCover
 import app.setmusicplayer.core.PlayMode
 import app.setmusicplayer.databinding.FragmentPlayerBinding
@@ -27,6 +28,7 @@ class PlayerFragment : Fragment() {
     private var _binding: FragmentPlayerBinding? = null
     private val binding get() = _binding!!
     private var dragging = false
+    private var volumeDragging = false
 
     private val modeButtons = mapOf(
         PlayMode.IN_ORDER to R.id.modeInOrder,
@@ -52,6 +54,23 @@ class PlayerFragment : Fragment() {
             if (checked && mode != null && mode != player.state.value.mode) player.setMode(mode)
         }
         binding.timer.setOnClickListener { TimerDialog.show(requireContext(), player) }
+        // Live while dragging; stored when the finger lifts.
+        binding.volume.addOnChangeListener { _, value, fromUser ->
+            binding.volumeLabel.text = getString(R.string.percent, value.toInt())
+            if (fromUser) player.setVolume(value.toInt(), save = !volumeDragging)
+        }
+        binding.volume.addOnSliderTouchListener(
+            object : Slider.OnSliderTouchListener {
+                override fun onStartTrackingTouch(slider: Slider) {
+                    volumeDragging = true
+                }
+
+                override fun onStopTrackingTouch(slider: Slider) {
+                    volumeDragging = false
+                    player.setVolume(slider.value.toInt(), save = true)
+                }
+            },
+        )
         binding.seek.addOnSliderTouchListener(
             object : Slider.OnSliderTouchListener {
                 override fun onStartTrackingTouch(slider: Slider) {
@@ -87,7 +106,21 @@ class PlayerFragment : Fragment() {
         binding.playPause.contentDescription = getString(if (state.isPlaying) R.string.pause else R.string.play)
         binding.duration.text = Format.duration(state.durationMs)
         modeButtons[state.mode]?.let { if (binding.modes.checkedButtonId != it) binding.modes.check(it) }
+        showVolume(state)
         tick()
+    }
+
+    private fun showVolume(state: PlayerState) {
+        if (volumeDragging) return
+        val max = AppVolume.max(state.volumeBoost).toFloat()
+        val value = state.appVolume.toFloat().coerceIn(0f, max)
+        // valueTo and value must agree at every step.
+        if (binding.volume.valueTo != max) {
+            binding.volume.value = value.coerceAtMost(minOf(max, binding.volume.valueTo))
+            binding.volume.valueTo = max
+        }
+        if (binding.volume.value != value) binding.volume.value = value
+        binding.volumeLabel.text = getString(R.string.percent, value.toInt())
     }
 
     private fun tick() {

@@ -63,6 +63,10 @@ class FakePlayerRemote(private val container: AppContainer) : PlayerRemote, Audi
 
     override fun cancelTimer() = engine.cancelTimer()
 
+    override fun setVolume(percent: Int, save: Boolean) = engine.setAppVolume(percent, save)
+
+    override fun setVolumeBoost(on: Boolean) = engine.setVolumeBoost(on)
+
     // AudioOutput
     override fun load(track: Track, play: Boolean) {
         this.track = track
@@ -109,6 +113,8 @@ class FakePlayerRemote(private val container: AppContainer) : PlayerRemote, Audi
             mode = engine.mode,
             timer = engine.timerInfo()?.copy(at = android.os.SystemClock.elapsedRealtime()),
             lastTimerMinutes = engine.lastTimerMinutes,
+            appVolume = engine.appVolume,
+            volumeBoost = engine.volumeBoost,
         )
     }
 }

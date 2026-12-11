@@ -183,8 +183,8 @@ on the same single thread, so there are no locks or races.
 - ExoPlayer only ever holds the **current song**. When it ends, the engine loads
   the next one. Repeat-one uses ExoPlayer's own loop, so it has no gap. `QueuePlayer` (a
   `ForwardingPlayer`) routes next/previous from the notification to the engine.
-- App-only session commands (`SessionContract`): `PLAY_LIST(list, start)`, `SET_MODE`,
-  `SET_TIMER`, `CANCEL_TIMER`. Only this app's own controller may send them. The mode and
+- App-only session commands (`SessionContract`): `PLAY_LIST(list, start)`, `PLAY_EXPR`, `SET_MODE`,
+  `SET_TIMER`, `CANCEL_TIMER`, `SET_VOLUME`, `SET_VOLUME_BOOST`. Only this app's own controller may send them. The mode and
   the timer reach the screens as session extras whenever they change. The screens
   count down locally, so the service sends nothing every second.
 - **Sleep timer:** "playing" means the user wants music and nothing (a call, another
@@ -192,6 +192,10 @@ on the same single thread, so there are no locks or races.
   wakes the engine at the countdown's end with an exact alarm (`USE_EXACT_ALARM`), because
   with audio offload the CPU may sleep. The 2.5 s fade runs in 50 ms volume steps under
   a wake lock that releases itself after a few seconds.
+- **App volume** (SEMANTICS §13, `AppVolume`): `SET_VOLUME(percent, save)` and
+  `SET_VOLUME_BOOST(on)` session commands; the engine sets the output volume to
+  gain × fade. ExoPlayer's volume stops at 1, so `ExoOutput` adds the gain above 1
+  with a `LoudnessEnhancer` on the player's audio session, created only while needed.
 - Audio offload is enabled where the phone supports it. Audio focus and "headphones
   unplugged" are handled by ExoPlayer.
 

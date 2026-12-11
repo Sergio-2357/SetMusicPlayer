@@ -78,3 +78,27 @@ Nothing is stored or synced (SEMANTICS §4, last points).
   "Nothing to play". Screenshot: `26_play_combination`.
 - Suggested API: `GET /api/queue` with an `expr` parameter (FORMAT §4.1 JSON)
   in place of `playlist`.
+
+## 6. App volume slider and the 200% setting (TODO item 4)
+
+Rules in SEMANTICS §13; settings fields in FORMAT §7.
+
+- Player page: a slider between the play modes and the sleep timer button,
+  with the `volume` icon (already in `web/generated/icons.js`) on the left and
+  the value ("80%") on the right. Range 0–100, or 0–200 with the setting on;
+  step 1. Change the volume live while dragging; save on release.
+- Gain: $g = (s/100)^2$ up to 100, $g = s/100$ above. `audio.volume` stops at 1,
+  so route the `<audio>` element through a Web Audio `GainNode`
+  (`createMediaElementSource` → gain → destination) and set `gain.value` to
+  $g \times f$, or only use the node while $g > 1$.
+- The sleep timer fade multiplies the app volume ($g \times f$) instead of
+  setting the volume to $f$; restoring the volume restores $g$.
+- Settings page: a second switch **Volume up to 200%**, text *Lets the app
+  volume slider on the player screen go up to 200% for quiet songs. Above 100%
+  the sound may distort and use a little more battery.* Turning it off clamps
+  the saved volume to 100.
+- Save `appVolume` (int, default 100) and `volumeBoost` (bool, default false) in
+  the PC `settings.json`. They are per device, never synced.
+- Screenshots: `docs/screenshots/android/17_now_playing.png` and
+  `24_settings_sync_off.png`.
+

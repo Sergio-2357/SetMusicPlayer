@@ -69,6 +69,38 @@ class PlaybackEngine(
 
     val lastTimerMinutes: Int get() = settings.value.lastTimerMinutes
 
+    /** The app volume slider in percent (SEMANTICS §13); saved when the user lets go. */
+    var appVolume: Int = settings.value.appVolume
+        private set
+
+    val volumeBoost: Boolean get() = settings.value.volumeBoost
+
+    init {
+        applyVolume()
+    }
+
+    /** Sets the app volume. [save]: the user let go of the slider, so it is stored. */
+    fun setAppVolume(percent: Int, save: Boolean) {
+        appVolume = percent.coerceIn(0, AppVolume.max(volumeBoost))
+        if (save) settings.update { it.copy(appVolume = appVolume) }
+        applyVolume()
+        onChange()
+    }
+
+    /** "Volume up to 200%". Turning it off brings a louder volume back to 100 %. */
+    fun setVolumeBoost(on: Boolean) {
+        appVolume = appVolume.coerceAtMost(AppVolume.max(on))
+        settings.update { it.copy(volumeBoost = on, appVolume = appVolume) }
+        applyVolume()
+        onChange()
+    }
+
+    /** The output gets the app volume times the sleep timer's fade (1 outside a fade). */
+    private fun applyVolume(now: Long = scheduler.now()) {
+        val fade = if (timer.state == SleepTimer.State.FADING) timer.volume(now) else 1f
+        output.setVolume(AppVolume.gain(appVolume) * fade)
+    }
+
     val current: Track? get() = queue?.current?.let(tracks::get)
 
     /**
@@ -172,7 +204,7 @@ class PlaybackEngine(
             when (effect) {
                 SleepTimer.Effect.START_FADE -> Unit // the volume follows in reschedule()
                 SleepTimer.Effect.PAUSE -> output.pause()
-                SleepTimer.Effect.RESTORE_VOLUME -> output.setVolume(1f)
+                SleepTimer.Effect.RESTORE_VOLUME -> applyVolume()
             }
         }
     }
@@ -184,7 +216,7 @@ class PlaybackEngine(
         when {
             deadline == null -> scheduler.cancel()
             timer.state == SleepTimer.State.FADING -> {
-                output.setVolume(timer.volume(now))
+                applyVolume(now)
                 scheduler.schedule(minOf(now + FADE_STEP_MS, deadline), ::onDeadline)
             }
             else -> scheduler.schedule(deadline, ::onDeadline)

@@ -242,4 +242,50 @@ class PlaybackEngineTest {
         assertEquals(0, output.pauses)
         assertNull(engine.timerInfo())
     }
+
+    @Test
+    fun `the app volume follows a square curve up to 100 and a straight line above`() {
+        assertEquals(0f, AppVolume.gain(0))
+        assertEquals(0.25f, AppVolume.gain(50), 1e-6f)
+        assertEquals(1f, AppVolume.gain(100))
+        assertEquals(1.5f, AppVolume.gain(150), 1e-6f)
+        assertEquals(2f, AppVolume.gain(250))
+        assertEquals(0, AppVolume.boostMillibels(1f))
+        assertEquals(602, AppVolume.boostMillibels(2f))
+    }
+
+    @Test
+    fun `the app volume is kept only when asked and limited to 100 without the boost`() {
+        engine.setAppVolume(50, save = false)
+        assertEquals(0.25f, output.volume, 1e-6f)
+        assertEquals(100, PlaybackEngine(output, clock, SettingsFile(settingsFile), SplitMix64(1)).appVolume)
+
+        engine.setAppVolume(180, save = true)
+        assertEquals(100, engine.appVolume)
+        assertEquals(1f, output.volume)
+
+        engine.setVolumeBoost(true)
+        engine.setAppVolume(180, save = true)
+        assertEquals(1.8f, output.volume, 1e-6f)
+        val again = PlaybackEngine(output, clock, SettingsFile(settingsFile), SplitMix64(1))
+        assertEquals(180, again.appVolume)
+        assertTrue(again.volumeBoost)
+
+        engine.setVolumeBoost(false)
+        assertEquals(100, engine.appVolume)
+        assertEquals(1f, output.volume)
+        assertEquals(100, SettingsFile(settingsFile).value.appVolume)
+    }
+
+    @Test
+    fun `the timer fade multiplies the app volume`() {
+        engine.setAppVolume(50, save = true)
+        start()
+        engine.setTimer(1)
+        clock.advanceTo(61_000)
+        assertTrue("fading", output.volume in 0.125f..0.1625f)
+        clock.advanceTo(62_500)
+        assertEquals(1, output.pauses)
+        assertEquals(0.25f, output.volume, 1e-6f)
+    }
 }

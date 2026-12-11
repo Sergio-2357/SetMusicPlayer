@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 /**
  * Settings (docs/UI.md §3). The first setting turns Google Drive sync on (sign in)
  * or off (sign out, after confirming). While on, it shows how syncing goes.
+ * The second lets the app volume go up to 200% (SEMANTICS §13).
  */
 class SettingsFragment : Fragment() {
     private val vm: MainViewModel by activityViewModels { MainViewModel.Factory }
@@ -50,6 +51,17 @@ class SettingsFragment : Fragment() {
         binding.toolbar.back.setOnClickListener { navigator.back() }
         binding.syncRow.setOnClickListener { binding.syncSwitch.toggle() }
         binding.syncSwitch.setOnCheckedChangeListener { _, checked -> if (checked != syncOn) switched(checked) }
+        binding.boostRow.setOnClickListener { binding.boostSwitch.toggle() }
+        binding.boostSwitch.setOnCheckedChangeListener { _, checked ->
+            if (checked != vm.player.state.value.volumeBoost) vm.player.setVolumeBoost(checked)
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                vm.player.state.collect { state ->
+                    if (binding.boostSwitch.isChecked != state.volumeBoost) binding.boostSwitch.isChecked = state.volumeBoost
+                }
+            }
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 vm.syncStatus.combine(vm.signingIn) { status, signingIn -> status to signingIn }

@@ -200,10 +200,11 @@ and extension checklists.
 - **Temporary playlist (Android done; PC: docs/PC_CHANGES.md).** Play a set combination (e.g. the union of two
   playlists) without saving a dynamic playlist: it exists only as the current
   play queue and is gone when something else is played.
-- **App volume.** A separate volume slider in the
+- **App volume (Android done; PC: docs/PC_CHANGES.md).** A separate volume slider in the
   app that multiplies the phone's own volume, for fine control at low volumes
   (where each phone volume step is a big jump). Applied as the player's volume;
-  the sleep timer's fade must multiply with it, not replace it.
+  the sleep timer's fade must multiply with it, not replace it. A setting lets it
+  go up to 200% (SEMANTICS §13).
 - **Home-screen widget (the very last feature).** Shows the current song with
   play/pause (and next/previous), like Xiaomi's own music player widget.
 

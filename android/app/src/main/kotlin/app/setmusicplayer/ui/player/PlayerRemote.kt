@@ -18,6 +18,10 @@ data class PlayerState(
     val mode: PlayMode = PlayMode.IN_ORDER,
     val timer: TimerInfo? = null,
     val lastTimerMinutes: Int = 30,
+    /** The app volume slider in percent (SEMANTICS §13). */
+    val appVolume: Int = 100,
+    /** "Volume up to 200%" (Settings). */
+    val volumeBoost: Boolean = false,
 ) {
     fun positionNow(now: Long = SystemClock.elapsedRealtime()): Long {
         val position = if (isPlaying) positionMs + (now - at) else positionMs
@@ -64,4 +68,9 @@ interface PlayerRemote {
     fun setTimer(minutes: Int)
 
     fun cancelTimer()
+
+    /** Moves the app volume slider; [save] when the user lets go. */
+    fun setVolume(percent: Int, save: Boolean)
+
+    fun setVolumeBoost(on: Boolean)
 }

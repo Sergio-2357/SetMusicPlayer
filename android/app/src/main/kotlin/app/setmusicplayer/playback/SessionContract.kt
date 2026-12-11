@@ -31,7 +31,16 @@ object SessionContract {
     const val ARG_MODE = "mode"
     const val ARG_MINUTES = "minutes"
 
-    val commands = listOf(PLAY_LIST, PLAY_EXPR, SET_MODE, SET_TIMER, CANCEL_TIMER, GET_STATE).map { SessionCommand(it, Bundle.EMPTY) }
+    /** The app volume slider (SEMANTICS §13): ARG_PERCENT, ARG_SAVE (the user let go). */
+    const val SET_VOLUME = "app.setmusicplayer.SET_VOLUME"
+
+    /** "Volume up to 200%": ARG_ON. */
+    const val SET_VOLUME_BOOST = "app.setmusicplayer.SET_VOLUME_BOOST"
+    const val ARG_PERCENT = "percent"
+    const val ARG_SAVE = "save"
+    const val ARG_ON = "on"
+
+    val commands = listOf(PLAY_LIST, PLAY_EXPR, SET_MODE, SET_TIMER, CANCEL_TIMER, SET_VOLUME, SET_VOLUME_BOOST, GET_STATE).map { SessionCommand(it, Bundle.EMPTY) }
 
     // Session extras: the mode and the sleep timer, sent whenever they change.
     private const val EXTRA_MODE = "mode"
@@ -39,6 +48,8 @@ object SessionContract {
     private const val EXTRA_TIMER_REMAINING = "timerRemainingMs"
     private const val EXTRA_TIMER_COUNTING = "timerCounting"
     private const val EXTRA_TIMER_AT = "timerAt"
+    private const val EXTRA_VOLUME = "appVolume"
+    private const val EXTRA_VOLUME_BOOST = "volumeBoost"
 
     // ...and what is playing. The screens read this, not the MediaController's own
     // player state, which the controller can hold back while it waits on a command.
@@ -61,11 +72,20 @@ object SessionContract {
         val at: Long,
     )
 
-    data class Extras(val mode: PlayMode, val lastTimerMinutes: Int, val timer: TimerInfo?, val now: NowPlaying? = null)
+    data class Extras(
+        val mode: PlayMode,
+        val lastTimerMinutes: Int,
+        val timer: TimerInfo?,
+        val now: NowPlaying? = null,
+        val appVolume: Int = AppVolume.DEFAULT,
+        val volumeBoost: Boolean = false,
+    )
 
     fun toBundle(extras: Extras) = Bundle().apply {
         putString(EXTRA_MODE, extras.mode.json)
         putInt(EXTRA_LAST_MINUTES, extras.lastTimerMinutes)
+        putInt(EXTRA_VOLUME, extras.appVolume)
+        putBoolean(EXTRA_VOLUME_BOOST, extras.volumeBoost)
         extras.timer?.let {
             putLong(EXTRA_TIMER_REMAINING, it.remainingMs)
             putBoolean(EXTRA_TIMER_COUNTING, it.counting)
@@ -85,6 +105,8 @@ object SessionContract {
     fun fromBundle(bundle: Bundle): Extras = Extras(
         mode = bundle.getString(EXTRA_MODE)?.let { runCatching { PlayMode.fromJson(it) }.getOrNull() } ?: PlayMode.IN_ORDER,
         lastTimerMinutes = bundle.getInt(EXTRA_LAST_MINUTES, 30),
+        appVolume = bundle.getInt(EXTRA_VOLUME, AppVolume.DEFAULT),
+        volumeBoost = bundle.getBoolean(EXTRA_VOLUME_BOOST),
         timer = if (bundle.containsKey(EXTRA_TIMER_REMAINING)) {
             TimerInfo(bundle.getLong(EXTRA_TIMER_REMAINING), bundle.getBoolean(EXTRA_TIMER_COUNTING), bundle.getLong(EXTRA_TIMER_AT))
         } else {

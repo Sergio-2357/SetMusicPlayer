@@ -6,6 +6,7 @@ import android.os.Handler
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import android.media.audiofx.LoudnessEnhancer
 
 /** [AudioOutput] on ExoPlayer; reports the player's events back to the engine. */
 class ExoOutput(private val player: ExoPlayer) : AudioOutput {
@@ -58,8 +59,30 @@ class ExoOutput(private val player: ExoPlayer) : AudioOutput {
 
     override fun pause() = player.pause()
 
+    /** Only while the volume is above 100 % (ExoPlayer's own volume stops at 1). */
+    private var enhancer: LoudnessEnhancer? = null
+    private var enhancerSession = 0
+
     override fun setVolume(volume: Float) {
-        player.volume = volume
+        val boost = AppVolume.boostMillibels(volume)
+        player.volume = volume.coerceAtMost(1f)
+        if (boost == 0) {
+            enhancer?.release()
+            enhancer = null
+            return
+        }
+        try {
+            val session = player.audioSessionId
+            if (enhancer == null || enhancerSession != session) {
+                enhancer?.release()
+                enhancer = LoudnessEnhancer(session).also { it.enabled = true }
+                enhancerSession = session
+            }
+            enhancer?.setTargetGain(boost)
+        } catch (e: RuntimeException) {
+            // No loudness effect on this device: stay at 100 %.
+            enhancer = null
+        }
     }
 
     override val playWhenReady: Boolean get() = player.playWhenReady

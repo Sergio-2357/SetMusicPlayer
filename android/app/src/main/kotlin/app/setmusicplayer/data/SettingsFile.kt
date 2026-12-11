@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -19,6 +20,10 @@ data class Settings(
     val syncEnabled: Boolean = false,
     /** When the last sync finished successfully (ms), or 0. */
     val lastSyncAt: Long = 0,
+    /** The app volume slider, in percent (SEMANTICS §13). */
+    val appVolume: Int = 100,
+    /** "Volume up to 200%": the slider goes to 200 instead of 100. */
+    val volumeBoost: Boolean = false,
 ) {
     fun toJson() = JsonObject(
         mapOf(
@@ -27,6 +32,8 @@ data class Settings(
             "lastTimerMinutes" to JsonPrimitive(lastTimerMinutes),
             "syncEnabled" to JsonPrimitive(syncEnabled),
             "lastSyncAt" to JsonPrimitive(lastSyncAt),
+            "appVolume" to JsonPrimitive(appVolume),
+            "volumeBoost" to JsonPrimitive(volumeBoost),
         ),
     )
 
@@ -36,6 +43,9 @@ data class Settings(
             lastTimerMinutes = o["lastTimerMinutes"]?.jsonPrimitive?.int?.takeIf { it >= 1 } ?: 30,
             syncEnabled = o["syncEnabled"]?.jsonPrimitive?.booleanOrNull ?: false,
             lastSyncAt = o["lastSyncAt"]?.jsonPrimitive?.longOrNull ?: 0,
+            volumeBoost = o["volumeBoost"]?.jsonPrimitive?.booleanOrNull ?: false,
+            appVolume = (o["appVolume"]?.jsonPrimitive?.intOrNull ?: 100)
+                .coerceIn(0, if (o["volumeBoost"]?.jsonPrimitive?.booleanOrNull == true) 200 else 100),
         )
     }
 }

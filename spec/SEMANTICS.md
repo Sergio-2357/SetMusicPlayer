@@ -286,3 +286,27 @@ in use: "Gym" + "Gym" → "Gym 1", "Gym 2". Playlists are renamed with
 `playlist.rename`, songs with `song.rename`. Groups are processed in sorted
 order of their key. The renames depend only on the merged library, so every
 device that sees the clash proposes the same names, and the registers converge.
+
+## 13. App volume
+
+A volume slider in the app, **0–100 %** (or **0–200 %** with the *Volume up to
+200%* setting on). It multiplies the device's own volume, for fine control at
+low volumes where each device step is a big jump. It is local to each device
+(`settings.json`, FORMAT §7) and never synced.
+
+Slider percent $s$ (an integer) gives the gain $g$:
+
+$$
+g(s) = \begin{cases} \left(\dfrac{s}{100}\right)^2 & 0 \le s \le 100 \\[4pt] \dfrac{s}{100} & 100 < s \le 200 \end{cases}
+$$
+
+The square makes the lower half of the slider fine-grained (50 % is a quarter
+of the loudness); above 100 % the boost is linear, so 200 % doubles the
+amplitude (about +6 dB, $2000\log_{10} g$ millibels on Android).
+
+- **Output volume** $= g \times f$, where $f$ is the sleep timer's fade factor
+  (§8: linear from 1 to 0 while `Fading`, otherwise 1). The fade multiplies the
+  app volume; it never replaces it, and restoring the volume restores $g$.
+- While the slider is dragged the volume changes live; it is saved when the
+  finger lifts.
+- Turning the setting off clamps a saved value above 100 down to 100.
