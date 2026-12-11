@@ -8,6 +8,7 @@ import app.setmusicplayer.core.HlcClock
 import app.setmusicplayer.core.LibraryState
 import app.setmusicplayer.core.LibraryView
 import app.setmusicplayer.core.Merge
+import app.setmusicplayer.core.Op
 import app.setmusicplayer.core.RandomSource
 import app.setmusicplayer.core.SecureRandomSource
 import app.setmusicplayer.data.DeviceInfo
@@ -103,6 +104,36 @@ class LibraryStore(
     }
 
     val deviceId: String get() = device.deviceId
+
+    // --- sync (SYNC §3): the sync engine's only way in -------------------------------------------
+
+    /** Local ops not yet uploaded, oldest first. */
+    suspend fun pendingOps(): List<Op> = withContext(dispatcher) { outbox.readAll() }
+
+    /** Removes the first [count] outbox ops once they are safely on Drive. */
+    suspend fun markPushed(count: Int) = withContext(dispatcher) { outbox.removeFirst(count) }
+
+    /** Merges another device's ops. Applying an op twice is harmless. */
+    suspend fun mergeRemote(ops: List<Op>) = withContext(dispatcher) {
+        if (ops.isEmpty()) return@withContext
+        Merge.applyAll(state, ops)
+        ops.forEach { clock.observe(it.c) }
+        publish()
+        scheduleSave()
+    }
+
+    /** Merges another device's snapshot (catching up after its old ops were deleted). */
+    suspend fun mergeSnapshot(other: LibraryState) = withContext(dispatcher) {
+        Merge.state(state, other)
+        publish()
+        scheduleSave()
+    }
+
+    /** A copy of the full state, for this device's snapshot. */
+    suspend fun snapshot(): LibraryState = withContext(dispatcher) { Merge.copy(state) }
+
+    /** The latest clock value this device has seen (for devices/<id>.json). */
+    suspend fun clockNow(): String = withContext(dispatcher) { clock.last }
 
     private fun publish() {
         _view.value = LibraryView(state)
