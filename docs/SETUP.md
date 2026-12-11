@@ -32,7 +32,11 @@ created itself** (the `SetMusicPlayer` folder), nothing else in your Drive.
    Because the app only asks for `drive.file`, Google does not need to review
    it.
 
-## 4. Register the Android app
+## 4. Register the apps
+
+Each kind of device needs its own client in the same project.
+
+### 4a. Android
 
 1. Open **Clients** and click **Create client**.
 2. Application type: **Android**.
@@ -48,10 +52,22 @@ created itself** (the `SetMusicPlayer` folder), nothing else in your Drive.
 5. Click **Create**. Nothing needs to be copied into the app: Google recognises
    it by package name and fingerprint.
 
-The PC version will need a second client of type **Desktop app** in the same
-project; its instructions come with milestone 6.
+### 4b. PC
 
-## 5. Sign in on the phone
+1. Open **Clients** again and click **Create client**.
+2. Application type: **Desktop app**. Name: `SetMusicPlayer PC`. Click
+   **Create**.
+3. In the dialog that appears, click **Download JSON**. (Later: open the
+   client and use the download button next to its secret.)
+4. Rename the downloaded file (`client_secret_….json`) to `client_secret.json`
+   and move it to `%APPDATA%\SetMusicPlayer` (paste that into the Explorer
+   address bar). The folder exists once the PC program has run once.
+
+Keep that file on your PC only: don't share it or put it in the repository.
+
+## 5. Sign in
+
+### On the phone
 
 1. Install the latest APK ([`INSTALL.md`](INSTALL.md)).
 2. In the app: **Playlists** tab → **⋮** → **Settings** → turn on
@@ -72,6 +88,18 @@ title and artist. Rename them afterwards as you like (spec/SEMANTICS.md §12).
 Turning the switch off signs out on this phone; everything on the phone and in
 Drive stays.
 
+### On the PC
+
+1. Start SetMusicPlayer on the PC ([`INSTALL.md`](INSTALL.md)) and open the page.
+2. **Playlists** → **⋮** → **Settings** → turn on **Google Drive sync**.
+3. A browser tab opens: choose the account from step 1 and allow access to Drive.
+   The tab then says you can close it.
+
+The PC downloads every song in the library into its music folder and uploads
+its own songs, one at a time, while the program runs. The status under the
+switch shows the last sync, or the error if one failed. Turning the switch off
+signs out on this PC; everything on the PC and in Drive stays.
+
 ## Troubleshooting
 
 | What you see | Why, and what to do |
@@ -79,4 +107,8 @@ Drive stays.
 | "Google sign-in failed" right away | The Android client (step 4) is missing, or its package name or SHA-1 has a typo. It can take a few minutes after creating it. |
 | The sign-in screen says the app is not verified or blocked | The account you chose is not the one that owns the project, or the app is still in *Testing*: publish it (step 3.5). |
 | "Sign in again" after a week | The project is still in *Testing*: publish it (step 3.5), then sign in again. |
+| PC: "Put the Desktop client file at …" | `client_secret.json` (step 4b) is missing, or not in the folder the message names. |
+| PC: "… is not a Desktop app client" | The file is from another kind of client. Create a **Desktop app** client (step 4b) and download its JSON. |
+| PC: the browser tab never opens, or sign-in times out | The switch turns itself off after 5 minutes without an answer. Turn it on again and finish in the tab that opens. A default browser must be set. |
+| "Update SetMusicPlayer on this device to keep syncing" | Another device wrote a newer data format. Update this device's app; nothing is lost while it waits. |
 | "Sync failed, will retry" | Usually no connection; it retries on its own. The message under it shows Drive's answer. |

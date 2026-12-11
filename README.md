@@ -12,8 +12,9 @@ symmetric difference).
 
 ## Install
 
-The Android app is ready to try: see [`docs/INSTALL.md`](docs/INSTALL.md)
-(APK in [`dist/`](dist)). The PC version is not built yet (milestone 6).
+Both versions are ready to try: see [`docs/INSTALL.md`](docs/INSTALL.md).
+Android: the APK in [`dist/`](dist). PC (Windows, Python 3.11+): install the
+requirements in `desktop/`, then run `python start_setmusicplayer.pyw --open`.
 
 ## Status
 
@@ -34,6 +35,16 @@ The Android app is ready to try: see [`docs/INSTALL.md`](docs/INSTALL.md)
   sync on Android. Songs and playlists sync through a `SetMusicPlayer` folder in
   your Drive; audio is uploaded once and downloaded on other devices, reusing
   a copy already on the device. Setup: [`docs/SETUP.md`](docs/SETUP.md).
+- **Milestone 6 (done, sync not yet tried with a real Drive account):** the PC
+  version. A local server (127.0.0.1 only, one instance) with a web page laid
+  out like the phone app: the same tabs, playlists and dynamic playlists, search,
+  drag & drop reordering, play modes and sleep timer. Songs come from one music
+  folder; dropping files on the page copies them there. Google Drive sync is the
+  same as on Android (switch in Settings, off by default).
+- **Milestone 7 (PC part done):** start with Windows from the Startup folder,
+  PC install steps, and the PC's Google client in `docs/SETUP.md`. Changes the
+  phone app may need for full compatibility:
+  [`docs/MOBILE_CHANGES.md`](docs/MOBILE_CHANGES.md).
 
 ## Running the tests
 
@@ -51,5 +62,5 @@ cd android && ./gradlew :app:assembleDebug
 ```
 
 ```bash
-cd desktop && python -m pytest
+cd desktop && python -m pytest && ruff check .
 ```

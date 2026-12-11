@@ -62,19 +62,91 @@ The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
 
 ## Desktop (PC)
 
-**Not ready yet.** The PC version (a small local server with a web page that
-looks like the phone app, started from the Windows Startup folder) is
-milestone 6. So far only its shared logic exists in `desktop/`, which has
-nothing to open or click.
+The PC version is a small program that runs in the background and shows a web
+page that looks like the phone app, at <http://localhost:8765>. It only accepts
+connections from this PC. There is no login.
 
-What you can prepare already: install **Python 3.11 or newer** from
-python.org, ticking **Add python.exe to PATH**. The PC version will need nothing
-else. Step-by-step setup instructions will be added here with milestone 7.
+### 1. Install Python
 
-To check that the shared logic runs on your PC (developers only):
+Install **Python 3.11 or newer** from python.org. In the installer, tick
+**Add python.exe to PATH**.
+
+### 2. Get the files
+
+Download the repository (on github.com: **Code** → **Download ZIP**, or
+`git clone`) and put it somewhere permanent, for example
+`C:\Users\<you>\SetMusicPlayer`. The PC program is the `desktop` folder inside it.
+
+### 3. Install what it needs (once)
+
+Open a terminal (**Start** → type `cmd`), go to the `desktop` folder and run:
+
+```
+cd C:\Users\<you>\SetMusicPlayer\desktop
+python -m pip install -r requirements.txt
+```
+
+### 4. Start it
+
+```
+python start_setmusicplayer.pyw --open
+```
+
+It opens the page in your browser. The program keeps running in that terminal;
+closing the terminal stops it. Starting it a second time does nothing but open
+the page (`--open`): only one copy ever runs.
+
+### 5. Start it with Windows (recommended)
+
+1. Press **Win+R**, type `shell:startup`, press Enter. A folder opens.
+2. Right-click in it → **New** → **Shortcut**. As the location, enter
+   `pythonw "C:\Users\<you>\SetMusicPlayer\desktop\start_setmusicplayer.pyw"`
+   (with your path), and name it `SetMusicPlayer`.
+
+`pythonw` runs it without a window. From the next sign-in on it runs in the
+background; open <http://localhost:8765> whenever you want music (bookmark it).
+To stop it, end **pythonw.exe** in Task Manager.
+
+### Your music folder
+
+Only songs in the **music folder** count, including its subfolders. By default
+that is `C:\Users\<you>\Music\SetMusicPlayer`, created on the first start.
+Change it on the page: **Playlists** → **⋮** → **Settings** → **Music folder**.
+
+- Songs you put in the folder yourself show up under **New** within 30 seconds.
+  Add them to *All songs* or a playlist from there.
+- Dropping audio files on the page, or **All songs** → **Add songs**, copies
+  them into the music folder and adds them to *All songs*. A song that is
+  already in the library is not stored twice.
+- Deleting a song only removes it from the library. A file you put in the
+  folder yourself is never deleted.
+
+### Google Drive sync (optional)
+
+Follow [`SETUP.md`](SETUP.md) once (step 4 has a part for the PC), then turn it
+on in **Settings** → **Google Drive sync**. Sync is off until you do.
+
+### Where things are kept
+
+- Library, settings and the sync sign-in: `%APPDATA%\SetMusicPlayer`
+  (paste it into the Explorer address bar).
+- `config.json` there holds the port (8765) and the music folder.
+- Log: `%APPDATA%\SetMusicPlayer\logs\app.log`. Look there if the page
+  doesn't open.
+
+### Updating
+
+Stop the program (Task Manager → **pythonw.exe**), replace the `desktop`
+folder with the new one, run `python -m pip install -r requirements.txt`
+again, and start it. Your library, playlists and music folder are kept.
+
+### For developers
 
 ```
 cd desktop
-pip install pytest
+python -m pip install -r requirements.txt pytest ruff
 python -m pytest
+ruff check .
 ```
+
+`tests/test_web_spec.py` also needs node to check the page's timer and search.

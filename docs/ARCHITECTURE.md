@@ -223,57 +223,75 @@ on the same single thread, so there are no locks or races.
 
 ```
 desktop/
-  start_setmusicplayer.pyw     launcher for the Startup folder
-  requirements.txt             fastapi, uvicorn, httpx, google-auth, google-auth-oauthlib, mutagen
+  start_setmusicplayer.pyw     launcher (Startup folder shortcut, or `python start_setmusicplayer.pyw --open`)
+  requirements.txt             fastapi, uvicorn, httpx, google-auth, google-auth-oauthlib, mutagen, python-multipart
   setmusicplayer/
     core/                      same modules as §2
+    launcher.py                single-instance check, logging, uvicorn on 127.0.0.1, --open
     data/
-      files.py                 JsonFileStore, OutboxFile
+      paths.py                 %APPDATA%\SetMusicPlayer and the default music folder
+      files.py                 atomic JSON writes, OutboxFile
+      device.py                device.json (id, name = host name)
+      settings.py              settings.json (play mode, timer, sync switch) and config.json (port, musicFolder)
       tags.py                  mutagen → title/artist/duration
-      drive.py                 DriveApi (httpx)
-      auth.py                  OAuth loopback flow, token.json
+      drive.py                 DriveRest (httpx), port of DriveRest.kt
+      auth.py                  OAuth loopback flow (Desktop client), token.json
     library/
-      store.py                 LibraryStore (all mutations on the event loop)
-      file_index.py            files/index.json
-      watcher.py               FolderWatcher: rescans the music folder every 30 s
+      store.py                 LibraryStore: commands → ops → outbox → state → view (all mutations on the event loop)
+      file_index.py            files/index.json: path → songId, size, mtime
+      music_folder.py          the music folder: listing, safe names, atomic copies in
+      watcher.py               FolderWatcher: rescans the music folder every 30 s; its lock guards the folder
       importer.py              dropped uploads → (already present? just mark) else copy into the music folder → mark
+      catalog.py               view + file index → what the page shows (songs, New, playlists, playable files)
     sync/
-      engine.py                SyncEngine (same steps as Android)
-      scheduler.py             30 s pull loop + 3 s debounced push
+      drive.py                 the Drive interface the engine needs (port of Drive.kt)
+      state.py                 sync.json
+      engine.py                SyncEngine (same steps as SyncEngine.kt)
+      audio.py                 AudioSync (same steps as AudioSync.kt)
+      controller.py            sync switch, sign-in, 30 s loop + 3 s debounced push, visible errors
     server/
-      app.py                   FastAPI app factory, startup/shutdown of background tasks
-      api.py                   REST endpoints (§4.3)
-      events.py                Server-Sent Events: "library changed", "sync status"
-      audio.py                 /audio/{songId} streaming with HTTP Range
+      container.py             builds and starts every part above
+      app.py                   FastAPI app factory, local-only guard, static web page
+      api.py                   REST endpoints (§4.3) and /audio/{songId} with HTTP Range
+      events.py                Server-Sent Events: "library", "sync"
+      player.py                the play queue (core PlayQueue) and the saved play mode
   web/
-    index.html  style.css
-    js/ api.js  store.js  router.js  player.js  timer.js  search.js
-    js/views/ playlists.js  playlist.js  dynamicEditor.js  allSongs.js  new.js  settings.js
+    index.html  style.css  generated/ (tokens.css, icons.js from design/)
+    js/ main.js  api.js  store.js  router.js  player.js  timer.js  search.js  files.js  strings.js  ui.js
+    js/views/ common.js  playlists.js  playlist.js  dynamicEditor.js  allSongs.js  new.js  nowPlaying.js  settings.js
 ```
 
 ### 4.2 Process model
-- One Python process. uvicorn runs on `127.0.0.1:<port>` only.
-- One asyncio event loop. Blocking work (fingerprinting, tag reading, Drive
-  transfers) goes through `asyncio.to_thread`.
+- One Python process. uvicorn runs on `127.0.0.1:<port>` only (`config.json`,
+  default 8765).
+- One asyncio event loop. Every library mutation happens on it. Blocking work
+  (fingerprinting, tag reading, Drive transfers) goes through `asyncio.to_thread`.
+  The watcher's lock is shared with the importer and AudioSync, so a scan never
+  sees a file whose index entry isn't written yet.
 - **Single instance:** if the port is already taken by SetMusicPlayer (checked
   with `GET /api/ping`), the launcher exits quietly.
 - Logs go to `%APPDATA%\SetMusicPlayer\logs\app.log`, rotating at 1 MB × 3.
 - The launcher never opens a browser at Windows startup. Run by hand with
   `--open`, it opens `http://localhost:<port>`.
+- **Local only:** requests must use the host `127.0.0.1` or `localhost`, and
+  every request that changes something must carry the header
+  `X-SetMusicPlayer: 1`. Other web sites can't send that header without a
+  CORS preflight, which is never allowed, and DNS rebinding fails the host check.
 
 ### 4.3 HTTP API (the web page's only access to data)
 
 | Method & path | Purpose |
 |---|---|
 | `GET /api/ping` | liveness and instance check |
-| `GET /api/library` | effective library: songs, playlists (with evaluated song ids and broken flags), candidates |
+| `GET /api/library` | effective library: songs, All songs, New, playlists (evaluated song ids, broken flag, formula, `usedBy`, `dependents`), scan progress, music folder |
 | `GET /api/events` | SSE stream: `library`, `sync` events → the page refetches |
-| `POST /api/commands` | `{"type": "addSongs", ...}`, one endpoint mapping 1:1 to core commands |
-| `POST /api/upload` | multipart drag & drop → import and mark |
-| `GET /api/queue?playlist=&mode=&start=&seed=` | queue built by core `QueueBuilder` |
+| `POST /api/commands` | `{"type": "addSongs", ...}`, one endpoint mapping 1:1 to core commands; errors are core's `CommandError` (409) |
+| `POST /api/upload` | multipart `files` (drag & drop, "Add songs") → import and mark |
+| `GET /api/queue`, `POST /api/queue` `{list, start}` | current queue; start playing a list (core `PlayQueue`) |
+| `POST /api/queue/next`, `/previous`, `/ended`, `PUT /api/queue/mode` | queue steps and play mode |
 | `GET /audio/{songId}` | audio stream (Range support) |
-| `GET /api/auth/status`, `POST /api/auth/login`, `POST /api/auth/logout` | Google sign-in |
-| `GET/PUT /api/settings` | play mode, last timer minutes, watch folder |
+| `GET /api/sync`, `POST /api/sync/on`, `/off`, `/now`, `/signin` | sync switch, Google sign-in, status and last error |
+| `GET/PUT /api/settings` | play mode, last timer minutes, music folder |
 
 There is one command endpoint instead of one route per action. Adding a
 command to core makes it available to the page with no new route.
@@ -282,11 +300,16 @@ command to core makes it available to the page with no new route.
 - Plain ES modules, no framework, no build. `store.js` keeps the last
   `/api/library` response and notifies views. `router.js` is a hash router
   (`#/playlists`, `#/playlist/<id>`, …).
-- `player.js` drives a single `<audio>` element from a queue fetched from the
-  server. When the mode changes, it asks for a new queue starting at the current song.
-- `timer.js` implements SEMANTICS §8 directly (about 60 lines). The fade uses
-  `audio.volume`.
-- Reordering uses native HTML5 drag & drop and sends a `moveSong` command.
+- `player.js` drives a single `<audio>` element. The server decides the queue
+  (core `PlayQueue`); the page asks for the next or previous song. "Previous"
+  more than 5 s into a song restarts it.
+- `timer.js` and `search.js` are direct ports of core `timer.py` and
+  `search.py`. `tests/test_web_spec.py` runs `spec/testcases/timer.json` and
+  `search.json` against them (with node). The fade uses `audio.volume`.
+- Reordering uses native HTML5 drag & drop on the row's handle and sends a
+  `moveSong` command.
+- The page derives no library rules itself: what can be deleted (`usedBy`) and
+  which playlists can't be used in a formula (`dependents`) come from the server.
 
 ## 5. Shared test cases
 
