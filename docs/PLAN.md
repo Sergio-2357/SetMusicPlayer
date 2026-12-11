@@ -191,10 +191,18 @@ and extension checklists.
 - **Cover art.** Show the image embedded in audio files (e.g. the ID3 `APIC`
   picture in .mp3). The Android app currently shows no images at all. Covers
   must also sync between devices (phone ↔ PC) through Drive.
-- **App volume (last, after everything else).** A separate volume slider in the
+- **Materialize a dynamic playlist.** Turn a dynamic playlist into a normal one
+  holding the songs it has right now (a snapshot; later changes to its sources
+  no longer affect it).
+- **Temporary playlist.** Play a set combination (e.g. the union of two
+  playlists) without saving a dynamic playlist: it exists only as the current
+  play queue and is gone when something else is played.
+- **App volume.** A separate volume slider in the
   app that multiplies the phone's own volume, for fine control at low volumes
   (where each phone volume step is a big jump). Applied as the player's volume;
   the sleep timer's fade must multiply with it, not replace it.
+- **Home-screen widget (the very last feature).** Shows the current song with
+  play/pause (and next/previous), like Xiaomi's own music player widget.
 
 ## 9. Not included (possible later, only on request)
 
