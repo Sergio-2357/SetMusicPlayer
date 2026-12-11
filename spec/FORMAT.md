@@ -225,6 +225,7 @@ state changes, on every device. Every op has `t` (type) and `c` (HLC).
 |---|---|---|
 | `song.mark` | `song`, `meta` | marked := true; meta := meta |
 | `song.unmark` | `song` | marked := false; unmarkedAt := max(unmarkedAt, c) |
+| `song.rename` | `song`, `title` | title := title (a register that overrides `meta.title`; SEMANTICS §12) |
 | `playlist.create` | `pl`, `kind`, `name`, `expr?` | creates the playlist |
 | `playlist.rename` | `pl`, `name` | name := name |
 | `playlist.delete` | `pl` | deleted := true |

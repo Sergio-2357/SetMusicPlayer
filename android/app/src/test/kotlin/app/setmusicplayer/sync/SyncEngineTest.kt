@@ -66,6 +66,20 @@ class SyncEngineTest {
     }
 
     @Test
+    fun `same-named playlists from two devices are numbered, none deleted`() {
+        val phone = Device("phone", 1)
+        val pc = Device("pc", 2)
+        phone.run(Command.CreateStaticPlaylist("Gym"))
+        pc.run(Command.CreateStaticPlaylist("Gym"))
+        phone.sync()
+        pc.sync() // sees both, renames, and (next round) pushes the renames
+        pc.sync()
+        phone.sync()
+        assertEquals(listOf("Gym 1", "Gym 2"), phone.names())
+        assertEquals(listOf("Gym 1", "Gym 2"), pc.names())
+    }
+
+    @Test
     fun `a lost upload answer only causes a harmless duplicate`() {
         val phone = Device("phone", 1)
         val pc = Device("pc", 2)

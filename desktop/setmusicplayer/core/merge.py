@@ -25,6 +25,7 @@ from .model import (
     Register,
     SongMark,
     SongRecord,
+    SongRename,
     SongUnmark,
 )
 
@@ -79,6 +80,9 @@ def apply_op(state: LibraryState, op: Op) -> None:
         song = state.songs.setdefault(op.song, SongRecord())
         song.marked = merge_reg(song.marked, Register(False, op.c))
         song.unmarked_at = _max_clock(song.unmarked_at, op.c)
+    elif isinstance(op, SongRename):
+        song = state.songs.setdefault(op.song, SongRecord())
+        song.title = merge_reg(song.title, Register(op.title, op.c))
     elif isinstance(op, PlaylistCreate):
         pl = state.playlists.setdefault(op.pl, PlaylistRecord())
         _merge_kind(pl, op.kind, op.c)
@@ -124,6 +128,7 @@ def merge_state(into: LibraryState, other: LibraryState) -> None:
         dst.meta = merge_reg(dst.meta, src.meta, encode_meta)
         dst.marked = merge_reg(dst.marked, src.marked)
         dst.unmarked_at = _max_clock(dst.unmarked_at, src.unmarked_at)
+        dst.title = merge_reg(dst.title, src.title)
     for pl_id, src_pl in other.playlists.items():
         dst_pl = into.playlists.setdefault(pl_id, PlaylistRecord())
         _merge_kind(dst_pl, src_pl.kind, src_pl.created_at)

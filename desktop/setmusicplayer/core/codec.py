@@ -32,6 +32,7 @@ from .model import (
     SongMark,
     SongMeta,
     SongRecord,
+    SongRename,
     SongUnmark,
 )
 
@@ -177,6 +178,8 @@ def encode_state(state: LibraryState) -> dict[str, Json]:
             s["marked"] = _enc_reg(rec.marked, _identity)
         if rec.unmarked_at is not None:
             s["unmarkedAt"] = rec.unmarked_at
+        if rec.title is not None:
+            s["title"] = _enc_reg(rec.title, _identity)
         songs[song_id] = s
     playlists: dict[str, Json] = {}
     for pl_id, rec in state.playlists.items():
@@ -217,6 +220,8 @@ def decode_state(value: Json) -> LibraryState:
             rec.marked = _dec_reg(sj["marked"], lambda v: _bool(v, "marked"), "marked")
         if sj.get("unmarkedAt") is not None:
             rec.unmarked_at = _hlc(sj["unmarkedAt"], "unmarkedAt")
+        if "title" in sj:
+            rec.title = _dec_reg(sj["title"], lambda v: _strv(v, "title"), "title")
         state.songs[song_id] = rec
     for pl_id, pj in _obj(obj.get("playlists", {}), "playlists").items():
         pj = _obj(pj, "playlist")
@@ -264,6 +269,8 @@ def encode_op(op: Op) -> dict[str, Json]:
         out.update(song=op.song, meta=encode_meta(op.meta))
     elif isinstance(op, SongUnmark):
         out.update(song=op.song)
+    elif isinstance(op, SongRename):
+        out.update(song=op.song, title=op.title)
     elif isinstance(op, PlaylistCreate):
         out.update(pl=op.pl, kind=op.kind, name=op.name)
         if op.expr is not None:
@@ -291,6 +298,8 @@ def decode_op(value: Json) -> Op:
         return SongMark(c, _str(o, "song"), decode_meta(o.get("meta")))
     if t == "song.unmark":
         return SongUnmark(c, _str(o, "song"))
+    if t == "song.rename":
+        return SongRename(c, _str(o, "song"), _str(o, "title"))
     if t == "playlist.create":
         kind = _kind(o.get("kind"))
         expr = decode_expr(o["expr"]) if o.get("expr") is not None else None

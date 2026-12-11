@@ -257,3 +257,24 @@ return z ^ (z >>> 31)          (all arithmetic mod 2^64)
 - **Playlist id:** `(nextU64() << 64) | nextU64()`, written as 26 Crockford
   base32 digits, most significant first.
 - **Device id:** 10 × `"abcdefghijklmnopqrstuvwxyz0123456789"[nextInt(36)]`.
+
+## 12. Name clashes between devices
+
+After merging another device's changes (SYNC.md §3, step 2), a device looks
+for clashes **between devices** and numbers them. Nothing is deleted or merged.
+
+- **Playlists:** visible playlists whose names are equal after trimming and
+  lower-casing, created (`createdAt`) on at least two different devices.
+- **Songs:** marked songs (different `songId`, so different audio) whose title
+  *and* artist are equal after trimming and lower-casing, marked (`marked.c`)
+  on at least two different devices. Songs with the same audio already share
+  one `songId` and never clash.
+- Clashes made on a single device (two "Gym" playlists on the phone) are left
+  alone: the user made them on purpose.
+
+Each member of a clashing group gets " N" appended, in order of creation /
+marking clock, then id, with N counting up from 1 and skipping names already
+in use: "Gym" + "Gym" → "Gym 1", "Gym 2". Playlists are renamed with
+`playlist.rename`, songs with `song.rename`. Groups are processed in sorted
+order of their key. The renames depend only on the merged library, so every
+device that sees the clash proposes the same names, and the registers converge.

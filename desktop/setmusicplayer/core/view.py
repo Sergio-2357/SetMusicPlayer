@@ -7,6 +7,7 @@ evolving.
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass
 
 from .ids import ALL
@@ -44,6 +45,8 @@ class PlaylistInfo:
     """Dynamic playlists only."""
     members: tuple[tuple[str, str], ...]
     """Static playlists only: counted (songId, pos) pairs in playlist order."""
+    created_at: str | None = None
+    """Clock of its creation (names the device that created it)."""
 
 
 @dataclass(frozen=True)
@@ -60,9 +63,12 @@ class LibraryView:
         self.songs: dict[str, SongInfo] = {}
         for song_id, rec in state.songs.items():
             marked = rec.marked is not None and rec.marked.v is True
+            meta = rec.meta.v if rec.meta else None
+            if meta is not None and rec.title is not None:
+                meta = dataclasses.replace(meta, title=rec.title.v)
             self.songs[song_id] = SongInfo(
                 song_id,
-                rec.meta.v if rec.meta else None,
+                meta,
                 marked,
                 rec.marked.c if rec.marked else None,
             )
@@ -92,7 +98,9 @@ class LibraryView:
                 counted.sort(key=lambda sp: (sp[1], sp[0]))
                 members = tuple(counted)
             expr = rec.expr.v if (rec.kind == KIND_DYNAMIC and rec.expr) else None
-            self.playlists[pl_id] = PlaylistInfo(pl_id, rec.name.v, rec.kind, expr, members)
+            self.playlists[pl_id] = PlaylistInfo(
+                pl_id, rec.name.v, rec.kind, expr, members, rec.created_at
+            )
 
         self.playlist_order: tuple[str, ...] = tuple(
             sorted(self.playlists, key=lambda p: (normalize(self.playlists[p].name), p))

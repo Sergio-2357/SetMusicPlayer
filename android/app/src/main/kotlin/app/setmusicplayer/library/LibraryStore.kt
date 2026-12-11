@@ -4,6 +4,7 @@ import app.setmusicplayer.core.Codec
 import app.setmusicplayer.core.Command
 import app.setmusicplayer.core.CommandResult
 import app.setmusicplayer.core.Commands
+import app.setmusicplayer.core.Conflicts
 import app.setmusicplayer.core.HlcClock
 import app.setmusicplayer.core.LibraryState
 import app.setmusicplayer.core.LibraryView
@@ -127,6 +128,12 @@ class LibraryStore(
         Merge.state(state, other)
         publish()
         scheduleSave()
+    }
+
+    /** Numbers name clashes between devices (SEMANTICS §11); the renames sync like any edit. */
+    suspend fun resolveConflicts() {
+        val view = _view.value ?: return
+        for (command in Conflicts.resolve(view)) execute(command)
     }
 
     /** A copy of the full state, for this device's snapshot. */

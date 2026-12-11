@@ -46,6 +46,8 @@ class SyncEngine(
             if (!s.bootstrapped) s = bootstrap(s)
             s = push(s)
             s = pull(s)
+            // Both sides may have had a "Gym": number them now; pushed next round.
+            library.resolveConflicts()
             audio?.let { s = save(s.copy(driveSongs = it.run(s.folders.getValue("songs"), s.driveSongs))) }
             s = compact(s)
             if (now() - s.deviceWrittenAt > HOUR_MS) s = writeDevice(s)

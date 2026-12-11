@@ -73,6 +73,8 @@ class SongRecord:
     meta: Register[SongMeta] | None = None
     marked: Register[bool] | None = None
     unmarked_at: str | None = None
+    title: Register[str] | None = None
+    """A title chosen in the app (song.rename); overrides meta.title."""
 
 
 @dataclass
@@ -113,6 +115,14 @@ class SongUnmark:
     c: str
     song: str
     t = "song.unmark"
+
+
+@dataclass(frozen=True)
+class SongRename:
+    c: str
+    song: str
+    title: str
+    t = "song.rename"
 
 
 @dataclass(frozen=True)
@@ -177,6 +187,7 @@ class PlaylistMoveSong:
 Op = Union[
     SongMark,
     SongUnmark,
+    SongRename,
     PlaylistCreate,
     PlaylistRename,
     PlaylistDelete,

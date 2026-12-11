@@ -29,6 +29,7 @@ from .model import (
     Ref,
     SongMark,
     SongMeta,
+    SongRename,
     SongUnmark,
     expr_refs,
 )
@@ -90,6 +91,12 @@ class RenamePlaylist:
 
 
 @dataclass(frozen=True)
+class RenameSong:
+    song: str
+    title: str
+
+
+@dataclass(frozen=True)
 class DeletePlaylist:
     playlist: str
 
@@ -128,6 +135,7 @@ Command = Union[
     CreateDynamicPlaylist,
     SetExpression,
     RenamePlaylist,
+    RenameSong,
     DeletePlaylist,
     AddSongs,
     RemoveSong,
@@ -182,6 +190,12 @@ class Commands:
     def _RenamePlaylist(self, view: LibraryView, cmd: RenamePlaylist) -> list[Op]:
         _require(view, cmd.playlist, None)
         return [PlaylistRename(self._clock.now(), cmd.playlist, _clean_name(cmd.name))]
+
+    def _RenameSong(self, view: LibraryView, cmd: RenameSong) -> list[Op]:
+        info = view.songs.get(cmd.song)
+        if info is None or info.meta is None:
+            raise CommandError("unknown_song", song=cmd.song)
+        return [SongRename(self._clock.now(), cmd.song, _clean_name(cmd.title))]
 
     def _DeletePlaylist(self, view: LibraryView, cmd: DeletePlaylist) -> list[Op]:
         _require(view, cmd.playlist, None)
