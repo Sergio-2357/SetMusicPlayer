@@ -120,6 +120,9 @@ app/
     QueuePlayer          ForwardingPlayer: next/previous go through the engine
     AlarmTimerScheduler  exact alarm + Handler; TimerAlarmReceiver
     SessionContract      custom commands and session extras shared with the UI
+  widget/
+    PlayerWidget         home-screen widget (AppWidgetProvider, RemoteViews); the service
+                         calls show() on every song or play/pause change
   ui/
     MainActivity         single activity, bottom navigation: Playlists · All songs · New;
                          playlist screens open on top (Navigator)
@@ -184,7 +187,7 @@ on the same single thread, so there are no locks or races.
   the next one. Repeat-one uses ExoPlayer's own loop, so it has no gap. `QueuePlayer` (a
   `ForwardingPlayer`) routes next/previous from the notification to the engine.
 - App-only session commands (`SessionContract`): `PLAY_LIST(list, start)`, `PLAY_EXPR`, `SET_MODE`,
-  `SET_TIMER`, `CANCEL_TIMER`, `SET_VOLUME`, `SET_VOLUME_BOOST`. Only this app's own controller may send them. The mode and
+  `SET_TIMER`, `CANCEL_TIMER`, `SET_VOLUME`, `SET_VOLUME_BOOST`, `WIDGET_BUTTON`. Only this app's own controller may send them. The mode and
   the timer reach the screens as session extras whenever they change. The screens
   count down locally, so the service sends nothing every second.
 - **Sleep timer:** "playing" means the user wants music and nothing (a call, another
@@ -196,6 +199,12 @@ on the same single thread, so there are no locks or races.
   `SET_VOLUME_BOOST(on)` session commands; the engine sets the output volume to
   gain × fade. ExoPlayer's volume stops at 1, so `ExoOutput` adds the gain above 1
   with a `LoudnessEnhancer` on the player's audio session, created only while needed.
+- **Widget** (UI.md §5): its buttons are broadcasts to `PlayerWidget`, which opens a
+  short-lived MediaController and sends `WIDGET_BUTTON`. A controller, not an intent
+  that starts the service, so a Play that finds nothing to resume never leaves a
+  foreground service without a notification. The service saves `lastPlayed`
+  (settings.json) on each song change and pause, and on Play with nothing loaded
+  waits for the catalog (5 s at most), replays that source from that song, and seeks.
 - Audio offload is enabled where the phone supports it. Audio focus and "headphones
   unplugged" are handled by ExoPlayer.
 

@@ -205,8 +205,9 @@ and extension checklists.
   (where each phone volume step is a big jump). Applied as the player's volume;
   the sleep timer's fade must multiply with it, not replace it. A setting lets it
   go up to 200% (SEMANTICS §13).
-- **Home-screen widget (the very last feature).** Shows the current song with
-  play/pause (and next/previous), like Xiaomi's own music player widget.
+- **Home-screen widget (Android done; Android only).** 4 × 2: the song playing
+  or played last with its cover, previous / play-pause / next, like Xiaomi's own
+  music player widget. Play resumes the last song after the app was closed (UI.md §5).
 
 ## 9. Not included (possible later, only on request)
 

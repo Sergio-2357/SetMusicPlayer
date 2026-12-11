@@ -178,4 +178,79 @@ class PlaybackServiceTest {
 
         remote.disconnect()
     }
+
+    @Test
+    fun `the widget's play button resumes the song played last after the service was gone`() {
+        val container = app.container
+        container.scanner.requestScan()
+        waitFor("scan") { container.catalog.value?.newSongs?.size == 2 }
+        runBlocking {
+            for (song in container.catalog.value!!.newSongs) {
+                container.library.execute(Command.MarkSong(song.id, container.catalog.value!!.candidateMeta(song.id)!!))
+            }
+        }
+        waitFor("marked") { container.catalog.value?.allSongs?.size == 2 }
+        val second = container.catalog.value!!.allSongs[1]
+
+        fun startService(): PlaybackService {
+            val service = Robolectric.buildService(PlaybackService::class.java).create().get()
+            shadowOf(app).setComponentNameAndServiceForBindService(
+                ComponentName(app, PlaybackService::class.java),
+                service.onBind(Intent(MediaSessionService.SERVICE_INTERFACE)),
+            )
+            return service
+        }
+
+        fun press(button: String): Int {
+            // As the widget does: a short-lived controller.
+            val token = androidx.media3.session.SessionToken(app, ComponentName(app, PlaybackService::class.java))
+            val future = androidx.media3.session.MediaController.Builder(app, token).buildAsync()
+            waitFor("connected") { future.isDone }
+            val controller = future.get()
+            val result = controller.sendCustomCommand(
+                androidx.media3.session.SessionCommand(SessionContract.WIDGET_BUTTON, android.os.Bundle.EMPTY),
+                androidx.core.os.bundleOf(SessionContract.ARG_BUTTON to button),
+            )
+            waitFor("button handled") { result.isDone }
+            controller.release()
+            return result.get().resultCode
+        }
+
+        // Nothing played yet: Play has nothing to resume.
+        val first = startService()
+        assertEquals(androidx.media3.session.SessionError.ERROR_BAD_VALUE, press(SessionContract.BUTTON_PLAY_PAUSE))
+
+        val remote = MediaControllerRemote(app)
+        remote.connect()
+        waitFor("connected") { remote.isConnected }
+        remote.playList(Ids.ALL, second.id) {}
+        waitFor("playing") { remote.state.value.isPlaying }
+        remote.seekTo(1500)
+        shadowOf(Looper.getMainLooper()).idle()
+        remote.togglePlayPause()
+        waitFor("paused") { !remote.state.value.isPlaying }
+        remote.disconnect()
+        first.onDestroy()
+
+        val saved = container.settings.value.lastPlayed!!
+        assertEquals(second.id, saved.songId)
+        assertEquals(Ids.ALL, saved.list)
+        assertEquals(true, saved.positionMs >= 1500)
+
+        // A new service with nothing loaded: Play resumes that song where it was.
+        val again = startService()
+        assertEquals(androidx.media3.session.SessionResult.RESULT_SUCCESS, press(SessionContract.BUTTON_PLAY_PAUSE))
+        val exo = PlaybackService::class.java.getDeclaredField("player").apply { isAccessible = true }.get(again) as androidx.media3.exoplayer.ExoPlayer
+        assertEquals(second.id, exo.currentMediaItem?.mediaId)
+        assertEquals(true, exo.playWhenReady)
+        assertEquals(true, exo.currentPosition >= 1500)
+
+        // Play again pauses; Next moves on.
+        assertEquals(androidx.media3.session.SessionResult.RESULT_SUCCESS, press(SessionContract.BUTTON_PLAY_PAUSE))
+        assertEquals(false, exo.playWhenReady)
+        press(SessionContract.BUTTON_NEXT)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertNotEquals(second.id, exo.currentMediaItem?.mediaId)
+        again.onDestroy()
+    }
 }

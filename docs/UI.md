@@ -104,3 +104,17 @@ in [`docs/screenshots/android/`](screenshots/android) to compare with the PC pag
 | `24_settings_sync_off` | Settings with the Google Drive sync and volume boost switches |
 | `25_make_normal_confirm` | turning a dynamic playlist into a normal one |
 | `26_play_combination` | the set editor in play-only mode (temporary playlist) |
+| `27_widget` | the home-screen widget (`WidgetTest`) |
+
+## 5. Home-screen widget (Android only)
+
+A 4 × 2 widget (resizable) on the app's dark card: the cover (or the `song`
+icon), title and artist of the song **playing or played last**, and a row with
+previous / play-pause (accent circle) / next. Without anything played yet it
+reads *Nothing played yet*. Tapping the song opens the app.
+
+- The buttons work like the notification's. **Play with nothing loaded** (the
+  app was closed since) resumes the song played last, from where it stopped, in
+  the playlist (or unsaved combination) it was playing from.
+- What it needs is kept in `settings.json` → `lastPlayed` (FORMAT §7), saved on
+  every song change and pause.

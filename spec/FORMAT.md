@@ -263,7 +263,7 @@ sync/sync.json         see §7.1
 files/index.json       see §7.2
 settings.json          {"format":1, "playMode":"in_order", "lastTimerMinutes":30,
                         "syncEnabled":false, "lastSyncAt":0, "appVolume":100,
-                        "volumeBoost":false}
+                        "volumeBoost":false, "lastPlayed":{…}}
 ```
 
 PC only:
@@ -286,6 +286,11 @@ Files dropped on the page and songs downloaded from Drive are written into it
   (Unix ms, `0` = never). `appVolume` is the app volume slider in percent
   (SEMANTICS §13; default 100) and `volumeBoost` the *Volume up to 200%* switch
   (default off; while off, `appVolume` is at most 100).
+- `settings.json` (Android only): `lastPlayed` is the song playing or played
+  last, for the home-screen widget (UI.md §5): `{"songId", "title", "artist",
+  "list" | "expr", "positionMs"}`. `list` is the playlist id (or `all` / `new`)
+  it was played from; `expr` instead holds an unsaved combination as FORMAT
+  §4.1 JSON text. Absent until something has played.
 - `device.json`: older Android builds also wrote `nextSeq`; it is ignored
   (`sync.json`'s `lastSeq` replaced it).
 

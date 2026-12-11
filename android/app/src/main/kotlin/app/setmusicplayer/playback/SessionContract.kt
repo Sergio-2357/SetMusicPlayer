@@ -40,7 +40,17 @@ object SessionContract {
     const val ARG_SAVE = "save"
     const val ARG_ON = "on"
 
-    val commands = listOf(PLAY_LIST, PLAY_EXPR, SET_MODE, SET_TIMER, CANCEL_TIMER, SET_VOLUME, SET_VOLUME_BOOST, GET_STATE).map { SessionCommand(it, Bundle.EMPTY) }
+    /**
+     * A home-screen widget button (ARG_BUTTON). Unlike the standard commands, Play
+     * also works with nothing loaded: it resumes the song played last.
+     */
+    const val WIDGET_BUTTON = "app.setmusicplayer.WIDGET_BUTTON"
+    const val ARG_BUTTON = "button"
+    const val BUTTON_PLAY_PAUSE = "playPause"
+    const val BUTTON_NEXT = "next"
+    const val BUTTON_PREVIOUS = "previous"
+
+    val commands = listOf(PLAY_LIST, PLAY_EXPR, SET_MODE, SET_TIMER, CANCEL_TIMER, SET_VOLUME, SET_VOLUME_BOOST, WIDGET_BUTTON, GET_STATE).map { SessionCommand(it, Bundle.EMPTY) }
 
     // Session extras: the mode and the sleep timer, sent whenever they change.
     private const val EXTRA_MODE = "mode"

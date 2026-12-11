@@ -96,6 +96,8 @@
     <string name="new_dynamic_playlist">New dynamic playlist</string>
     <string name="edit_dynamic_playlist">Edit dynamic playlist</string>
     <string name="edit_sets">Edit sets</string>
+    <string name="widget_description">The song played last, with previous, play and next</string>
+    <string name="widget_nothing_played">Nothing played yet</string>
     <string name="app_volume">App volume</string>
     <string name="percent">%1$d%%</string>
     <string name="volume_boost_title" formatted="false">Volume up to 200%</string>

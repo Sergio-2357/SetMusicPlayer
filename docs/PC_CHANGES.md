@@ -102,3 +102,8 @@ Rules in SEMANTICS §13; settings fields in FORMAT §7.
 - Screenshots: `docs/screenshots/android/17_now_playing.png` and
   `24_settings_sync_off.png`.
 
+## 7. Home-screen widget (TODO item 5): nothing to do
+
+Android only (UI.md §5). Its `lastPlayed` field in `settings.json` (FORMAT §7)
+is Android-only too; the PC needs no change.
+

@@ -22,8 +22,20 @@ import app.setmusicplayer.R
 import app.setmusicplayer.core.PlayMode
 import app.setmusicplayer.core.SecureRandomSource
 import app.setmusicplayer.ui.MainActivity
+import app.setmusicplayer.data.LastPlayed
+import app.setmusicplayer.widget.PlayerWidget
+import app.setmusicplayer.widget.WidgetState
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The only place audio plays (ARCHITECTURE §3.4). Keeps playing with the app
@@ -34,6 +46,13 @@ class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private lateinit var engine: PlaybackEngine
     private var session: MediaSession? = null
+    private val container get() = (application as App).container
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** Where the queue came from: a playlist id, or a combination not saved (JSON text). */
+    private data class Source(val list: String?, val expr: String?)
+
+    private var source: Source? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -61,6 +80,7 @@ class PlaybackService : MediaSessionService() {
         player.addListener(
             object : Player.Listener {
                 override fun onEvents(player: Player, events: Player.Events) {
+                    if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED)) rememberLastPlayed()
                     if (events.containsAny(*NOW_PLAYING_EVENTS)) publishExtras()
                 }
             },
@@ -77,6 +97,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     private companion object {
+        /** Resuming from the widget waits this long at most for the library to load. */
+        const val RESUME_WAIT_MS = 5_000L
+
         val NOW_PLAYING_EVENTS = intArrayOf(
             Player.EVENT_MEDIA_ITEM_TRANSITION,
             Player.EVENT_TIMELINE_CHANGED,
@@ -90,6 +113,9 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
 
     override fun onDestroy() {
+        rememberLastPlayed()
+        scope.cancel()
+        PlayerWidget.show(this, PlayerWidget.lastPlayed(this))
         engine.release()
         session?.release()
         session = null
@@ -99,6 +125,70 @@ class PlaybackService : MediaSessionService() {
 
     private fun publishExtras() {
         session?.setSessionExtras(currentExtras())
+        val item = player.currentMediaItem
+        PlayerWidget.show(
+            this,
+            if (item == null) {
+                PlayerWidget.lastPlayed(this)
+            } else {
+                WidgetState(item.mediaId, item.mediaMetadata.title?.toString().orEmpty(), item.mediaMetadata.artist?.toString().orEmpty(), player.playWhenReady)
+            },
+        )
+    }
+
+    /** Saves the current song, its source and position, for the widget (settings.json). */
+    private fun rememberLastPlayed() {
+        val item = player.currentMediaItem ?: return
+        val from = source ?: return
+        val last = LastPlayed(
+            songId = item.mediaId,
+            title = item.mediaMetadata.title?.toString().orEmpty(),
+            artist = item.mediaMetadata.artist?.toString().orEmpty(),
+            list = from.list,
+            expr = from.expr,
+            positionMs = player.currentPosition.coerceAtLeast(0),
+        )
+        container.settings.update { it.copy(lastPlayed = last) }
+    }
+
+    /** A widget button. Play with nothing loaded resumes the song played last. */
+    private fun widgetButton(button: String): ListenableFuture<SessionResult> {
+        when (button) {
+            SessionContract.BUTTON_NEXT -> engine.next()
+            SessionContract.BUTTON_PREVIOUS -> engine.previous()
+            SessionContract.BUTTON_PLAY_PAUSE -> if (engine.current == null) return resume() else playPause()
+            else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_BAD_VALUE))
+        }
+        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+    }
+
+    private fun playPause() {
+        when {
+            player.playWhenReady && player.playbackState != Player.STATE_ENDED -> player.pause()
+            else -> {
+                if (player.playbackState == Player.STATE_IDLE) player.prepare()
+                if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition()
+                player.play()
+            }
+        }
+    }
+
+    /** Plays the saved song again from where it was, once the library has loaded. */
+    private fun resume(): ListenableFuture<SessionResult> {
+        val result = SettableFuture.create<SessionResult>()
+        val last = container.settings.value.lastPlayed
+        if (last == null) return Futures.immediateFuture(SessionResult(SessionError.ERROR_BAD_VALUE))
+        scope.launch {
+            withTimeoutOrNull(RESUME_WAIT_MS) { container.catalog.filterNotNull().first() }
+            val ok = when {
+                last.list != null -> playList(last.list, last.songId)
+                last.expr != null -> playExpression(last.expr, last.songId)
+                else -> false
+            }
+            if (ok && engine.current?.songId == last.songId) player.seekTo(last.positionMs)
+            result.set(SessionResult(if (ok) SessionResult.RESULT_SUCCESS else SessionError.ERROR_BAD_VALUE))
+        }
+        return result
     }
 
     /** What the screens show (SessionContract.Extras), as of now. */
@@ -121,15 +211,24 @@ class PlaybackService : MediaSessionService() {
 
     /** Plays a playlist (or All songs): its songs that have a file on this phone. */
     private fun playList(listId: String, startSongId: String?): Boolean {
-        val catalog = (application as App).container.catalog.value ?: return false
-        return engine.play(catalog.tracks(listId), startSongId)
+        val catalog = container.catalog.value ?: return false
+        return start(Source(listId, null)) { engine.play(catalog.tracks(listId), startSongId) }
     }
 
     /** Plays a combination that is not saved as a playlist; the queue is all that is left of it. */
-    private fun playExpression(exprJson: String): Boolean {
-        val catalog = (application as App).container.catalog.value ?: return false
+    private fun playExpression(exprJson: String, startSongId: String? = null): Boolean {
+        val catalog = container.catalog.value ?: return false
         val expr = runCatching { Codec.decodeExpr(Json.parseToJsonElement(exprJson)) }.getOrNull() ?: return false
-        return engine.play(catalog.tracks(expr), null)
+        return start(Source(null, exprJson)) { engine.play(catalog.tracks(expr), startSongId) }
+    }
+
+    /** Runs [play] with [from] as the source, kept only if something plays. */
+    private fun start(from: Source, play: () -> Boolean): Boolean {
+        val before = source
+        source = from
+        val ok = play()
+        if (ok) rememberLastPlayed() else source = before
+        return ok
     }
 
     private inner class Callback : MediaSession.Callback {
@@ -159,6 +258,7 @@ class PlaybackService : MediaSessionService() {
                     args.getString(SessionContract.ARG_START),
                 )
                 SessionContract.PLAY_EXPR -> playExpression(args.getString(SessionContract.ARG_EXPR) ?: return error())
+                SessionContract.WIDGET_BUTTON -> return widgetButton(args.getString(SessionContract.ARG_BUTTON) ?: return error())
                 SessionContract.SET_VOLUME -> {
                     engine.setAppVolume(args.getInt(SessionContract.ARG_PERCENT, -1).takeIf { it >= 0 } ?: return error(), args.getBoolean(SessionContract.ARG_SAVE))
                     true

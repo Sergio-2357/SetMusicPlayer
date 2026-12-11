@@ -5,12 +5,53 @@ import app.setmusicplayer.core.PlayMode
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+
+/**
+ * The song played last and where it came from, so the home-screen widget can show
+ * it and its Play button can resume it after the app was closed (docs/UI.md §5).
+ * [list] is a playlist id (or `all` / `new`); otherwise [expr] is a combination that
+ * was played without saving it, as FORMAT §4.1 JSON text.
+ */
+data class LastPlayed(
+    val songId: String,
+    val title: String,
+    val artist: String,
+    val list: String?,
+    val expr: String?,
+    val positionMs: Long,
+) {
+    fun toJson() = JsonObject(
+        buildMap {
+            put("songId", JsonPrimitive(songId))
+            put("title", JsonPrimitive(title))
+            put("artist", JsonPrimitive(artist))
+            list?.let { put("list", JsonPrimitive(it)) }
+            expr?.let { put("expr", JsonPrimitive(it)) }
+            put("positionMs", JsonPrimitive(positionMs))
+        },
+    )
+
+    companion object {
+        fun fromJson(o: JsonObject): LastPlayed? {
+            fun text(key: String) = o[key]?.jsonPrimitive?.contentOrNull
+            return LastPlayed(
+                songId = text("songId") ?: return null,
+                title = text("title").orEmpty(),
+                artist = text("artist").orEmpty(),
+                list = text("list"),
+                expr = text("expr"),
+                positionMs = o["positionMs"]?.jsonPrimitive?.longOrNull?.coerceAtLeast(0) ?: 0,
+            ).takeIf { it.list != null || it.expr != null }
+        }
+    }
+}
 
 /** `settings.json` (FORMAT §7): per-device preferences, never synced. */
 data class Settings(
@@ -24,9 +65,11 @@ data class Settings(
     val appVolume: Int = 100,
     /** "Volume up to 200%": the slider goes to 200 instead of 100. */
     val volumeBoost: Boolean = false,
+    /** For the home-screen widget; null until something has played. */
+    val lastPlayed: LastPlayed? = null,
 ) {
     fun toJson() = JsonObject(
-        mapOf(
+        listOfNotNull(
             "format" to JsonPrimitive(FORMAT_VERSION),
             "playMode" to JsonPrimitive(playMode.json),
             "lastTimerMinutes" to JsonPrimitive(lastTimerMinutes),
@@ -34,7 +77,8 @@ data class Settings(
             "lastSyncAt" to JsonPrimitive(lastSyncAt),
             "appVolume" to JsonPrimitive(appVolume),
             "volumeBoost" to JsonPrimitive(volumeBoost),
-        ),
+            lastPlayed?.let { "lastPlayed" to it.toJson() },
+        ).toMap(),
     )
 
     companion object {
@@ -46,6 +90,7 @@ data class Settings(
             volumeBoost = o["volumeBoost"]?.jsonPrimitive?.booleanOrNull ?: false,
             appVolume = (o["appVolume"]?.jsonPrimitive?.intOrNull ?: 100)
                 .coerceIn(0, if (o["volumeBoost"]?.jsonPrimitive?.booleanOrNull == true) 200 else 100),
+            lastPlayed = (o["lastPlayed"] as? JsonObject)?.let(LastPlayed::fromJson),
         )
     }
 }
