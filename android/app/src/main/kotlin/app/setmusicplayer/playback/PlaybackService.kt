@@ -1,6 +1,8 @@
 package app.setmusicplayer.playback
 
 import android.app.PendingIntent
+import app.setmusicplayer.core.Codec
+import kotlinx.serialization.json.Json
 import android.content.Intent
 import android.os.Bundle
 import androidx.media3.common.AudioAttributes
@@ -123,6 +125,13 @@ class PlaybackService : MediaSessionService() {
         return engine.play(catalog.tracks(listId), startSongId)
     }
 
+    /** Plays a combination that is not saved as a playlist; the queue is all that is left of it. */
+    private fun playExpression(exprJson: String): Boolean {
+        val catalog = (application as App).container.catalog.value ?: return false
+        val expr = runCatching { Codec.decodeExpr(Json.parseToJsonElement(exprJson)) }.getOrNull() ?: return false
+        return engine.play(catalog.tracks(expr), null)
+    }
+
     private inner class Callback : MediaSession.Callback {
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
             val builder = MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
@@ -149,6 +158,7 @@ class PlaybackService : MediaSessionService() {
                     args.getString(SessionContract.ARG_LIST) ?: return error(),
                     args.getString(SessionContract.ARG_START),
                 )
+                SessionContract.PLAY_EXPR -> playExpression(args.getString(SessionContract.ARG_EXPR) ?: return error())
                 SessionContract.SET_MODE -> {
                     val mode = args.getString(SessionContract.ARG_MODE)?.let { runCatching { PlayMode.fromJson(it) }.getOrNull() }
                         ?: return error()

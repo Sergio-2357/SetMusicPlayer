@@ -33,6 +33,9 @@ class DynamicEditorFragment : Fragment() {
 
     /** Null when creating a new playlist. */
     private val playlistId: String? get() = arguments?.getString(ARG_ID)
+
+    /** Play-only mode: builds a combination to play now, saves nothing (no name). */
+    private val playOnly: Boolean get() = arguments?.getBoolean(ARG_PLAY_ONLY) == true
     private var op = SetOperators.UNION
     private var operands = mutableListOf<String>()
 
@@ -56,7 +59,15 @@ class DynamicEditorFragment : Fragment() {
             }
         }
 
-        binding.toolbar.title.setText(if (playlistId == null) R.string.new_dynamic_playlist else R.string.edit_dynamic_playlist)
+        binding.toolbar.title.setText(
+            when {
+                playOnly -> R.string.play_combination
+                playlistId == null -> R.string.new_dynamic_playlist
+                else -> R.string.edit_dynamic_playlist
+            },
+        )
+        binding.nameLayout.isVisible = !playOnly
+        if (playOnly) binding.save.setText(R.string.play)
         binding.toolbar.back.isVisible = true
         binding.toolbar.back.setOnClickListener { navigator.back() }
 
@@ -135,6 +146,10 @@ class DynamicEditorFragment : Fragment() {
     }
 
     private fun save() {
+        if (playOnly) {
+            vm.playCombination(SetFormula(op, operands.toList()).toExpr()) { if (isAdded) navigator.back() }
+            return
+        }
         val name = binding.name.text.toString()
         val formula = SetFormula(op, operands.toList())
         val id = playlistId
@@ -155,11 +170,16 @@ class DynamicEditorFragment : Fragment() {
 
     companion object {
         private const val ARG_ID = "playlist"
+        private const val ARG_PLAY_ONLY = "playOnly"
         private const val KEY_OP = "op"
         private const val KEY_OPERANDS = "operands"
 
         fun newInstance(playlistId: String?) = DynamicEditorFragment().apply {
             arguments = Bundle().apply { putString(ARG_ID, playlistId) }
+        }
+
+        fun playOnly() = DynamicEditorFragment().apply {
+            arguments = Bundle().apply { putBoolean(ARG_PLAY_ONLY, true) }
         }
     }
 }

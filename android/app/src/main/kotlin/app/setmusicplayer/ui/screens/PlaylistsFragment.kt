@@ -24,6 +24,10 @@ class PlaylistsFragment : ListScreen() {
         binding.toolbar.more.isVisible = true
         binding.toolbar.more.setOnClickListener { anchor ->
             PopupMenu(requireContext(), anchor).apply {
+                menu.add(R.string.play_combination_menu).setOnMenuItemClickListener {
+                    navigator.openPlayCombination()
+                    true
+                }
                 menu.add(R.string.settings_menu).setOnMenuItemClickListener {
                     navigator.openSettings()
                     true

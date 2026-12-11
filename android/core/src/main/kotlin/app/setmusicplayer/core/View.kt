@@ -134,6 +134,9 @@ class LibraryView(state: LibraryState) {
         return result
     }
 
+    /** Evaluates an expression that is not saved as a playlist (playing a combination, SEMANTICS §4). */
+    fun evaluateExpression(expr: Expr): Evaluation = evaluateExpr(expr)
+
     private fun evaluateRef(ref: String): Evaluation {
         if (ref == Ids.ALL) return Evaluation(allSongs, false)
         evaluations[ref]?.let { return it }

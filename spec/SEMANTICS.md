@@ -97,6 +97,9 @@ Operators, where `A = args[0]` and so on:
   merely refer to one get an empty operand and are broken.
 - **Unknown operators** (from a newer app version) and operators with no
   arguments evaluate to empty and broken.
+- **Playing a combination without saving it:** the same evaluation applies to an
+  expression that belongs to no playlist (`evaluateExpression`). It only builds a
+  play queue (§7) and creates no ops; nothing is stored or synced.
 - The view (§3 and this section) is computed **eagerly** from one state
   version and is immutable afterwards.
 

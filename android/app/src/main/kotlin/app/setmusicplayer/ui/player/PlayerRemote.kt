@@ -1,6 +1,7 @@
 package app.setmusicplayer.ui.player
 
 import android.os.SystemClock
+import app.setmusicplayer.core.Expr
 import app.setmusicplayer.core.PlayMode
 import app.setmusicplayer.playback.TimerInfo
 import kotlinx.coroutines.flow.StateFlow
@@ -46,6 +47,9 @@ interface PlayerRemote {
 
     /** Plays a playlist (or `all`) from [startSongId]; [onResult] gets false if nothing could be played. */
     fun playList(listId: String, startSongId: String?, onResult: (Boolean) -> Unit)
+
+    /** Plays a combination of playlists without saving it; [onResult] gets false if nothing could be played. */
+    fun playExpression(expr: Expr, onResult: (Boolean) -> Unit)
 
     fun togglePlayPause()
 

@@ -14,6 +14,12 @@ object SessionContract {
     const val SET_TIMER = "app.setmusicplayer.SET_TIMER"
     const val CANCEL_TIMER = "app.setmusicplayer.CANCEL_TIMER"
 
+    /** Plays a combination of playlists that is not saved (ARG_EXPR). */
+    const val PLAY_EXPR = "app.setmusicplayer.PLAY_EXPR"
+
+    /** PLAY_EXPR: the expression as FORMAT §4.1 JSON text. */
+    const val ARG_EXPR = "expr"
+
     /** Asks for the current [Extras]; the reply's extras hold them (see [toBundle]). */
     const val GET_STATE = "app.setmusicplayer.GET_STATE"
 
@@ -25,7 +31,7 @@ object SessionContract {
     const val ARG_MODE = "mode"
     const val ARG_MINUTES = "minutes"
 
-    val commands = listOf(PLAY_LIST, SET_MODE, SET_TIMER, CANCEL_TIMER, GET_STATE).map { SessionCommand(it, Bundle.EMPTY) }
+    val commands = listOf(PLAY_LIST, PLAY_EXPR, SET_MODE, SET_TIMER, CANCEL_TIMER, GET_STATE).map { SessionCommand(it, Bundle.EMPTY) }
 
     // Session extras: the mode and the sleep timer, sent whenever they change.
     private const val EXTRA_MODE = "mode"

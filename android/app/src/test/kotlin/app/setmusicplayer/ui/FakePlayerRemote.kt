@@ -36,6 +36,11 @@ class FakePlayerRemote(private val container: AppContainer) : PlayerRemote, Audi
 
     override fun refresh() = Unit
 
+    override fun playExpression(expr: app.setmusicplayer.core.Expr, onResult: (Boolean) -> Unit) {
+        val tracks = container.catalog.value?.tracks(expr).orEmpty()
+        onResult(engine.play(tracks, null))
+    }
+
     override fun playList(listId: String, startSongId: String?, onResult: (Boolean) -> Unit) {
         val tracks = container.catalog.value?.tracks(listId).orEmpty()
         onResult(engine.play(tracks, startSongId))

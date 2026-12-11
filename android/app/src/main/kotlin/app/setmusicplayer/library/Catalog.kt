@@ -1,6 +1,7 @@
 package app.setmusicplayer.library
 
 import app.setmusicplayer.core.Candidates
+import app.setmusicplayer.core.Expr
 import app.setmusicplayer.core.LibraryView
 import app.setmusicplayer.core.PlaylistKind
 import app.setmusicplayer.core.Search
@@ -87,6 +88,11 @@ class Catalog(val view: LibraryView, files: List<FileEntry>) {
 
     /** What to play for a playlist, All songs, or [NEW_LIST] (to try New files before adding them): its songs that have a file on this device (SEMANTICS §7). */
     fun tracks(listId: String): List<Track> = (if (listId == NEW_LIST) newSongs else playlistSongs(listId)).mapNotNull { song ->
+        localFiles[song.id]?.let { Track(song.id, it, song.title, song.artist) }
+    }
+
+    /** What to play for a combination that is not saved as a playlist. */
+    fun tracks(expr: Expr): List<Track> = view.evaluateExpression(expr).songs.mapNotNull(songsById::get).mapNotNull { song ->
         localFiles[song.id]?.let { Track(song.id, it, song.title, song.artist) }
     }
 

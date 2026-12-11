@@ -118,6 +118,8 @@ class MainActivity : AppCompatActivity(), Navigator {
 
     override fun openDynamicEditor(playlistId: String?) = push(DynamicEditorFragment.newInstance(playlistId))
 
+    override fun openPlayCombination() = push(DynamicEditorFragment.playOnly())
+
     override fun openSettings() = push(SettingsFragment())
 
     override fun openPlayer() {

@@ -63,3 +63,18 @@ Python core (`core/commands.py`, `MaterializePlaylist`) with shared test cases i
 - On the detail screen, then show the new normal playlist (its id is the `pl` of
   the first op, `playlist.create`).
 - Screenshot: `docs/screenshots/android/25_make_normal_confirm.png`.
+
+## 5. Play a combination without saving it (TODO item 3)
+
+The temporary playlist: a set combination that exists only as the play queue.
+Nothing is stored or synced (SEMANTICS §4, last points).
+
+- Core: `LibraryView.evaluate_expression(expr)` is already in the Python core.
+- Page: in the Playlists tab's toolbar `⋮`, above Settings, add **Play a
+  combination (not saved)**. It opens the dynamic-playlist editor without the
+  name field, titled *Play a combination*, whose button reads *Play* (enabled
+  with 2+ operands). *Play* builds the queue from the expression's songs, the
+  way a playlist is played, then goes back. If nothing can be played, show
+  "Nothing to play". Screenshot: `26_play_combination`.
+- Suggested API: `GET /api/queue` with an `expr` parameter (FORMAT §4.1 JSON)
+  in place of `playlist`.

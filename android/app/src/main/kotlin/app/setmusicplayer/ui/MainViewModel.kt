@@ -62,6 +62,11 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         player.playList(listId, startSongId) { ok -> if (!ok) message(R.string.nothing_to_play) }
     }
 
+    /** Plays a combination without saving it; [onPlaying] runs if something plays. */
+    fun playCombination(expr: Expr, onPlaying: () -> Unit) {
+        player.playExpression(expr) { ok -> if (ok) onPlaying() else message(R.string.nothing_to_play) }
+    }
+
     /** Marks a New file as a song (adds it to All songs). */
     fun addToLibrary(songId: String) {
         val catalog = catalog.value ?: return

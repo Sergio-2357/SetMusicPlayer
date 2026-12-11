@@ -96,6 +96,8 @@
     <string name="new_dynamic_playlist">New dynamic playlist</string>
     <string name="edit_dynamic_playlist">Edit dynamic playlist</string>
     <string name="edit_sets">Edit sets</string>
+    <string name="play_combination">Play a combination</string>
+    <string name="play_combination_menu">Play a combination (not saved)</string>
     <string name="materialize_menu">Make normal playlist</string>
     <string name="materialize_title">Make it a normal playlist?</string>
     <string name="materialize_message">\"%1$s\" will keep the songs it has now, and you can add, remove and reorder them. Changes to the playlists it was built from will no longer affect it. This can\'t be undone.</string>

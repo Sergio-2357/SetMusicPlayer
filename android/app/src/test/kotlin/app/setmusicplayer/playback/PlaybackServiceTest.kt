@@ -11,6 +11,7 @@ import app.setmusicplayer.AppContainer
 import app.setmusicplayer.core.ByteSource
 import app.setmusicplayer.core.Command
 import app.setmusicplayer.core.Ids
+import app.setmusicplayer.core.Expr
 import app.setmusicplayer.core.PlayMode
 import app.setmusicplayer.library.FileOpener
 import app.setmusicplayer.library.MediaSource
@@ -164,6 +165,11 @@ class PlaybackServiceTest {
 
         remote.cancelTimer()
         waitFor("timer cancelled") { remote.state.value.timer == null }
+
+        var combined: Boolean? = null
+        remote.playExpression(Expr.SetOp("union", listOf(Expr.Ref("all"), Expr.Ref("all")))) { combined = it }
+        waitFor("combination result") { combined != null }
+        assertEquals(true, combined)
 
         var empty: Boolean? = null
         remote.playList("no-such-playlist", null) { empty = it }

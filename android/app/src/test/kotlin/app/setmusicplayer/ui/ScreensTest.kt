@@ -19,6 +19,7 @@ import app.setmusicplayer.R
 import app.setmusicplayer.core.BytesSource
 import app.setmusicplayer.core.ByteSource
 import app.setmusicplayer.core.Command
+import app.setmusicplayer.core.Expr
 import app.setmusicplayer.core.PlayMode
 import app.setmusicplayer.core.PlaylistKind
 import app.setmusicplayer.core.SetOperators
@@ -335,6 +336,21 @@ class ScreensTest {
                 waitFor("made normal") { catalog.playlists.any { it.name == "Not on the road" && it.kind == PlaylistKind.STATIC } }
                 val normal = catalog.playlists.single { it.name == "Not on the road" }
                 assertEquals(listOf("Paper Planes"), catalog.playlistSongs(normal.id).map { it.title })
+
+                // Play a combination without saving it: it plays, and no playlist is created.
+                a.openPlayCombination()
+                waitFor("combination editor") { a.screen().javaClass.simpleName == "DynamicEditorFragment" }
+                assertEquals(false, a.screen().requireView().findViewById<View>(R.id.nameLayout).isShown)
+                shot("26_play_combination")
+                val playlistsBefore = catalog.playlists.size
+                var playing = false
+                val roadTripId = catalog.playlists.first { it.name == "Road trip" }.id
+                vm(a).playCombination(Expr.SetOp("union", listOf(Expr.Ref(roadTripId), Expr.Ref(normal.id)))) { playing = true }
+                idle()
+                assertEquals(true, playing)
+                assertEquals(playlistsBefore, catalog.playlists.size)
+                a.onBackPressedDispatcher.onBackPressed()
+                idle()
 
                 // Settings, opened from the Playlists tab's ⋮ menu: Drive sync is off.
                 a.tab(R.id.tab_playlists)

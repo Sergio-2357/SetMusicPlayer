@@ -51,7 +51,7 @@ Units: Android `dp`/`sp` = CSS `px`.
 
 | Screen | Content | Row action | Other actions |
 |---|---|---|---|
-| **Playlists** (tab) | Visible playlists, sorted by name. Icon: `playlist` for normal, `set` for dynamic, `warning` tint if broken. Second line: "N songs". | tap → playlist | Toolbar `⋮`: Settings. FAB: asks *Normal playlist* (name dialog) or *Dynamic playlist* (editor); row `⋮`: Rename, Delete, and for dynamic ones *Edit sets* and *Make normal playlist* (asks first; refused, like Delete, while other dynamic playlists are built from it) |
+| **Playlists** (tab) | Visible playlists, sorted by name. Icon: `playlist` for normal, `set` for dynamic, `warning` tint if broken. Second line: "N songs". | tap → playlist | Toolbar `⋮`: *Play a combination (not saved)* (the set editor without a name field; its button is *Play*: the combination becomes the play queue and nothing is saved), Settings. FAB: asks *Normal playlist* (name dialog) or *Dynamic playlist* (editor); row `⋮`: Rename, Delete, and for dynamic ones *Edit sets* and *Make normal playlist* (asks first; refused, like Delete, while other dynamic playlists are built from it) |
 | **All songs** (tab) | Marked songs, newest first. Second line: "Artist · m:ss". | tap → plays All songs from it; `⋮`: Add to playlist…, Delete from library… | Button "Play" |
 | **New** (tab) | Unmarked audio files found on the device (PC: in the watched folder), newest first. | tap → plays it (and the other New files) to try it; `+`: Add to playlist… (marks it); `✓`: add to All songs only | Permission card if access to music isn't granted yet; scan progress line while fingerprinting |
 | **Playlist** (detail) | Songs in playlist order; drag handle on the right (normal playlists, not while searching). Dynamic playlists show their formula above the list (*"Difference of All songs, Road trip"*), or, if broken, why, in the warning color. | tap → plays the playlist from it; `⋮`: Remove from playlist (normal only) | Toolbar `⋮`: Rename, Delete (and *Edit sets*); buttons "Play", "Add songs" (normal only) |
@@ -99,3 +99,4 @@ in [`docs/screenshots/android/`](screenshots/android) to compare with the PC pag
 | `20_dynamic_editor` · `21_playlists_with_dynamic` · `22_dynamic_detail` · `23_delete_in_use` | dynamic playlists |
 | `24_settings_sync_off` | Settings with the Google Drive sync switch |
 | `25_make_normal_confirm` | turning a dynamic playlist into a normal one |
+| `26_play_combination` | the set editor in play-only mode (temporary playlist) |

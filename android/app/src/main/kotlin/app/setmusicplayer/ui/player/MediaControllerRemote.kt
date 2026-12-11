@@ -9,6 +9,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
+import app.setmusicplayer.core.Codec
+import app.setmusicplayer.core.Expr
 import app.setmusicplayer.core.PlayMode
 import app.setmusicplayer.playback.PlaybackService
 import app.setmusicplayer.playback.SessionContract
@@ -68,6 +70,14 @@ class MediaControllerRemote(context: Context) : PlayerRemote {
             startSongId?.let { putString(SessionContract.ARG_START, it) }
         }
         val result = send(SessionContract.PLAY_LIST, args) ?: return onResult(false)
+        result.addListener({
+            onResult(runCatching { result.get().resultCode == SessionResult.RESULT_SUCCESS }.getOrDefault(false))
+        }, mainExecutor)
+    }
+
+    override fun playExpression(expr: Expr, onResult: (Boolean) -> Unit) {
+        val args = Bundle().apply { putString(SessionContract.ARG_EXPR, Codec.encodeExpr(expr).toString()) }
+        val result = send(SessionContract.PLAY_EXPR, args) ?: return onResult(false)
         result.addListener({
             onResult(runCatching { result.get().resultCode == SessionResult.RESULT_SUCCESS }.getOrDefault(false))
         }, mainExecutor)

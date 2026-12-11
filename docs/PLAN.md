@@ -197,7 +197,7 @@ and extension checklists.
 - **Materialize a dynamic playlist (Android done; PC: docs/PC_CHANGES.md).** Turn a dynamic playlist into a normal one
   holding the songs it has right now (a snapshot; later changes to its sources
   no longer affect it).
-- **Temporary playlist.** Play a set combination (e.g. the union of two
+- **Temporary playlist (Android done; PC: docs/PC_CHANGES.md).** Play a set combination (e.g. the union of two
   playlists) without saving a dynamic playlist: it exists only as the current
   play queue and is gone when something else is played.
 - **App volume.** A separate volume slider in the

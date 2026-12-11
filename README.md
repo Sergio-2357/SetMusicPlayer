@@ -48,7 +48,7 @@ requirements in `desktop/`, then run `python start_setmusicplayer.pyw --open`.
   [`docs/MOBILE_CHANGES.md`](docs/MOBILE_CHANGES.md).
 
 - **Extras (after milestone 7):** cover art on Android (the picture embedded in
-  each song's file); making a dynamic playlist normal; the PC part is in [`docs/PC_CHANGES.md`](docs/PC_CHANGES.md).
+  each song's file); making a dynamic playlist normal; playing a combination without saving it; the PC part is in [`docs/PC_CHANGES.md`](docs/PC_CHANGES.md).
 
 ## Running the tests
 

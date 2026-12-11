@@ -122,6 +122,10 @@ class LibraryView:
             return Evaluation(self.all_songs, False)
         return self._evaluations.get(ref, _EMPTY_BROKEN)
 
+    def evaluate_expression(self, expr: Expr) -> Evaluation:
+        """Evaluates an expression that is not saved as a playlist (playing a combination, SEMANTICS §4)."""
+        return self._evaluate_expr(expr)
+
     def member_ids(self, pl_id: str) -> list[str]:
         info = self.playlists.get(pl_id)
         return [s for s, _ in info.members] if info else []
