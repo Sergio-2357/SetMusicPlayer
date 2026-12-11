@@ -46,6 +46,18 @@ object Dialogs {
             .show()
     }
 
+    /** One choice out of [options]; [onChoose] gets its index. */
+    fun choose(context: Context, @StringRes title: Int, options: List<String>, checked: Int, onChoose: (Int) -> Unit) {
+        MaterialAlertDialogBuilder(context)
+            .setTitle(title)
+            .setSingleChoiceItems(options.toTypedArray(), checked) { dialog, which ->
+                onChoose(which)
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     fun info(context: Context, title: String, message: String) {
         MaterialAlertDialogBuilder(context)
             .setTitle(title)

@@ -13,6 +13,7 @@ import app.setmusicplayer.core.Codec
 import app.setmusicplayer.core.Expr
 import app.setmusicplayer.core.PlayMode
 import app.setmusicplayer.playback.PlaybackService
+import app.setmusicplayer.playback.Normalization
 import app.setmusicplayer.playback.SessionContract
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -120,6 +121,14 @@ class MediaControllerRemote(context: Context) : PlayerRemote {
         send(SessionContract.SET_VOLUME_BOOST, Bundle().apply { putBoolean(SessionContract.ARG_ON, on) })
     }
 
+    override fun setVolumeSlider(on: Boolean) {
+        send(SessionContract.SET_VOLUME_SLIDER, Bundle().apply { putBoolean(SessionContract.ARG_ON, on) })
+    }
+
+    override fun setNormalization(mode: Normalization) {
+        send(SessionContract.SET_NORMALIZATION, Bundle().apply { putString(SessionContract.ARG_MODE, mode.json) })
+    }
+
     private fun send(action: String, args: Bundle): ListenableFuture<SessionResult>? =
         controller?.sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args)
 
@@ -139,6 +148,8 @@ class MediaControllerRemote(context: Context) : PlayerRemote {
             lastTimerMinutes = extras.lastTimerMinutes,
             appVolume = extras.appVolume,
             volumeBoost = extras.volumeBoost,
+            volumeSlider = extras.volumeSlider,
+            normalization = extras.normalization,
         )
     }
 }

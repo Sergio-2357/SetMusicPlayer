@@ -19,6 +19,9 @@ interface AudioOutput {
 
     fun pause()
 
+    /** Starts the loaded track (after waiting for its levels). */
+    fun play()
+
     fun setVolume(volume: Float)
 
     /** True when playback should be running (also while buffering). */
@@ -28,6 +31,18 @@ interface AudioOutput {
     val positionMs: Long
 
     fun seekToStart()
+}
+
+/** Songs' measured levels for normalization (SEMANTICS §14). */
+interface LevelSource {
+    /** The levels of [songId] if it was measured before. */
+    fun known(songId: String): Levels?
+
+    /**
+     * Measures [track] and calls [done] on the engine's thread, within a few
+     * seconds: with null if that took longer or failed (a later result is kept).
+     */
+    fun measure(track: Track, done: (Levels?) -> Unit)
 }
 
 /** Monotonic time and one pending wake-up. */
@@ -47,7 +62,8 @@ data class TimerInfo(val remainingMs: Long, val counting: Boolean, val at: Long)
 /**
  * Everything the player does besides decoding audio (ARCHITECTURE §3.4): the
  * queue (core [PlayQueue], so phone and PC play in the same order), the play
- * mode, and the sleep timer (core [SleepTimer], SEMANTICS §8).
+ * mode, the sleep timer (core [SleepTimer], SEMANTICS §8) and the volume:
+ * normalization (§14) × app volume (§13) × the timer's fade.
  *
  * Not thread-safe: call it from one thread (the main thread in the app).
  */
@@ -56,6 +72,7 @@ class PlaybackEngine(
     private val scheduler: TimerScheduler,
     private val settings: SettingsFile,
     private val rng: RandomSource,
+    private val levels: LevelSource,
 ) {
     private var queue: PlayQueue? = null
     private var tracks: Map<String, Track> = emptyMap()
@@ -74,6 +91,21 @@ class PlaybackEngine(
         private set
 
     val volumeBoost: Boolean get() = settings.value.volumeBoost
+
+    /** The app volume slider is shown and used; while off, the app volume counts as 100 %. */
+    val volumeSlider: Boolean get() = settings.value.volumeSlider
+
+    val normalization: Normalization get() = settings.value.normalization
+
+    /** The current song's normalization gain (1 when off or not measured). */
+    private var trackGain = 1f
+
+    /** The track whose levels are being waited for, if any, and whether it should then play. */
+    private var waitingFor: Track? = null
+    private var playWhenMeasured = false
+
+    /** Playback should run: the output plays, or a track waits for its levels to play. */
+    private val wantsToPlay get() = output.playWhenReady || (waitingFor != null && playWhenMeasured)
 
     init {
         applyVolume()
@@ -95,10 +127,27 @@ class PlaybackEngine(
         onChange()
     }
 
-    /** The output gets the app volume times the sleep timer's fade (1 outside a fade). */
+    fun setVolumeSlider(on: Boolean) {
+        settings.update { it.copy(volumeSlider = on) }
+        applyVolume()
+        onChange()
+    }
+
+    /** Applies to the current song at once if it was measured, otherwise from the next one. */
+    fun setNormalization(mode: Normalization) {
+        settings.update { it.copy(normalization = mode) }
+        val track = current
+        trackGain = track?.let { levels.known(it.songId) }?.let(mode::gain) ?: 1f
+        if (track != null && mode != Normalization.OFF && levels.known(track.songId) == null) levels.measure(track) {}
+        applyVolume()
+        onChange()
+    }
+
+    /** The output gets normalization × app volume × the sleep timer's fade (1 outside a fade). */
     private fun applyVolume(now: Long = scheduler.now()) {
         val fade = if (timer.state == SleepTimer.State.FADING) timer.volume(now) else 1f
-        output.setVolume(AppVolume.gain(appVolume) * fade)
+        val app = if (volumeSlider) AppVolume.gain(appVolume) else 1f
+        output.setVolume(trackGain * app * fade)
     }
 
     val current: Track? get() = queue?.current?.let(tracks::get)
@@ -179,6 +228,7 @@ class PlaybackEngine(
 
     /** Stops everything (the service is going away). */
     fun release() {
+        waitingFor = null
         scheduler.cancel()
         queue = null
     }
@@ -186,12 +236,45 @@ class PlaybackEngine(
     private fun move(step: (PlayQueue) -> Unit) {
         val q = queue ?: return
         step(q)
-        load(play = output.playWhenReady)
+        load(play = wantsToPlay)
     }
 
+    /**
+     * Loads the current track. With normalization on and the song not measured
+     * yet, it is loaded paused and starts once measured (or after the wait).
+     */
     private fun load(play: Boolean) {
         val track = current ?: return
-        output.load(track, play)
+        val mode = normalization
+        val known = levels.known(track.songId)
+        if (mode == Normalization.OFF || known != null) {
+            waitingFor = null
+            trackGain = known?.let(mode::gain) ?: 1f
+            applyVolume()
+            output.load(track, play)
+            prepareUpcoming()
+            return
+        }
+        waitingFor = track
+        playWhenMeasured = play
+        trackGain = 1f
+        applyVolume()
+        output.load(track, play = false)
+        levels.measure(track) { measured ->
+            if (waitingFor !== track) return@measure // moved on meanwhile
+            waitingFor = null
+            if (measured != null) trackGain = mode.gain(measured)
+            applyVolume()
+            if (play) output.play()
+            prepareUpcoming()
+        }
+    }
+
+    /** Measures the song after the current one now, so it can start without waiting. */
+    private fun prepareUpcoming() {
+        if (normalization == Normalization.OFF) return
+        val next = queue?.upcoming()?.let(tracks::get) ?: return
+        if (levels.known(next.songId) == null) levels.measure(next) {}
     }
 
     private fun onDeadline() {

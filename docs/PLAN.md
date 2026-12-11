@@ -204,7 +204,9 @@ and extension checklists.
   app that multiplies the phone's own volume, for fine control at low volumes
   (where each phone volume step is a big jump). Applied as the player's volume;
   the sleep timer's fade must multiply with it, not replace it. A setting lets it
-  go up to 200% (SEMANTICS §13).
+  go up to 200% (SEMANTICS §13). Hidden unless turned on in Settings.
+- **Volume normalization (Android done; PC: docs/PC_CHANGES.md).** A setting:
+  off, same loudness or same peak. Each song is measured once (SEMANTICS §14).
 - **Home-screen widget (Android done; Android only).** 4 × 2: the song playing
   or played last with its cover, previous / play-pause / next, like Xiaomi's own
   music player widget. Play resumes the last song after the app was closed (UI.md §5).

@@ -111,6 +111,7 @@ class PlayerFragment : Fragment() {
     }
 
     private fun showVolume(state: PlayerState) {
+        binding.volumeRow.isVisible = state.volumeSlider
         if (volumeDragging) return
         val max = AppVolume.max(state.volumeBoost).toFloat()
         val value = state.appVolume.toFloat().coerceIn(0f, max)

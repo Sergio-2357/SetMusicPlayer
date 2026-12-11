@@ -15,7 +15,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.setmusicplayer.R
 import app.setmusicplayer.databinding.FragmentSettingsBinding
+import app.setmusicplayer.playback.Normalization
 import app.setmusicplayer.sync.SyncStatus
+import app.setmusicplayer.ui.player.PlayerState
 import app.setmusicplayer.ui.MainViewModel
 import app.setmusicplayer.ui.common.Dialogs
 import app.setmusicplayer.ui.navigator
@@ -25,7 +27,8 @@ import kotlinx.coroutines.launch
 /**
  * Settings (docs/UI.md §3). The first setting turns Google Drive sync on (sign in)
  * or off (sign out, after confirming). While on, it shows how syncing goes.
- * The second lets the app volume go up to 200% (SEMANTICS §13).
+ * Then the volume settings: the app volume slider (and up to 200%, SEMANTICS §13)
+ * and volume normalization (§14).
  */
 class SettingsFragment : Fragment() {
     private val vm: MainViewModel by activityViewModels { MainViewModel.Factory }
@@ -51,15 +54,18 @@ class SettingsFragment : Fragment() {
         binding.toolbar.back.setOnClickListener { navigator.back() }
         binding.syncRow.setOnClickListener { binding.syncSwitch.toggle() }
         binding.syncSwitch.setOnCheckedChangeListener { _, checked -> if (checked != syncOn) switched(checked) }
+        binding.sliderRow.setOnClickListener { binding.sliderSwitch.toggle() }
+        binding.sliderSwitch.setOnCheckedChangeListener { _, checked ->
+            if (checked != vm.player.state.value.volumeSlider) vm.player.setVolumeSlider(checked)
+        }
         binding.boostRow.setOnClickListener { binding.boostSwitch.toggle() }
         binding.boostSwitch.setOnCheckedChangeListener { _, checked ->
             if (checked != vm.player.state.value.volumeBoost) vm.player.setVolumeBoost(checked)
         }
+        binding.normalizationRow.setOnClickListener { chooseNormalization() }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                vm.player.state.collect { state ->
-                    if (binding.boostSwitch.isChecked != state.volumeBoost) binding.boostSwitch.isChecked = state.volumeBoost
-                }
+                vm.player.state.collect(::showVolume)
             }
         }
         viewLifecycleOwner.lifecycleScope.launch {
@@ -113,6 +119,21 @@ class SettingsFragment : Fragment() {
         binding.action.setOnClickListener { if (needsSignIn) signIn() else vm.syncNow() }
     }
 
+    private fun showVolume(state: PlayerState) {
+        if (binding.sliderSwitch.isChecked != state.volumeSlider) binding.sliderSwitch.isChecked = state.volumeSlider
+        binding.boostRow.isVisible = state.volumeSlider
+        if (binding.boostSwitch.isChecked != state.volumeBoost) binding.boostSwitch.isChecked = state.volumeBoost
+        binding.normalizationValue.setText(NORMALIZATION_NAMES.getValue(state.normalization))
+    }
+
+    private fun chooseNormalization() {
+        val modes = Normalization.entries
+        val names = modes.map { getString(NORMALIZATION_NAMES.getValue(it)) }
+        Dialogs.choose(requireContext(), R.string.normalization_title, names, modes.indexOf(vm.player.state.value.normalization)) {
+            vm.player.setNormalization(modes[it])
+        }
+    }
+
     private fun setSwitch(on: Boolean) {
         if (binding.syncSwitch.isChecked != on) binding.syncSwitch.isChecked = on
     }
@@ -123,6 +144,14 @@ class SettingsFragment : Fragment() {
         } else {
             getString(R.string.sync_last, DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS))
         }
+
+    private companion object {
+        val NORMALIZATION_NAMES = mapOf(
+            Normalization.OFF to R.string.normalization_off,
+            Normalization.LOUDNESS to R.string.normalization_loudness,
+            Normalization.PEAK to R.string.normalization_peak,
+        )
+    }
 
     override fun onDestroyView() {
         super.onDestroyView()

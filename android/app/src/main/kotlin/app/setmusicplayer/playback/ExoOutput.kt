@@ -59,6 +59,8 @@ class ExoOutput(private val player: ExoPlayer) : AudioOutput {
 
     override fun pause() = player.pause()
 
+    override fun play() = player.play()
+
     /** Only while the volume is above 100 % (ExoPlayer's own volume stops at 1). */
     private var enhancer: LoudnessEnhancer? = null
     private var enhancerSession = 0

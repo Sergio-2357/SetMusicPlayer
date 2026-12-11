@@ -197,6 +197,11 @@ injected so tests are deterministic.
   - → `repeat_one`: the current song repeats.
 - **Next/previous** follow the queue. In `repeat_one`, next/previous move in list
   order and the new song then repeats.
+- **`upcoming`** tells, without changing anything (no random draw), which song
+  plays when the current one ends on its own: the next in list order, the
+  current one in `repeat_one`, the next of the permutation in `shuffle`, or
+  none when the permutation is used up (the next one is not drawn yet). Used to
+  prepare the next song ahead (§14).
 
 ## 8. Sleep timer
 
@@ -290,7 +295,9 @@ device that sees the clash proposes the same names, and the registers converge.
 ## 13. App volume
 
 A volume slider in the app, **0–100 %** (or **0–200 %** with the *Volume up to
-200%* setting on). It multiplies the device's own volume, for fine control at
+200%* setting on). It is shown only with the *Volume slider* setting on (off by
+default); while that is off the app volume counts as 100 % ($g = 1$), and the
+saved value comes back when it is turned on again. It multiplies the device's own volume, for fine control at
 low volumes where each device step is a big jump. It is local to each device
 (`settings.json`, FORMAT §7) and never synced.
 
@@ -304,9 +311,52 @@ The square makes the lower half of the slider fine-grained (50 % is a quarter
 of the loudness); above 100 % the boost is linear, so 200 % doubles the
 amplitude (about +6 dB, $2000\log_{10} g$ millibels on Android).
 
-- **Output volume** $= g \times f$, where $f$ is the sleep timer's fade factor
+- **Output volume** $= n \times g \times f$, where $n$ is the song's
+  normalization gain (§14, 1 when off) and $f$ is the sleep timer's fade factor
   (§8: linear from 1 to 0 while `Fading`, otherwise 1). The fade multiplies the
   app volume; it never replaces it, and restoring the volume restores $g$.
 - While the slider is dragged the volume changes live; it is saved when the
   finger lifts.
 - Turning the setting off clamps a saved value above 100 down to 100.
+
+## 14. Volume normalization
+
+A setting with three values: **off** (default), **same loudness** and **same
+peak**. It plays every song at the same volume. Per device, never synced.
+
+**Measuring.** A song's audio is decoded once and measured; the result is kept
+per `songId` (`levels.json`, FORMAT §7), so the same audio is never read twice.
+
+- **Peak** $p$: the largest sample magnitude, with full scale = 1.
+- **Loudness** $L$ (LUFS): integrated loudness as in ITU-R BS.1770 / EBU R128.
+  Each channel is K-weighted (a high-shelf biquad, then a high-pass biquad,
+  with libebur128's coefficients for the song's sample rate). Mean squares are
+  taken over 100 ms steps; a block is 4 consecutive steps (400 ms, 75 %
+  overlap), its loudness $-0.691 + 10\log_{10} z$ with $z$ the block's mean
+  square summed over channels (every channel weighs 1). Blocks at or below
+  −70 LUFS are dropped (absolute gate); of the rest, those at or below their
+  mean's loudness minus 10 LU are dropped (relative gate); $L$ is the loudness
+  of the mean $z$ of what is left. A song with no block left (silence) has no
+  $L$. Check: a 997 Hz sine at −23 dBFS on both channels measures −23 LUFS.
+
+**Gain** $n$, with target $T = -14$ LUFS and a +12 dB ceiling:
+
+$$
+n_{\text{loudness}} = \min\!\left(10^{(T - L)/20},\ \frac{1}{p},\ 10^{12/20}\right)
+\qquad
+n_{\text{peak}} = \min\!\left(\frac{1}{p},\ 10^{12/20}\right)
+$$
+
+$n = 1$ when off, when $p = 0$, or (same loudness) when the song has no $L$.
+The $1/p$ term means a quiet song is raised only as far as its peak allows, so
+nothing clips. "Same peak" makes each song's loudest sample full scale; most
+songs are mastered to peak near full scale already, so it changes them little.
+
+**When.** With normalization on, a song that has not been measured is loaded
+paused, measured, then started at its gain. Playback waits at most **3 s**; a
+song that takes longer (or can't be read) plays at $n = 1$ this time, and its
+result is kept for next time. Meanwhile the song that will play next (§7
+`upcoming`) is measured ahead, so a song usually starts without waiting.
+Changing the setting applies to the current song at once if it is measured,
+otherwise from the next song.
+

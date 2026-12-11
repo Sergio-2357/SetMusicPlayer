@@ -66,6 +66,16 @@ class PlayQueue:
             self._index = (self._index - 1) % n
         return self.current
 
+    def upcoming(self) -> str | None:
+        """The song that plays when the current one ends on its own, without
+        changing anything; None when not decided yet (shuffle, end of a round)."""
+        if self.mode == REPEAT_ONE:
+            return self.current
+        if self.mode == SHUFFLE:
+            nxt = self._order_pos + 1
+            return self.songs[self._order[nxt]] if nxt < len(self.songs) else None
+        return self.songs[(self._index + 1) % len(self.songs)]
+
     def track_ended(self) -> str:
         if self.mode == REPEAT_ONE:
             return self.current

@@ -36,6 +36,11 @@ object SessionContract {
 
     /** "Volume up to 200%": ARG_ON. */
     const val SET_VOLUME_BOOST = "app.setmusicplayer.SET_VOLUME_BOOST"
+    /** "Volume slider" (Settings): ARG_ON. */
+    const val SET_VOLUME_SLIDER = "app.setmusicplayer.SET_VOLUME_SLIDER"
+
+    /** Volume normalization (SEMANTICS §14): ARG_MODE, a [Normalization] json name. */
+    const val SET_NORMALIZATION = "app.setmusicplayer.SET_NORMALIZATION"
     const val ARG_PERCENT = "percent"
     const val ARG_SAVE = "save"
     const val ARG_ON = "on"
@@ -50,7 +55,7 @@ object SessionContract {
     const val BUTTON_NEXT = "next"
     const val BUTTON_PREVIOUS = "previous"
 
-    val commands = listOf(PLAY_LIST, PLAY_EXPR, SET_MODE, SET_TIMER, CANCEL_TIMER, SET_VOLUME, SET_VOLUME_BOOST, WIDGET_BUTTON, GET_STATE).map { SessionCommand(it, Bundle.EMPTY) }
+    val commands = listOf(PLAY_LIST, PLAY_EXPR, SET_MODE, SET_TIMER, CANCEL_TIMER, SET_VOLUME, SET_VOLUME_BOOST, SET_VOLUME_SLIDER, SET_NORMALIZATION, WIDGET_BUTTON, GET_STATE).map { SessionCommand(it, Bundle.EMPTY) }
 
     // Session extras: the mode and the sleep timer, sent whenever they change.
     private const val EXTRA_MODE = "mode"
@@ -60,6 +65,8 @@ object SessionContract {
     private const val EXTRA_TIMER_AT = "timerAt"
     private const val EXTRA_VOLUME = "appVolume"
     private const val EXTRA_VOLUME_BOOST = "volumeBoost"
+    private const val EXTRA_VOLUME_SLIDER = "volumeSlider"
+    private const val EXTRA_NORMALIZATION = "normalization"
 
     // ...and what is playing. The screens read this, not the MediaController's own
     // player state, which the controller can hold back while it waits on a command.
@@ -89,6 +96,8 @@ object SessionContract {
         val now: NowPlaying? = null,
         val appVolume: Int = AppVolume.DEFAULT,
         val volumeBoost: Boolean = false,
+        val volumeSlider: Boolean = false,
+        val normalization: Normalization = Normalization.OFF,
     )
 
     fun toBundle(extras: Extras) = Bundle().apply {
@@ -96,6 +105,8 @@ object SessionContract {
         putInt(EXTRA_LAST_MINUTES, extras.lastTimerMinutes)
         putInt(EXTRA_VOLUME, extras.appVolume)
         putBoolean(EXTRA_VOLUME_BOOST, extras.volumeBoost)
+        putBoolean(EXTRA_VOLUME_SLIDER, extras.volumeSlider)
+        putString(EXTRA_NORMALIZATION, extras.normalization.json)
         extras.timer?.let {
             putLong(EXTRA_TIMER_REMAINING, it.remainingMs)
             putBoolean(EXTRA_TIMER_COUNTING, it.counting)
@@ -117,6 +128,8 @@ object SessionContract {
         lastTimerMinutes = bundle.getInt(EXTRA_LAST_MINUTES, 30),
         appVolume = bundle.getInt(EXTRA_VOLUME, AppVolume.DEFAULT),
         volumeBoost = bundle.getBoolean(EXTRA_VOLUME_BOOST),
+        volumeSlider = bundle.getBoolean(EXTRA_VOLUME_SLIDER),
+        normalization = Normalization.fromJson(bundle.getString(EXTRA_NORMALIZATION)),
         timer = if (bundle.containsKey(EXTRA_TIMER_REMAINING)) {
             TimerInfo(bundle.getLong(EXTRA_TIMER_REMAINING), bundle.getBoolean(EXTRA_TIMER_COUNTING), bundle.getLong(EXTRA_TIMER_AT))
         } else {

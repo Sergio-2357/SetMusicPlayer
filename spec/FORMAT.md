@@ -263,7 +263,9 @@ sync/sync.json         see §7.1
 files/index.json       see §7.2
 settings.json          {"format":1, "playMode":"in_order", "lastTimerMinutes":30,
                         "syncEnabled":false, "lastSyncAt":0, "appVolume":100,
-                        "volumeBoost":false, "lastPlayed":{…}}
+                        "volumeBoost":false, "volumeSlider":false,
+                        "normalization":"off", "lastPlayed":{…}}
+levels.json            {"format":1, "songs":{"<songId>":{"peak":0.98, "loudness":-9.3}}}
 ```
 
 PC only:
@@ -285,7 +287,12 @@ Files dropped on the page and songs downloaded from Drive are written into it
   the user turns it on); `lastSyncAt` is the time of the last successful sync
   (Unix ms, `0` = never). `appVolume` is the app volume slider in percent
   (SEMANTICS §13; default 100) and `volumeBoost` the *Volume up to 200%* switch
-  (default off; while off, `appVolume` is at most 100).
+  (default off; while off, `appVolume` is at most 100). `volumeSlider` is the
+  *Volume slider* switch (default off: the slider is hidden and counts as 100 %).
+  `normalization` is `off`, `loudness` or `peak` (SEMANTICS §14).
+- `levels.json`: each measured song's sample peak (full scale = 1) and integrated
+  loudness in LUFS (SEMANTICS §14; `loudness` left out for silence). A cache:
+  losing it only means songs are measured again.
 - `settings.json` (Android only): `lastPlayed` is the song playing or played
   last, for the home-screen widget (UI.md §5): `{"songId", "title", "artist",
   "list" | "expr", "positionMs"}`. `list` is the playlist id (or `all` / `new`)

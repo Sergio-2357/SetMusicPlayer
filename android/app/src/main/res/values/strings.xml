@@ -100,6 +100,13 @@
     <string name="widget_nothing_played">Nothing played yet</string>
     <string name="app_volume">App volume</string>
     <string name="percent">%1$d%%</string>
+    <string name="volume_slider_title">Volume slider</string>
+    <string name="volume_slider_detail">Shows a volume slider on the player screen that works on top of the phone\'s volume, for fine control at low volume. While off, the app plays at full volume.</string>
+    <string name="normalization_title">Volume normalization</string>
+    <string name="normalization_detail">Plays every song at the same volume. Same loudness makes songs sound equally loud; same peak raises each song\'s loudest moment to the maximum (most songs barely change). Each song is read once, the first time it plays, so it may take a moment to start.</string>
+    <string name="normalization_off">Off</string>
+    <string name="normalization_loudness">Same loudness</string>
+    <string name="normalization_peak">Same peak</string>
     <string name="volume_boost_title" formatted="false">Volume up to 200%</string>
     <string name="volume_boost_detail" formatted="false">Lets the app volume slider on the player screen go up to 200% for quiet songs. Above 100% the sound may distort and use a little more battery.</string>
     <string name="play_combination">Play a combination</string>

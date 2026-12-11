@@ -96,6 +96,7 @@ app/
     media/   MediaStoreSource (queries, exclusions), ContentResolverOpener, MediaObserver
              AppAudioWriter (Music/SetMusicPlayer, through MediaStore)
              CoverReader (the picture embedded in a file, via MediaMetadataRetriever)
+             LevelReader (decodes a song with MediaCodec into a LevelMeter)
     drive/   DriveRest (Drive v3 REST over HttpURLConnection, streamed transfers)
     auth/    GoogleAuth (AuthorizationClient → access token)
   library/
@@ -120,6 +121,9 @@ app/
     QueuePlayer          ForwardingPlayer: next/previous go through the engine
     AlarmTimerScheduler  exact alarm + Handler; TimerAlarmReceiver
     SessionContract      custom commands and session extras shared with the UI
+    AppVolume            the app volume slider's curve (SEMANTICS §13)
+    LevelMeter           peak + EBU R128 loudness from PCM (pure); Normalization: the gain
+    SongLevels           levels.json cache, measures on one background thread (≤ 3 s wait)
   widget/
     PlayerWidget         home-screen widget (AppWidgetProvider, RemoteViews); the service
                          calls show() on every song or play/pause change
@@ -187,7 +191,8 @@ on the same single thread, so there are no locks or races.
   the next one. Repeat-one uses ExoPlayer's own loop, so it has no gap. `QueuePlayer` (a
   `ForwardingPlayer`) routes next/previous from the notification to the engine.
 - App-only session commands (`SessionContract`): `PLAY_LIST(list, start)`, `PLAY_EXPR`, `SET_MODE`,
-  `SET_TIMER`, `CANCEL_TIMER`, `SET_VOLUME`, `SET_VOLUME_BOOST`, `WIDGET_BUTTON`. Only this app's own controller may send them. The mode and
+  `SET_TIMER`, `CANCEL_TIMER`, `SET_VOLUME`, `SET_VOLUME_BOOST`, `SET_VOLUME_SLIDER`, `SET_NORMALIZATION`,
+  `WIDGET_BUTTON`. Only this app's own controller may send them. The mode and
   the timer reach the screens as session extras whenever they change. The screens
   count down locally, so the service sends nothing every second.
 - **Sleep timer:** "playing" means the user wants music and nothing (a call, another
@@ -199,6 +204,11 @@ on the same single thread, so there are no locks or races.
   `SET_VOLUME_BOOST(on)` session commands; the engine sets the output volume to
   gain × fade. ExoPlayer's volume stops at 1, so `ExoOutput` adds the gain above 1
   with a `LoudnessEnhancer` on the player's audio session, created only while needed.
+- **Normalization** (SEMANTICS §14): the engine gets a `LevelSource` port. An unmeasured
+  song is loaded paused and started once measured (`AudioOutput.play`); `SongLevels`
+  answers within 3 s, keeps late results, and the engine asks it to measure
+  `PlayQueue.upcoming()` ahead. Output volume = normalization × app volume × fade.
+  Decoding costs CPU once per song, at background priority.
 - **Widget** (UI.md §5): its buttons are broadcasts to `PlayerWidget`, which opens a
   short-lived MediaController and sends `WIDGET_BUTTON`. A controller, not an intent
   that starts the service, so a Play that finds nothing to resume never leaves a

@@ -107,3 +107,31 @@ Rules in SEMANTICS §13; settings fields in FORMAT §7.
 Android only (UI.md §5). Its `lastPlayed` field in `settings.json` (FORMAT §7)
 is Android-only too; the PC needs no change.
 
+## 8. Volume slider toggle and volume normalization
+
+Rules in SEMANTICS §13 (first paragraph, last bullet) and §14; settings fields
+and `levels.json` in FORMAT §7. Screenshots: `24_settings_sync_off`,
+`28_normalization_choice`.
+
+- **Volume slider switch** (Settings, before *Volume up to 200%*): *Volume
+  slider*, text *Shows a volume slider on the player screen that works on top of
+  the phone's volume, for fine control at low volume. While off, the app plays
+  at full volume.* (say "computer's" on the PC). Off by default: the player hides
+  the slider and the app volume counts as 100 % (the saved value is kept). The
+  200% switch is shown only while it is on. Saved as `volumeSlider`.
+- **Volume normalization** row (after the 200% switch): title, its value in the
+  accent color (*Off* / *Same loudness* / *Same peak*), the explanation text
+  from `strings.xml` (`normalization_detail`); tap → a single-choice dialog.
+  Saved as `normalization` (`off` / `loudness` / `peak`).
+- **Measuring**: decode the whole file once per `songId` and compute the peak
+  and the BS.1770 loudness exactly as SEMANTICS §14 says (Android:
+  `playback/LevelMeter.kt`, a direct port is easiest; test it with the −23 dBFS
+  sine). In the page, `AudioContext.decodeAudioData` on the file gives float
+  samples per channel; or measure on the server in Python if a decoder is at hand.
+  Keep the results in the PC's `levels.json`.
+- **Playing**: gain = normalization × app volume × fade, through the same
+  `GainNode` as §6 (normalization can go above 1). An unmeasured song waits for
+  its measurement, 3 s at most (then plays at gain 1 this time). Measure the next
+  song ahead: the core now has `PlayQueue.upcoming()` (Python: `upcoming()`,
+  already in `core/playqueue.py`, tested in `tests/test_playqueue.py`).
+

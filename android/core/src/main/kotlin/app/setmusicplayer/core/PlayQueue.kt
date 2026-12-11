@@ -62,6 +62,16 @@ class PlayQueue(songs: List<String>, mode: PlayMode, private val rng: RandomSour
         return current
     }
 
+    /**
+     * The song that plays when the current one ends on its own, without changing
+     * anything; null when it is not decided yet (shuffle, at the end of a round).
+     */
+    fun upcoming(): String? = when {
+        mode == PlayMode.REPEAT_ONE -> current
+        mode == PlayMode.SHUFFLE -> if (orderPos + 1 < songs.size) songs[order[orderPos + 1]] else null
+        else -> songs[(index + 1) % songs.size]
+    }
+
     fun trackEnded(): String = if (mode == PlayMode.REPEAT_ONE) current else next()
 
     fun setMode(newMode: PlayMode) {

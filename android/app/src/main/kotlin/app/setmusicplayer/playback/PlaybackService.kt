@@ -73,7 +73,7 @@ class PlaybackService : MediaSessionService() {
             .build()
 
         val output = ExoOutput(player)
-        engine = PlaybackEngine(output, AlarmTimerScheduler(this), container.settings, SecureRandomSource())
+        engine = PlaybackEngine(output, AlarmTimerScheduler(this), container.settings, SecureRandomSource(), container.levels)
         output.attach(engine)
         engine.onChange = ::publishExtras
         // The screens follow playback through the session extras (SessionContract.NowPlaying).
@@ -205,7 +205,7 @@ class PlaybackService : MediaSessionService() {
                 at = SystemClock.elapsedRealtime(),
             )
         }
-        val extras = SessionContract.Extras(engine.mode, engine.lastTimerMinutes, engine.timerInfo(), now, engine.appVolume, engine.volumeBoost)
+        val extras = SessionContract.Extras(engine.mode, engine.lastTimerMinutes, engine.timerInfo(), now, engine.appVolume, engine.volumeBoost, engine.volumeSlider, engine.normalization)
         return SessionContract.toBundle(extras)
     }
 
@@ -261,6 +261,14 @@ class PlaybackService : MediaSessionService() {
                 SessionContract.WIDGET_BUTTON -> return widgetButton(args.getString(SessionContract.ARG_BUTTON) ?: return error())
                 SessionContract.SET_VOLUME -> {
                     engine.setAppVolume(args.getInt(SessionContract.ARG_PERCENT, -1).takeIf { it >= 0 } ?: return error(), args.getBoolean(SessionContract.ARG_SAVE))
+                    true
+                }
+                SessionContract.SET_VOLUME_SLIDER -> {
+                    engine.setVolumeSlider(args.getBoolean(SessionContract.ARG_ON))
+                    true
+                }
+                SessionContract.SET_NORMALIZATION -> {
+                    engine.setNormalization(Normalization.fromJson(args.getString(SessionContract.ARG_MODE)))
                     true
                 }
                 SessionContract.SET_VOLUME_BOOST -> {

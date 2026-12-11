@@ -2,6 +2,7 @@ package app.setmusicplayer.data
 
 import app.setmusicplayer.core.FORMAT_VERSION
 import app.setmusicplayer.core.PlayMode
+import app.setmusicplayer.playback.Normalization
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -65,6 +66,10 @@ data class Settings(
     val appVolume: Int = 100,
     /** "Volume up to 200%": the slider goes to 200 instead of 100. */
     val volumeBoost: Boolean = false,
+    /** "Volume slider": the player shows the app volume slider and uses it. */
+    val volumeSlider: Boolean = false,
+    /** Volume normalization (SEMANTICS §14). */
+    val normalization: Normalization = Normalization.OFF,
     /** For the home-screen widget; null until something has played. */
     val lastPlayed: LastPlayed? = null,
 ) {
@@ -77,6 +82,8 @@ data class Settings(
             "lastSyncAt" to JsonPrimitive(lastSyncAt),
             "appVolume" to JsonPrimitive(appVolume),
             "volumeBoost" to JsonPrimitive(volumeBoost),
+            "volumeSlider" to JsonPrimitive(volumeSlider),
+            "normalization" to JsonPrimitive(normalization.json),
             lastPlayed?.let { "lastPlayed" to it.toJson() },
         ).toMap(),
     )
@@ -90,6 +97,8 @@ data class Settings(
             volumeBoost = o["volumeBoost"]?.jsonPrimitive?.booleanOrNull ?: false,
             appVolume = (o["appVolume"]?.jsonPrimitive?.intOrNull ?: 100)
                 .coerceIn(0, if (o["volumeBoost"]?.jsonPrimitive?.booleanOrNull == true) 200 else 100),
+            volumeSlider = o["volumeSlider"]?.jsonPrimitive?.booleanOrNull ?: false,
+            normalization = Normalization.fromJson(o["normalization"]?.jsonPrimitive?.contentOrNull),
             lastPlayed = (o["lastPlayed"] as? JsonObject)?.let(LastPlayed::fromJson),
         )
     }

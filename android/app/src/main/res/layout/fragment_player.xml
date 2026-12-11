@@ -158,8 +158,9 @@
                     app:icon="@drawable/ic_repeat_one" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
-            <!-- App volume (SEMANTICS §13): multiplies the phone's volume. -->
+            <!-- App volume (SEMANTICS §13): multiplies the phone's volume. Shown with the Settings toggle. -->
             <LinearLayout
+                android:id="@+id/volumeRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_m"

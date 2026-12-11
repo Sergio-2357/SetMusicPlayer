@@ -3,6 +3,7 @@ package app.setmusicplayer.ui.player
 import android.os.SystemClock
 import app.setmusicplayer.core.Expr
 import app.setmusicplayer.core.PlayMode
+import app.setmusicplayer.playback.Normalization
 import app.setmusicplayer.playback.TimerInfo
 import kotlinx.coroutines.flow.StateFlow
 
@@ -22,6 +23,10 @@ data class PlayerState(
     val appVolume: Int = 100,
     /** "Volume up to 200%" (Settings). */
     val volumeBoost: Boolean = false,
+    /** "Volume slider" (Settings): the player shows it. */
+    val volumeSlider: Boolean = false,
+    /** Volume normalization (Settings, SEMANTICS §14). */
+    val normalization: Normalization = Normalization.OFF,
 ) {
     fun positionNow(now: Long = SystemClock.elapsedRealtime()): Long {
         val position = if (isPlaying) positionMs + (now - at) else positionMs
@@ -73,4 +78,8 @@ interface PlayerRemote {
     fun setVolume(percent: Int, save: Boolean)
 
     fun setVolumeBoost(on: Boolean)
+
+    fun setVolumeSlider(on: Boolean)
+
+    fun setNormalization(mode: Normalization)
 }

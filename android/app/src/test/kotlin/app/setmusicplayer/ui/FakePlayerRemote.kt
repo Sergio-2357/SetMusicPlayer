@@ -4,6 +4,8 @@ import app.setmusicplayer.AppContainer
 import app.setmusicplayer.core.PlayMode
 import app.setmusicplayer.core.SplitMix64
 import app.setmusicplayer.playback.AudioOutput
+import app.setmusicplayer.playback.FakeLevels
+import app.setmusicplayer.playback.Normalization
 import app.setmusicplayer.playback.PlaybackEngine
 import app.setmusicplayer.playback.TimerScheduler
 import app.setmusicplayer.playback.Track
@@ -17,7 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
  * screen tests can play songs without the media service.
  */
 class FakePlayerRemote(private val container: AppContainer) : PlayerRemote, AudioOutput, TimerScheduler {
-    private val engine = PlaybackEngine(this, this, container.settings, SplitMix64(3))
+    private val engine = PlaybackEngine(this, this, container.settings, SplitMix64(3), FakeLevels())
     private val _state = MutableStateFlow(PlayerState())
     override val state: StateFlow<PlayerState> = _state
 
@@ -67,6 +69,10 @@ class FakePlayerRemote(private val container: AppContainer) : PlayerRemote, Audi
 
     override fun setVolumeBoost(on: Boolean) = engine.setVolumeBoost(on)
 
+    override fun setVolumeSlider(on: Boolean) = engine.setVolumeSlider(on)
+
+    override fun setNormalization(mode: Normalization) = engine.setNormalization(mode)
+
     // AudioOutput
     override fun load(track: Track, play: Boolean) {
         this.track = track
@@ -74,6 +80,8 @@ class FakePlayerRemote(private val container: AppContainer) : PlayerRemote, Audi
     }
 
     override fun setRepeatOne(on: Boolean) = Unit
+
+    override fun play() = setPlaying(true)
 
     override fun pause() = setPlaying(false)
 
@@ -115,6 +123,8 @@ class FakePlayerRemote(private val container: AppContainer) : PlayerRemote, Audi
             lastTimerMinutes = engine.lastTimerMinutes,
             appVolume = engine.appVolume,
             volumeBoost = engine.volumeBoost,
+            volumeSlider = engine.volumeSlider,
+            normalization = engine.normalization,
         )
     }
 }

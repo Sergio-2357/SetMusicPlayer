@@ -6,6 +6,8 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import app.setmusicplayer.data.SettingsFile
+import app.setmusicplayer.data.media.CodecLevelReader
+import app.setmusicplayer.data.media.LevelReader
 import app.setmusicplayer.data.auth.GoogleAuth
 import app.setmusicplayer.data.drive.DriveRest
 import app.setmusicplayer.data.media.AppAudioWriter
@@ -16,6 +18,7 @@ import app.setmusicplayer.sync.SyncStateFile
 import app.setmusicplayer.data.media.ContentResolverOpener
 import app.setmusicplayer.data.media.MediaObserver
 import app.setmusicplayer.data.media.MediaStoreSource
+import app.setmusicplayer.playback.SongLevels
 import app.setmusicplayer.library.Catalog
 import app.setmusicplayer.data.media.CoverReader
 import app.setmusicplayer.data.media.RetrieverCoverReader
@@ -68,6 +71,11 @@ open class AppContainer(
         SyncEngine(drive, library, syncStateFile, deviceName, "android", audio)
     }
     val sync = SyncController(app, settings, library, syncStateFile, scope) { syncEngine }
+
+    /** Each song's measured loudness, for volume normalization (SEMANTICS §14). */
+    val levels by lazy { SongLevels(File(app.filesDir, "levels.json"), createLevelReader()) }
+
+    protected open fun createLevelReader(): LevelReader = CodecLevelReader(app)
 
     /** Creates the screens' connection to the playback service (tests swap in a fake). */
     open fun createPlayerRemote(): PlayerRemote = MediaControllerRemote(app)

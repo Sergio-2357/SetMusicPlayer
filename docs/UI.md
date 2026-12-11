@@ -57,8 +57,8 @@ Units: Android `dp`/`sp` = CSS `px`.
 | **Playlist** (detail) | Songs in playlist order; drag handle on the right (normal playlists, not while searching). Dynamic playlists show their formula above the list (*"Difference of All songs, Road trip"*), or, if broken, why, in the warning color. | tap → plays the playlist from it; `⋮`: Remove from playlist (normal only) | Toolbar `⋮`: Rename, Delete (and *Edit sets*); buttons "Play", "Add songs" (normal only) |
 | **Dynamic playlist editor** (opens on top) | Name field; one chip per operation (Union · Intersection · Difference · Symmetric difference) with a one-line explanation; the list of playlists it combines. For Difference, the first row reads "Songs come from this one" and the others "Its songs are taken out". | `✕` removes a playlist; drag handle reorders | "Add playlist" opens the operand picker; "Save" (needs a name and at least 2 playlists) |
 | **Operand picker** (sheet) | *All songs* and the playlists; leaves out the one being edited, ones already added, and ones that would make a loop; search | tap → adds it | — |
-| **Now playing** (opens from the mini player) | Song title and artist, progress bar (drag to seek), previous / play-pause / next, play mode (In order · Shuffle · Repeat one), app volume slider (`volume` icon, value as "80%"), sleep timer button | — | Back closes it |
-| **Settings** (opens on top, from the Playlists tab's toolbar `⋮`) | First setting: **Google Drive sync** switch, off by default. While on: status (*Signing in…* · *Syncing…* · *Synced* with "Last sync: 5 minutes ago" · *Sync failed, will retry* with Drive's answer · *Sign in again*). A short explanation of where data goes | tap the row or switch | Switch on → Google sign-in (goes back off if it fails); off → asks first, then signs out (keeps everything on the phone and in Drive). "Sync now", or "Sign in with Google" when Google asks again. Second setting: **Volume up to 200%** switch, off by default, with a line saying above 100% the sound may distort and use a little more battery |
+| **Now playing** (opens from the mini player) | Song title and artist, progress bar (drag to seek), previous / play-pause / next, play mode (In order · Shuffle · Repeat one), app volume slider (`volume` icon, value as "80%"; only with the *Volume slider* setting on), sleep timer button | — | Back closes it |
+| **Settings** (opens on top, from the Playlists tab's toolbar `⋮`) | First setting: **Google Drive sync** switch, off by default. While on: status (*Signing in…* · *Syncing…* · *Synced* with "Last sync: 5 minutes ago" · *Sync failed, will retry* with Drive's answer · *Sign in again*). A short explanation of where data goes | tap the row or switch | Switch on → Google sign-in (goes back off if it fails); off → asks first, then signs out (keeps everything on the phone and in Drive). "Sync now", or "Sign in with Google" when Google asks again. Then the volume settings: **Volume slider** switch (off by default; shows the player's app volume slider); **Volume up to 200%** switch (only while the slider is on; off by default, with a line saying above 100% the sound may distort and use a little more battery); **Volume normalization**, showing its value (*Off* · *Same loudness* · *Same peak*) in the accent color, tap → a single-choice dialog |
 | **Song picker** (sheet) | All songs, then New files (with a "new" label); songs already in the playlist are left out; search | tap toggles a checkmark | "Add (N)" button |
 | **Playlist picker** (sheet) | Normal playlists; search | tap → adds the song to that playlist | "New playlist" row at the top |
 
@@ -74,8 +74,9 @@ Units: Android `dp`/`sp` = CSS `px`.
 reads "Stops in 12:34" (accent), or "… (paused)" while music is paused. Tapping it
 offers *Cancel timer* or *Change*.
 
-**App volume** (SEMANTICS §13): a slider from 0 to 100% (200% with the
-setting on) between the play modes and the sleep timer. It changes the
+**App volume** (SEMANTICS §13): with the *Volume slider* setting on, a slider
+from 0 to 100% (200% with the boost setting on) between the play modes and the
+sleep timer. It changes the
 volume live while dragged and is saved when released.
 
 **Previous** restarts the song if more than 5 s of it has played, otherwise goes to the previous song.
@@ -101,10 +102,11 @@ in [`docs/screenshots/android/`](screenshots/android) to compare with the PC pag
 | `13_song_picker` · `14_playlist_detail_filled` · `16_playing_in_playlist` | adding songs, a playlist, the playing song highlighted + mini player |
 | `17_now_playing` · `18_timer_dialog` · `19_timer_running` | player screen, play modes, sleep timer |
 | `20_dynamic_editor` · `21_playlists_with_dynamic` · `22_dynamic_detail` · `23_delete_in_use` | dynamic playlists |
-| `24_settings_sync_off` | Settings with the Google Drive sync and volume boost switches |
+| `24_settings_sync_off` | Settings: Google Drive sync and the volume settings |
 | `25_make_normal_confirm` | turning a dynamic playlist into a normal one |
 | `26_play_combination` | the set editor in play-only mode (temporary playlist) |
 | `27_widget` | the home-screen widget (`WidgetTest`) |
+| `28_normalization_choice` | the volume normalization choice in Settings |
 
 ## 5. Home-screen widget (Android only)
 

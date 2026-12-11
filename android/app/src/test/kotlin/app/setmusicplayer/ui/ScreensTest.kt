@@ -42,6 +42,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 import app.setmusicplayer.data.media.CoverReader
 import app.setmusicplayer.library.TestCovers
+import app.setmusicplayer.playback.Normalization
 
 /** Fake phone: a few audio files, read as their key's bytes. */
 class TestApp : App() {
@@ -251,7 +252,12 @@ class ScreensTest {
                 waitFor("player screen") { a.screen().javaClass.simpleName == "PlayerFragment" }
                 assertEquals(false, a.findViewById<View>(R.id.miniPlayer).isShown)
 
-                // App volume: up to 100% while the boost is off; the slider follows the service.
+                // App volume: hidden until turned on in Settings; then up to 100% while the
+                // boost is off, and the slider follows the service.
+                val volumeRow = a.screen().requireView().findViewById<View>(R.id.volumeRow)
+                assertEquals(false, volumeRow.isShown)
+                vm(a).player.setVolumeSlider(true)
+                waitFor("volume slider shown") { volumeRow.isShown }
                 val volume = a.screen().requireView().findViewById<com.google.android.material.slider.Slider>(R.id.volume)
                 assertEquals(100f, volume.valueTo)
                 vm(a).player.setVolume(80, save = true)
@@ -368,7 +374,9 @@ class ScreensTest {
                 val settings = a.screen().requireView()
                 assertEquals(false, settings.findViewById<android.widget.CompoundButton>(R.id.syncSwitch).isChecked)
                 assertEquals(false, settings.findViewById<View>(R.id.syncPanel).isShown)
+                assertEquals(true, settings.findViewById<android.widget.CompoundButton>(R.id.sliderSwitch).isChecked)
                 assertEquals(false, settings.findViewById<android.widget.CompoundButton>(R.id.boostSwitch).isChecked)
+                assertEquals("Off", settings.findViewById<TextView>(R.id.normalizationValue).text.toString())
                 shot("24_settings_sync_off")
 
                 // The volume boost lets the app volume go up to 200%.
@@ -376,6 +384,20 @@ class ScreensTest {
                 waitFor("boost on") { vm(a).player.state.value.volumeBoost }
                 assertEquals(true, container.settings.value.volumeBoost)
                 assertEquals(true, settings.findViewById<android.widget.CompoundButton>(R.id.boostSwitch).isChecked)
+
+                // Volume normalization: a choice of three.
+                settings.findViewById<View>(R.id.normalizationRow).performClick()
+                idle()
+                shot("28_normalization_choice")
+                latestAlert().listView.performItemClick(null, 1, 1)
+                waitFor("normalization on") { vm(a).player.state.value.normalization == Normalization.LOUDNESS }
+                assertEquals(Normalization.LOUDNESS, container.settings.value.normalization)
+                assertEquals("Same loudness", settings.findViewById<TextView>(R.id.normalizationValue).text.toString())
+
+                // Turning the slider off hides the boost setting.
+                settings.findViewById<View>(R.id.sliderRow).performClick()
+                waitFor("slider off") { !vm(a).player.state.value.volumeSlider }
+                assertEquals(false, settings.findViewById<View>(R.id.boostRow).isShown)
                 a.onBackPressedDispatcher.onBackPressed()
                 idle()
 

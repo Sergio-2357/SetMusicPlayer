@@ -45,6 +45,9 @@
 
     <style name="ThemeOverlay.SetMusicPlayer.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="colorSurfaceContainerHigh">@color/surface_raised</item>
+        <!-- Choice lists (single-choice radio buttons) in the accent color. -->
+        <item name="colorControlActivated">@color/accent</item>
+        <item name="android:colorControlActivated">@color/accent</item>
     </style>
 
     <!-- Text -->
