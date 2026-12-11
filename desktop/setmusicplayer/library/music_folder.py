@@ -35,6 +35,12 @@ class FoundFile:
     added_at: int
 
 
+@dataclass(frozen=True)
+class PendingFile:
+    part: Path
+    target: Path
+
+
 def safe_file_name(base: str, ext: str) -> str:
     """A name any file system accepts: no reserved characters, at most 120 characters."""
     safe = _UNSAFE.sub("_", base).strip().strip(".")[:120].strip() or "song"
@@ -93,31 +99,38 @@ class MusicFolder:
     def open(self, key: str) -> BinaryIO:
         return open(key, "rb")
 
-    def write(self, file_name: str, write: Callable[[BinaryIO], None]) -> ScannedFile:
-        """Writes a new file at the folder's top level under a free name.
-        A partial file never keeps an audio name, so a crash leaves nothing the scan picks up."""
+    def begin_write(self, file_name: str) -> PendingFile:
+        """Picks a free name at the folder's top level for a new app file. The bytes go
+        to a hidden partial file first, so a crash never leaves a half file the scan sees."""
         self.path.mkdir(parents=True, exist_ok=True)
         target = self._free_name(file_name)
-        part = target.with_name("." + target.name + _PART)
+        return PendingFile(target.with_name("." + target.name + _PART), target)
+
+    def finish_write(self, pending: PendingFile) -> ScannedFile:
+        os.replace(pending.part, pending.target)
+        target = pending.target
+        st = target.stat()
+        added = st.st_ctime if sys.platform == "win32" else st.st_mtime
+        found = FoundFile(
+            str(target.resolve()), target.name, st.st_size, int(st.st_mtime), int(added)
+        )
+        return self.describe(found)
+
+    def abort_write(self, pending: PendingFile) -> None:
+        pending.part.unlink(missing_ok=True)
+
+    def write(self, file_name: str, write: Callable[[BinaryIO], None]) -> ScannedFile:
+        """Writes a new app file in one go (blocking)."""
+        pending = self.begin_write(file_name)
         try:
-            with open(part, "wb") as out:
+            with open(pending.part, "wb") as out:
                 write(out)
                 out.flush()
                 os.fsync(out.fileno())
-            os.replace(part, target)
+            return self.finish_write(pending)
         except BaseException:
-            part.unlink(missing_ok=True)
+            self.abort_write(pending)
             raise
-        st = target.stat()
-        return self.describe(
-            FoundFile(
-                str(target.resolve()),
-                target.name,
-                st.st_size,
-                int(st.st_mtime),
-                int(st.st_ctime if sys.platform == "win32" else st.st_mtime),
-            )
-        )
 
     def copy_in(self, source: BinaryIO, file_name: str) -> ScannedFile:
         return self.write(file_name, lambda out: shutil.copyfileobj(source, out, 64 * 1024))
