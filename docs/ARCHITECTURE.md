@@ -318,8 +318,8 @@ SplitMix64 (SEMANTICS §11), so both platforms produce identical sequences.
 
 - **New operation type:** FORMAT §6 → SEMANTICS (effect + command) → test
   cases → `core.model` + `core.merge` + `core.commands` on both platforms →
-  UI. Older apps ignore unknown ops, but if ignoring would corrupt meaning,
-  bump the format version (SYNC §7).
+  UI. Older apps reject unknown ops (FORMAT rules), so a new op type needs a
+  format version bump (SYNC §7).
 - **New set operator:** FORMAT §4.1 + SEMANTICS §4 → `expr` test cases → `core.expr` ×2
   → operator list in the dynamic editor (phone and web).
 - **New screen:** Android fragment + ViewModel reading `LibraryView`; web

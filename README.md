@@ -6,6 +6,7 @@ playlists** built with set operations (union, intersection, difference,
 symmetric difference).
 
 - Plan: [`docs/PLAN.md`](docs/PLAN.md)
+- Starting the PC part in a new chat: [`docs/PC_WARMUP_PROMPT.md`](docs/PC_WARMUP_PROMPT.md)
 - Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Specs: [`spec/`](spec) (data format, semantics, sync), with shared test cases in `spec/testcases/`
 

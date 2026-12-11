@@ -85,3 +85,13 @@ letters. Every list screen and picker has one.
 `ScreensTest` (Robolectric, no emulator needed) walks through the phone screens and
 saves screenshots to `android/app/build/outputs/roborazzi/`. A selection is kept
 in [`docs/screenshots/android/`](screenshots/android) to compare with the PC page.
+
+| File | Shows |
+|---|---|
+| `02_new_permission` · `03_new_songs` · `04_playlist_picker` | *New* tab: permission prompt, candidates, adding a song to playlists |
+| `06_all_songs` · `09_all_songs_search` · `08_delete_confirmation` | *All songs*, its search, removing a song (asks first) |
+| `10_playlists` · `10b_new_playlist_kind` · `15_playlist_menu` | *Playlists* tab, the FAB's kind choice, a row's `⋮` menu |
+| `13_song_picker` · `14_playlist_detail_filled` · `16_playing_in_playlist` | adding songs, a playlist, the playing song highlighted + mini player |
+| `17_now_playing` · `18_timer_dialog` · `19_timer_running` | player screen, play modes, sleep timer |
+| `20_dynamic_editor` · `21_playlists_with_dynamic` · `22_dynamic_detail` · `23_delete_in_use` | dynamic playlists |
+| `24_settings_sync_off` | Settings with the Google Drive sync switch |

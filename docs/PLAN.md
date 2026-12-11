@@ -4,7 +4,7 @@ A playlist-centred music player for **Android** (main app) and **PC** (local web
 app), synchronised through **Google Drive**. Its distinguishing feature is
 **dynamic playlists** built with set operations.
 
-Status: plan agreed, no code yet.
+Status: milestones 1–5 done (Android app and shared core); milestone 6 (PC) next.
 Detailed specs: [`spec/FORMAT.md`](../spec/FORMAT.md),
 [`spec/SEMANTICS.md`](../spec/SEMANTICS.md), [`spec/SYNC.md`](../spec/SYNC.md),
 [`docs/ARCHITECTURE.md`](ARCHITECTURE.md).
@@ -140,7 +140,7 @@ Case- and accent-insensitive substring match on title, artist and filename. Avai
   playlist membership is a last-writer-wins register stamped with a hybrid logical
   clock, so offline edits on phone and PC merge in any order. See
   [`spec/SEMANTICS.md`](../spec/SEMANTICS.md) §2 and [`spec/SYNC.md`](../spec/SYNC.md).
-- **Operations:** `song.mark`, `song.unmark`, `playlist.create`,
+- **Operations:** `song.mark`, `song.unmark`, `song.rename`, `playlist.create`,
   `playlist.rename`, `playlist.delete`, `playlist.addSong`,
   `playlist.removeSong`, `playlist.moveSong`, `playlist.setExpression`. Unmark invalidates
   memberships added before it.
