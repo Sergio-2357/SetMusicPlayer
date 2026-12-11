@@ -15,6 +15,7 @@ from ..core.model import SongMeta
 from ..core.view import LibraryView
 from ..library.file_index import FileEntry, FileIndex, FileOwner
 from ..library.music_folder import MusicFolder, safe_file_name
+from ..library.watcher import FolderWatcher
 from .drive import Drive
 
 _MIME = {
@@ -47,19 +48,21 @@ class AudioSync:
         self,
         drive: Drive,
         view: Callable[[], LibraryView | None],
-        index: FileIndex,
-        folder: MusicFolder,
+        watcher: FolderWatcher,
         scan_barrier: Callable[[], Awaitable[bool]],
-        lock: asyncio.Lock,
     ) -> None:
         """`scan_barrier` scans and waits for fingerprints; False if the folder can't be
-        read. `lock` is the scanner's: app files are written and indexed while holding it."""
+        read. App files are written and indexed under the watcher's lock."""
         self._drive = drive
         self._view = view
-        self._index = index
-        self._folder = folder
+        self._watcher = watcher
+        self._index: FileIndex = watcher.index
+        self._lock = watcher.lock
         self._scan_barrier = scan_barrier
-        self._lock = lock
+
+    @property
+    def _folder(self) -> MusicFolder:
+        return self._watcher.folder  # follows a change of music folder
 
     async def run(self, songs_folder: str, drive_songs: dict[str, str]) -> dict[str, str]:
         can_see_files = await self._scan_barrier()

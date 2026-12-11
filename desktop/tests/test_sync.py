@@ -73,14 +73,7 @@ class Device:
                 await self.watcher.scan()
                 return self.scanned
 
-            audio = AudioSync(
-                drive,
-                lambda: self.store.view,
-                self.index,
-                self.watcher.folder,
-                barrier,
-                self.watcher.lock,
-            )
+            audio = AudioSync(drive, lambda: self.store.view, self.watcher, barrier)
         self.engine = SyncEngine(
             drive,
             self.store,
