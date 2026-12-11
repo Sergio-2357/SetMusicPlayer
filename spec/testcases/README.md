@@ -25,6 +25,7 @@ run every file in this folder. A change to `/spec` always comes with test cases 
 | `queue.json` | SEMANTICS §7 | current song after each step |
 | `timer.json` | SEMANTICS §8 | state, remaining time, volume and effects after each event |
 | `search.json` | SEMANTICS §9 | normalization and matching |
+| `plays.json` | SEMANTICS §15 | sections instead of `cases`: `record` steps, `weights` (and `counts`) of device stats, `rank` of playlists, `file` decode → encode |
 
 ## Byte segments (`fingerprint.json`)
 

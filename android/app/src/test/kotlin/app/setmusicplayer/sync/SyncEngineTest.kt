@@ -1,8 +1,10 @@
 package app.setmusicplayer.sync
 
 import app.setmusicplayer.core.Command
+import app.setmusicplayer.core.Plays
 import app.setmusicplayer.core.SplitMix64
 import app.setmusicplayer.library.LibraryStore
+import app.setmusicplayer.library.PlayCounts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,7 +37,10 @@ class SyncEngineTest {
             LibraryStore(dir, scope, name, wall = { time }, rng = SplitMix64(seed), saveDelayMs = 10_000).also { it.load().join() }
         }
         val stateFile = SyncStateFile(dir.resolve("sync/sync.json"))
-        val engine = SyncEngine(drive, store, stateFile, name, "android", now = { time }, snapshotEvery = snapshotEvery)
+        val plays = PlayCounts(dir.resolve("plays.json"))
+        val engine = SyncEngine(drive, store, stateFile, name, "android", plays = plays, now = { time }, snapshotEvery = snapshotEvery)
+
+        fun weights() = Plays.weights(plays.state.value.byDevice(store.deviceId))
 
         fun sync() = runBlocking { assertEquals(SyncOutcome.DONE, engine.sync()) }
 
@@ -128,5 +133,24 @@ class SyncEngineTest {
         val calls = drive.entries.size
         phone.sync() // no second bootstrap: nothing new is created
         assertEquals(calls, drive.entries.size)
+    }
+
+    @Test
+    fun `play counts travel in their own files and both devices weigh songs the same`() {
+        val phone = Device("phone", 1)
+        val pc = Device("pc", 2)
+        phone.plays.record("s1", Plays.EPOCH_MS)
+        phone.sync()
+        pc.plays.record("s2", Plays.EPOCH_MS + Plays.HALF_LIFE_MS)
+        pc.sync() // first sync: lists the phone's file
+        phone.sync() // later syncs: the changes feed brings the pc's file
+        assertEquals(mapOf("s1" to 1.0, "s2" to 2.0), phone.weights())
+        assertEquals(phone.weights(), pc.weights())
+
+        phone.plays.record("s1", Plays.EPOCH_MS + Plays.HALF_LIFE_MS)
+        phone.sync()
+        pc.sync()
+        assertEquals(3.0, pc.weights().getValue("s1"), 1e-9)
+        assertEquals(1, drive.files(phone.stateFile.load().folders.getValue("plays")).count { it.name == "${phone.store.deviceId}.json" })
     }
 }

@@ -23,6 +23,8 @@ import app.setmusicplayer.library.Catalog
 import app.setmusicplayer.data.media.CoverReader
 import app.setmusicplayer.data.media.RetrieverCoverReader
 import app.setmusicplayer.library.Covers
+import app.setmusicplayer.library.PlayCounts
+import app.setmusicplayer.core.Plays
 import app.setmusicplayer.library.FileIndex
 import app.setmusicplayer.library.FileOpener
 import app.setmusicplayer.library.MediaSource
@@ -55,9 +57,14 @@ open class AppContainer(
     val settings = SettingsFile(File(app.filesDir, "settings.json"))
     val scanner = ScanService(mediaSource, fileIndex, fileOpener, scope)
 
+    /** Listens per song, this device's and (through Drive) the others' (SEMANTICS §15). */
+    val plays = PlayCounts(File(app.filesDir, "plays.json"))
+
     /** What the screens show. Null until the library is loaded. */
     val catalog: StateFlow<Catalog?> =
-        combine(library.view.filterNotNull(), fileIndex.entries) { view, files -> Catalog(view, files) }
+        combine(library.view.filterNotNull(), fileIndex.entries, plays.state) { view, files, counts ->
+            Catalog(view, files, Plays.weights(counts.byDevice(library.deviceId)))
+        }
             .flowOn(Dispatchers.Default)
             .stateIn(scope, SharingStarted.Eagerly, null)
 
@@ -68,9 +75,9 @@ open class AppContainer(
     private val syncEngine by lazy {
         val drive = DriveRest(auth)
         val audio = AudioSync(drive, { library.view.value }, fileIndex, AppAudioWriter(app)) { scanner.scanAndWait() }
-        SyncEngine(drive, library, syncStateFile, deviceName, "android", audio)
+        SyncEngine(drive, library, syncStateFile, deviceName, "android", audio, plays)
     }
-    val sync = SyncController(app, settings, library, syncStateFile, scope) { syncEngine }
+    val sync = SyncController(app, settings, library, syncStateFile, plays, scope) { syncEngine }
 
     /** Each song's measured loudness, for volume normalization (SEMANTICS §14). */
     val levels by lazy { SongLevels(File(app.filesDir, "levels.json"), createLevelReader()) }

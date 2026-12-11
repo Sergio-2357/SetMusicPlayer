@@ -15,6 +15,7 @@ import app.setmusicplayer.App
 import app.setmusicplayer.data.SettingsFile
 import app.setmusicplayer.data.drive.SignInRequiredException
 import app.setmusicplayer.library.LibraryStore
+import app.setmusicplayer.library.PlayCounts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -52,6 +53,7 @@ class SyncController(
     private val settings: SettingsFile,
     private val library: LibraryStore,
     private val stateFile: SyncStateFile,
+    private val plays: PlayCounts,
     private val scope: CoroutineScope,
     private val engine: () -> SyncEngine,
 ) {
@@ -92,6 +94,7 @@ class SyncController(
         work().cancelUniqueWork(ONE_OFF)
         work().cancelUniqueWork(PERIODIC)
         stateFile.clear()
+        plays.forgetDrive()
         _status.value = SyncStatus.Off
     }
 

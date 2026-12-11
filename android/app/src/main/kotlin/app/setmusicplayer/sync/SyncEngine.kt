@@ -4,7 +4,9 @@ import app.setmusicplayer.core.Codec
 import app.setmusicplayer.core.FORMAT_VERSION
 import app.setmusicplayer.core.FormatException
 import app.setmusicplayer.core.UnsupportedFormatException
+import app.setmusicplayer.core.Plays
 import app.setmusicplayer.library.LibraryStore
+import app.setmusicplayer.library.PlayCounts
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -22,7 +24,7 @@ enum class SyncOutcome { DONE, NEEDS_APP_UPDATE }
 
 /**
  * One device's side of the sync protocol (spec/SYNC.md): bootstrap, push,
- * pull, audio, compaction. The same steps run on the PC. Only one sync runs
+ * pull, play counts, audio, compaction. The same steps run on the PC. Only one sync runs
  * at a time; errors (no network, Drive refusing) propagate and the caller
  * retries later. Nothing here is lost by stopping halfway: every step is
  * idempotent and the outbox is only cleared after a successful upload.
@@ -34,6 +36,7 @@ class SyncEngine(
     private val deviceName: String,
     private val platform: String,
     private val audio: AudioTransfer? = null,
+    private val plays: PlayCounts? = null,
     private val now: () -> Long = System::currentTimeMillis,
     private val snapshotEvery: Int = SNAPSHOT_EVERY,
 ) {
@@ -48,6 +51,7 @@ class SyncEngine(
             s = pull(s)
             // Both sides may have had a "Gym": number them now; pushed next round.
             library.resolveConflicts()
+            s = syncPlays(s)
             audio?.let { s = save(s.copy(driveSongs = it.run(s.folders.getValue("songs"), s.driveSongs))) }
             s = compact(s)
             if (now() - s.deviceWrittenAt > HOUR_MS) s = writeDevice(s)
@@ -123,6 +127,7 @@ class SyncEngine(
         val opsFolder = s.folders.getValue("ops")
         val snapshotsFolder = s.folders.getValue("snapshots")
         val songsFolder = s.folders.getValue("songs")
+        val playsFolder = s.folders["plays"]
         while (true) {
             val page = drive.changes(token)
             val applied = s.applied.toMutableMap()
@@ -149,6 +154,10 @@ class SyncEngine(
                         library.mergeSnapshot(snapshot.state)
                         snapshot.covers.forEach { (d, n) -> if (d != me && n > (applied[d] ?: 0)) applied[d] = n }
                     }
+                    playsFolder != null && playsFolder in file.parents -> {
+                        if (file.name == "$me.json") continue
+                        readPlays(file)?.let { plays?.replace(it, me) }
+                    }
                     songsFolder in file.parents -> {
                         val id = file.songId ?: continue
                         val known = songs.putIfAbsent(id, file.id)
@@ -167,6 +176,35 @@ class SyncEngine(
             s = save(s.copy(applied = applied, driveSongs = songs, changesPageToken = token))
             if (page.nextPageToken == null) return s
         }
+    }
+
+    // --- §3.3 play counts (SEMANTICS §15) ---------------------------------------------------------
+
+    /**
+     * Reads every other device's `plays/<id>.json` once (devices that synced before play
+     * counts existed have not seen them in the changes feed), then uploads this device's
+     * own file if a listen happened since the last upload.
+     */
+    private suspend fun syncPlays(start: SyncState): SyncState {
+        val counts = plays ?: return start
+        var s = start
+        val folder = s.folders["plays"] ?: run {
+            val root = s.folders.getValue("root")
+            val id = (drive.find(root, PLAYS) ?: drive.createFolder(root, PLAYS)).id
+            s = save(s.copy(folders = s.folders + ("plays" to id)))
+            id
+        }
+        if (!s.playsListed) {
+            for (file in drive.list(folder)) {
+                if (file.name != "$me.json") readPlays(file)?.let { counts.replace(it, me) }
+            }
+            s = save(s.copy(playsListed = true))
+        }
+        val (json, version) = counts.pendingUpload(me) ?: return s
+        val existing = drive.find(folder, "$me.json")
+        if (existing == null) drive.createJson(folder, "$me.json", json) else drive.updateJson(existing.id, json)
+        counts.markUploaded(version)
+        return s
     }
 
     // --- §5 compaction -----------------------------------------------------------------------------
@@ -225,11 +263,21 @@ class SyncEngine(
         null
     }
 
+    /** Another device's play counts, or null if the file is damaged or from a newer format. */
+    private suspend fun readPlays(file: RemoteFile): Plays.File? = try {
+        Plays.decodeFile(Json.parseToJsonElement(drive.readJson(file.id)))
+    } catch (e: FormatException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null
+    }
+
     private fun save(s: SyncState): SyncState = s.also(stateFile::save)
 
     companion object {
         const val ROOT = "SetMusicPlayer"
         const val FORMAT_FILE = "format.json"
+        const val PLAYS = "plays"
         const val SNAPSHOT_EVERY = 200
         const val KEEP_OPS_MS = 30L * 24 * 3600 * 1000
         const val HOUR_MS = 3600L * 1000

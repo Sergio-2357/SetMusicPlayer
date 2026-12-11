@@ -76,6 +76,7 @@ class PlaybackService : MediaSessionService() {
         engine = PlaybackEngine(output, AlarmTimerScheduler(this), container.settings, SecureRandomSource(), container.levels)
         output.attach(engine)
         engine.onChange = ::publishExtras
+        engine.onListened = { songId -> container.plays.record(songId, System.currentTimeMillis()) }
         // The screens follow playback through the session extras (SessionContract.NowPlaying).
         player.addListener(
             object : Player.Listener {

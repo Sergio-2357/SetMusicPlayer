@@ -340,4 +340,56 @@ class SpecTest {
             assertEquals(case.str("title"), Candidates.titleFromFileName(name), name)
         }
     }
+
+    // --- plays (SEMANTICS §15) ---
+
+    private fun section(name: String): List<JsonObject> = load("plays.json").getValue(name).jsonArray.map { it.jsonObject }
+
+    private fun playsSection(name: String, block: (JsonObject) -> Unit): List<DynamicTest> =
+        section(name).map { c -> dynamicTest(c.str("name")) { block(c) } }
+
+    private fun playDevices(e: JsonElement): Map<String, Map<String, PlayStat>> = e.jsonObject.mapValues { (_, songs) ->
+        songs.jsonObject.mapValues { (_, v) ->
+            val o = v.jsonObject
+            PlayStat(o.getValue("n").jsonPrimitive.long, o.getValue("s").jsonPrimitive.long, o.getValue("at").jsonPrimitive.long)
+        }
+    }
+
+    @TestFactory
+    fun playsRecord() = playsSection("record") { c ->
+        var stat: PlayStat? = null
+        for (step in c.getValue("steps").jsonArray.map { it.jsonObject }) {
+            stat = Plays.record(stat, step.getValue("at").jsonPrimitive.long)
+            val expect = step.getValue("expect").jsonObject
+            assertEquals(
+                PlayStat(expect.getValue("n").jsonPrimitive.long, expect.getValue("s").jsonPrimitive.long, expect.getValue("at").jsonPrimitive.long),
+                stat,
+            )
+        }
+    }
+
+    @TestFactory
+    fun playsWeights() = playsSection("weights") { c ->
+        val devices = playDevices(c.getValue("devices"))
+        val got = Plays.weights(devices)
+        val expect = c.getValue("expect").jsonObject
+        assertEquals(expect.keys, got.keys)
+        for ((song, value) in expect) {
+            val want = value.jsonPrimitive.double
+            assertTrue(kotlin.math.abs(got.getValue(song) - want) <= 1e-12 * kotlin.math.abs(want), song)
+        }
+        assertEquals(c.getValue("counts").jsonObject.mapValues { it.value.jsonPrimitive.long }, Plays.counts(devices))
+    }
+
+    @TestFactory
+    fun playsRank() = playsSection("rank") { c ->
+        val weights = Plays.weights(playDevices(c.getValue("devices")))
+        val songs = c.getValue("songs").jsonObject.mapValues { strings(it.value) }
+        assertEquals(strings(c.getValue("expect")), Plays.rank(strings(c.getValue("order")), { songs.getValue(it) }, weights))
+    }
+
+    @TestFactory
+    fun playsFile() = playsSection("file") { c ->
+        assertEquals(c.getValue("expect"), Plays.encodeFile(Plays.decodeFile(c.getValue("input"))))
+    }
 }

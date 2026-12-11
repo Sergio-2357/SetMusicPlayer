@@ -62,6 +62,7 @@ each language's conventions.
 | `playqueue` | `PlayQueue`, `PlayMode` | SEMANTICS §7 |
 | `timer` | `SleepTimer` state machine | SEMANTICS §8 |
 | `search` | `normalize`, `matches` | SEMANTICS §9 |
+| `plays` | listen stats: `record`, weights, playlist `rank`, `plays/` file codec | SEMANTICS §15, FORMAT §5.4 |
 | `migrations` | format upgrades (empty in v1) | SYNC §7 |
 
 `LibraryState` is mutable only inside `merge`. `LibraryView` is an immutable
@@ -104,13 +105,15 @@ app/
     FileIndex            files/index.json: local files ↔ songIds (fingerprint cache)
     ScanService          scans MediaStore, fingerprints new files one at a time on a
                          low-priority thread
-    Catalog              LibraryView + file index → what screens list (songs, New, playlists)
+    Catalog              LibraryView + file index → what screens list (songs, New, playlists;
+                         playlists ranked by listens)
+    PlayCounts           plays.json: this device's listen stats + other devices' (SEMANTICS §15)
     Covers               song covers: read on demand, once per song, from the song's own
                          file; kept as 600 px JPEGs in filesDir/covers (empty file = none)
                          plus a 6 MB bitmap cache. Screens use ui/common/CoverImage
   sync/
     Drive                the port to Drive (DriveRest; FakeDrive in tests)
-    SyncEngine           SYNC.md §2–5: bootstrap, push, pull, compaction
+    SyncEngine           SYNC.md §2–5: bootstrap, push, pull, play counts, compaction
     AudioSync            SYNC.md §4: uploads, downloads after the scan barrier, cleanup
     SyncController       on/off, status for the screen, WorkManager scheduling (SyncWorker)
     SyncStateFile        sync/sync.json
@@ -209,6 +212,10 @@ on the same single thread, so there are no locks or races.
   answers within 3 s, keeps late results, and the engine asks it to measure
   `PlayQueue.upcoming()` ahead. Output volume = normalization × app volume × fade.
   Decoding costs CPU once per song, at background priority.
+- **Listens** (SEMANTICS §15): the engine adds up playing time per pass (its scheduler
+  clock) and calls `onListened` once a pass reaches half the song or 4 min; `ExoOutput`
+  reports repeat-one loops (`onTrackLooped`). The service records it in `PlayCounts`
+  with the wall clock; the next sync uploads `plays/<me>.json`.
 - **Widget** (UI.md §5): its buttons are broadcasts to `PlayerWidget`, which opens a
   short-lived MediaController and sends `WIDGET_BUTTON`. A controller, not an intent
   that starts the service, so a Play that finds nothing to resume never leaves a
@@ -357,6 +364,7 @@ spec/testcases/
   queue.json        play modes step by step
   timer.json        sleep timer event sequences
   search.json       normalization and matching
+  plays.json        listen update, weights, playlist order, plays file decoding
 ```
 
 Each area is one JSON file holding a `cases` array (see `spec/testcases/README.md`).

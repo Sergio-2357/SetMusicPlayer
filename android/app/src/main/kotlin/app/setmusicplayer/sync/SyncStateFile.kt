@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -14,7 +15,7 @@ import java.io.File
 
 /** `sync/sync.json` (FORMAT §7.1): what this device knows about Drive. */
 data class SyncState(
-    /** root, ops, snapshots, songs, devices → Drive folder id. Empty until bootstrap. */
+    /** root, ops, snapshots, songs, devices (and plays, added on first use) → Drive folder id. Empty until bootstrap. */
     val folders: Map<String, String> = emptyMap(),
     val changesPageToken: String? = null,
     /** Highest seq of each device whose ops are merged here. */
@@ -26,6 +27,8 @@ data class SyncState(
     val driveSongs: Map<String, String> = emptyMap(),
     /** When devices/<me>.json was last written (ms). */
     val deviceWrittenAt: Long = 0,
+    /** Every device's plays/ file was read once (later changes come through the feed). */
+    val playsListed: Boolean = false,
 ) {
     val bootstrapped: Boolean get() = changesPageToken != null && folders.keys.containsAll(FOLDERS + "root")
 
@@ -48,6 +51,7 @@ class SyncStateFile(private val file: File) {
             ownSnapshotSeq = long("ownSnapshotSeq"),
             driveSongs = strings("driveSongs"),
             deviceWrittenAt = long("deviceWrittenAt"),
+            playsListed = (o["playsListed"] as? JsonPrimitive)?.booleanOrNull ?: false,
         )
     }
 
@@ -64,6 +68,7 @@ class SyncStateFile(private val file: File) {
                     "ownSnapshotSeq" to JsonPrimitive(s.ownSnapshotSeq),
                     "driveSongs" to JsonObject(s.driveSongs.mapValues { JsonPrimitive(it.value) }),
                     "deviceWrittenAt" to JsonPrimitive(s.deviceWrittenAt),
+                    "playsListed" to JsonPrimitive(s.playsListed),
                 ),
             ),
         )

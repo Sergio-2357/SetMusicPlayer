@@ -178,6 +178,7 @@ SetMusicPlayer/
   ops/<deviceId>-<seq>.json        one batch of operations (§5.2), immutable
   snapshots/<deviceId>.json        that device's full state (§5.3), overwritten by its owner only
   songs/<songId>.<ext>             audio of marked songs, immutable
+  plays/<deviceId>.json            that device's listen counts (§5.4), overwritten by its owner only
 ```
 
 **Ownership rule:** a device creates or overwrites only files with its own
@@ -219,6 +220,23 @@ The library state (§4) plus:
 
 `covers[d] = n` means the snapshot already includes every operation in
 `ops/d-00000001 … ops/d-n`.
+
+### 5.4 Play counts file
+
+Not part of the library: no op, snapshot or state field refers to it, and a
+device that doesn't know it ignores the folder. Rules in SEMANTICS §15.
+
+```json
+{"format": 1, "device": "k3p9x0a2mz",
+ "songs": {"<songId>": {"n": 12, "s": 3482113, "at": 1767900000000}}}
+```
+
+- `n`: listens on that device (≥ 1); `s`: decayed score in millionths
+  (integer ≥ 0); `at`: last listen, Unix ms.
+- `songs` is written with keys in code-point order. A reader skips an entry
+  with a missing field or `n` ≤ 0, and rejects the file if `format` is
+  missing or newer than it knows (it keeps that device's previous counts).
+- The `plays/` folder is created by the first device that needs it.
 
 ## 6. Operations
 
@@ -266,6 +284,7 @@ settings.json          {"format":1, "playMode":"in_order", "lastTimerMinutes":30
                         "volumeBoost":false, "volumeSlider":false,
                         "normalization":"off", "lastPlayed":{…}}
 levels.json            {"format":1, "songs":{"<songId>":{"peak":0.98, "loudness":-9.3}}}
+plays.json             {"format":1, "version":7, "uploaded":6, "mine":{…}, "others":[…]}
 ```
 
 PC only:
@@ -293,6 +312,12 @@ Files dropped on the page and songs downloaded from Drive are written into it
 - `levels.json`: each measured song's sample peak (full scale = 1) and integrated
   loudness in LUFS (SEMANTICS §14; `loudness` left out for silence). A cache:
   losing it only means songs are measured again.
+- `plays.json`: this device's listen counts (`mine`, the `songs` object of
+  §5.4) and the last copy read of every other device's `plays/` file
+  (`others`, whole §5.4 files). `version` goes up with each listen; `uploaded`
+  is the version last written to Drive, so `version > uploaded` means an upload
+  is due. Turning sync off clears `others` and sets `uploaded` to 0. Losing it
+  loses this device's counts not yet uploaded.
 - `settings.json` (Android only): `lastPlayed` is the song playing or played
   last, for the home-screen widget (UI.md §5): `{"songId", "title", "artist",
   "list" | "expr", "positionMs"}`. `list` is the playlist id (or `all` / `new`)
@@ -312,13 +337,14 @@ manages the Drive authorization itself, so there is no token file.
 {
   "format": 1,
   "driveFolders": {"root": "<fileId>", "ops": "<fileId>", "snapshots": "<fileId>",
-                   "songs": "<fileId>", "devices": "<fileId>"},
+                   "songs": "<fileId>", "devices": "<fileId>", "plays": "<fileId>"},
   "changesPageToken": "…",
   "applied": {"k3p9x0a2mz": 42, "pc0000abcd": 17},
   "ownSnapshotSeq": 40,
   "lastSeq": 43,
   "driveSongs": {"<songId>": "<fileId>"},
-  "deviceWrittenAt": 1765400000000
+  "deviceWrittenAt": 1765400000000,
+  "playsListed": true
 }
 ```
 
@@ -327,6 +353,9 @@ manages the Drive authorization itself, so there is no token file.
 
 - `applied[d]` is the highest seq of device `d` whose ops are merged locally.
 - `driveSongs` caches which songs already have audio on Drive.
+- `driveFolders.plays` is added the first time play counts are synced
+  (SYNC §3 step 3). `playsListed` (default false) becomes true once every
+  file in `plays/` has been read; after that the changes feed brings updates.
 - `deviceWrittenAt` is when `devices/<deviceId>.json` was last written (Unix ms);
   it is rewritten at most once an hour.
 

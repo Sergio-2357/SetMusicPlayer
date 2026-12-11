@@ -66,4 +66,19 @@ class CatalogTest {
         assertEquals(listOf("s1"), catalog.allSongs.search("CANCION").map { it.id })
         assertEquals(listOf(id), catalog.playlists.searchPlaylists("mi").map { it.id })
     }
+
+    @Test
+    fun `playlists are ordered by listens, then by name`() {
+        val files = listOf(entry("a", "s1", 1), entry("b", "s2", 2))
+        val initial = Catalog(LibraryView(state), files)
+        fun create(name: String, vararg songs: String) = run(Command.CreateStaticPlaylist(name)).ops.single()
+            .let { (it as app.setmusicplayer.core.Op.PlaylistCreate).pl }
+            .also { id -> if (songs.isNotEmpty()) run(Command.AddSongs(id, songs.map { Command.SongToAdd(it, initial.candidateMeta(it)) })) }
+        create("A")
+        create("B", "s1")
+        create("C", "s2")
+        val names = { w: Map<String, Double> -> Catalog(LibraryView(state), files, w).playlists.map { it.name } }
+        assertEquals(listOf("A", "B", "C"), names(emptyMap()))
+        assertEquals(listOf("C", "B", "A"), names(mapOf("s1" to 1.0, "s2" to 2.0)))
+    }
 }

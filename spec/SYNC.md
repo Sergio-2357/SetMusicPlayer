@@ -58,10 +58,17 @@ that arrives during a sync marks it "run again".
    2. For changed `snapshots/` of other devices, merge them. This is how a device
       catches up after old op files were deleted.
    3. Update `driveSongs` from changes in `songs/`.
-   4. Save the new page token.
-3. **Audio** (§4).
-4. **Compaction** (§5).
-5. Update `devices/<me>.json` → `lastSync`, at most once an hour.
+   4. For changed `plays/` files of other devices, read them and replace that
+      device's counts (FORMAT §5.4).
+   5. Save the new page token.
+3. **Play counts** (SEMANTICS §15). Find or create `plays/` (saved as
+   `driveFolders.plays`). If `playsListed` is false, read every other
+   device's file in it, then set it. If a listen happened since the last
+   upload, write `plays/<me>.json` (create or overwrite) and record the
+   uploaded version.
+4. **Audio** (§4).
+5. **Compaction** (§5).
+6. Update `devices/<me>.json` → `lastSync`, at most once an hour.
 
 ## 4. Audio transfer
 
@@ -125,6 +132,7 @@ its own files**:
 | Push | 3 s after the last local change (WorkManager one-off with network constraint, debounced) | 3 s after the last local change |
 | Pull | app start, app back to foreground, after each push, periodic WorkManager job every 6 h with network constraint | every 30 s while the server runs |
 | Audio | as part of every sync | as part of every sync |
+| Play counts | as part of every sync (a listen doesn't start one) | as part of every sync |
 
 There is no foreground service for sync and no polling while the phone is
 idle. When a sync fails, WorkManager's exponential backoff handles retries on

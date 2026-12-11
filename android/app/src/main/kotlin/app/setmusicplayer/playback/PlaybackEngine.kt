@@ -7,7 +7,7 @@ import app.setmusicplayer.core.SleepTimer
 import app.setmusicplayer.data.SettingsFile
 
 /** A song ready to play: its local file and what the notification shows. */
-data class Track(val songId: String, val uri: String, val title: String, val artist: String)
+data class Track(val songId: String, val uri: String, val title: String, val artist: String, val durationMs: Long = 0)
 
 /** The audio player as the engine sees it (ExoPlayer in the app, a fake in tests). */
 interface AudioOutput {
@@ -81,6 +81,15 @@ class PlaybackEngine(
 
     /** Called after the mode or the timer changes. */
     var onChange: () -> Unit = {}
+
+    /** A song was listened to (SEMANTICS §15): at most once per time it is played through. */
+    var onListened: (songId: String) -> Unit = {}
+
+    // Listening time of the current pass through [passTrack] (SEMANTICS §15).
+    private var passTrack: Track? = null
+    private var listenedMs = 0L
+    private var playingSince: Long? = null
+    private var listenCounted = false
 
     val mode: PlayMode get() = settings.value.playMode
 
@@ -170,8 +179,16 @@ class PlaybackEngine(
 
     /** Like most players: past the first seconds, Previous restarts the song. */
     fun previous() {
-        if (current != null && output.positionMs > RESTART_THRESHOLD_MS) output.seekToStart() else move { it.previous() }
+        if (current != null && output.positionMs > RESTART_THRESHOLD_MS) {
+            endPass()
+            output.seekToStart()
+        } else {
+            move { it.previous() }
+        }
     }
+
+    /** Repeat one: the output started the song again by itself. */
+    fun onTrackLooped() = endPass()
 
     /** The current track finished on its own (never happens in repeat-one: the output loops it). */
     fun onTrackEnded() {
@@ -196,6 +213,13 @@ class PlaybackEngine(
     /** The output started or stopped producing sound. */
     fun onPlayingChanged(playing: Boolean) {
         val now = scheduler.now()
+        if (playing) {
+            if (playingSince == null) playingSince = now
+        } else {
+            takeListened(now)
+            playingSince = null
+            checkListened()
+        }
         if (playing) failuresInARow = 0
         apply(if (playing) timer.onPlaying(now) else timer.onPaused(now))
         reschedule()
@@ -228,6 +252,7 @@ class PlaybackEngine(
 
     /** Stops everything (the service is going away). */
     fun release() {
+        endPass()
         waitingFor = null
         scheduler.cancel()
         queue = null
@@ -245,6 +270,8 @@ class PlaybackEngine(
      */
     private fun load(play: Boolean) {
         val track = current ?: return
+        endPass()
+        passTrack = track
         val mode = normalization
         val known = levels.known(track.songId)
         if (mode == Normalization.OFF || known != null) {
@@ -275,6 +302,31 @@ class PlaybackEngine(
         if (normalization == Normalization.OFF) return
         val next = queue?.upcoming()?.let(tracks::get) ?: return
         if (levels.known(next.songId) == null) levels.measure(next) {}
+    }
+
+    /** Adds the time played since the last call to this pass. */
+    private fun takeListened(now: Long) {
+        val since = playingSince ?: return
+        listenedMs += now - since
+        playingSince = now
+    }
+
+    /** Counts the pass once it reaches half the song or 4 minutes. */
+    private fun checkListened() {
+        val track = passTrack ?: return
+        val needed = if (track.durationMs > 0) minOf(track.durationMs / 2, LISTEN_MAX_MS) else LISTEN_MAX_MS
+        if (!listenCounted && listenedMs >= needed) {
+            listenCounted = true
+            onListened(track.songId)
+        }
+    }
+
+    /** The current pass is over (song changed, restarted or looped): count it if long enough. */
+    private fun endPass() {
+        takeListened(scheduler.now())
+        checkListened()
+        listenedMs = 0
+        listenCounted = false
     }
 
     private fun onDeadline() {
@@ -313,5 +365,8 @@ class PlaybackEngine(
 
         /** Previous restarts the current song after this much of it has played. */
         const val RESTART_THRESHOLD_MS = 5_000L
+
+        /** A listen counts after half the song, or after this long (SEMANTICS §15). */
+        const val LISTEN_MAX_MS = 4 * 60_000L
     }
 }

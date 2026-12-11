@@ -351,3 +351,41 @@ def test_pc_files(case):
     assert candidates.is_pc_audio_file(case["name"]) == case["audio"]
     assert candidates.extension(case["name"]) == case["extension"]
     assert candidates.title_from_file_name(case["name"]) == case["title"]
+
+
+# --- plays (SEMANTICS §15) ---------------------------------------------------------------------
+
+from setmusicplayer.core import plays  # noqa: E402
+
+
+def _plays_devices(devices: dict) -> dict:
+    return {d: {s: plays.PlayStat(v["n"], v["s"], v["at"]) for s, v in songs.items()} for d, songs in devices.items()}
+
+
+@pytest.mark.parametrize("case", load("plays.json")["record"], ids=lambda c: c["name"])
+def test_plays_record(case):
+    stat = None
+    for step in case["steps"]:
+        stat = plays.record(stat, step["at"])
+        assert {"n": stat.count, "s": stat.score, "at": stat.at} == step["expect"]
+
+
+@pytest.mark.parametrize("case", load("plays.json")["weights"], ids=lambda c: c["name"])
+def test_plays_weights(case):
+    devices = _plays_devices(case["devices"])
+    got = plays.weights(devices)
+    assert got.keys() == case["expect"].keys()
+    for song, expected in case["expect"].items():
+        assert got[song] == pytest.approx(expected, rel=1e-12)
+    assert plays.counts(devices) == case["counts"]
+
+
+@pytest.mark.parametrize("case", load("plays.json")["rank"], ids=lambda c: c["name"])
+def test_plays_rank(case):
+    w = plays.weights(_plays_devices(case["devices"]))
+    assert plays.rank(case["order"], lambda p: case["songs"][p], w) == case["expect"]
+
+
+@pytest.mark.parametrize("case", load("plays.json")["file"], ids=lambda c: c["name"])
+def test_plays_file(case):
+    assert plays.encode_file(plays.decode_file(case["input"])) == case["expect"]

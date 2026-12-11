@@ -360,3 +360,56 @@ result is kept for next time. Meanwhile the song that will play next (§7
 Changing the setting applies to the current song at once if it is measured,
 otherwise from the next song.
 
+
+## 15. Listens and playlist order
+
+The Playlists tab lists playlists by how much their songs were listened to,
+recent listens weighing more. Each device keeps, per song, only a counter and
+a decayed score (never a history), and shares them in its own Drive file
+(`plays/<deviceId>.json`, FORMAT §5.4). The library format is unchanged.
+
+**A listen.** A song counts once it has played for $\min(d/2,\ 4\ \text{min})$
+in total, $d$ being its length (4 min if the length is unknown). Only time
+actually playing counts (pauses don't; seeking doesn't add time). It counts at
+most once per pass: a pass ends when another song loads, when *Previous*
+restarts the song, when repeat-one starts it again, or when playback stops.
+The check runs when playback pauses or the pass ends; the listen is stamped
+with the wall clock (Unix ms) at that moment.
+
+**Update.** A song's stat is $(n, s, t)$: listens, score in millionths, time
+of the last listen. With half-life $H = 30$ days $= 2\,592\,000\,000$ ms, a
+listen at time $a$ gives:
+
+- first listen: $(1,\ 10^6,\ a)$;
+- otherwise, with $\Delta = \max(0,\ a - t)$:
+  $\left(n + 1,\ \left\lfloor s \cdot 2^{-\Delta/H} + \tfrac12 \right\rfloor + 10^6,\ \max(a, t)\right)$.
+
+So $s/10^6$ is the sum of $2^{-(t - a_i)/H}$ over every listen $a_i$: each
+listen is worth 1 when it happens and half as much 30 days later.
+(`spec/testcases/plays.json` → `record`.)
+
+**Weight.** To compare songs without depending on "now" (devices' clocks
+differ, and the order must not drift while nothing is played), a stat is
+measured against the fixed epoch $E = 1\,767\,225\,600\,000$ (2026-01-01 UTC):
+
+$$
+w(n, s, t) = \frac{s}{10^6} \cdot 2^{(t - E)/H}
+$$
+
+Comparing $w$ is the same as comparing the decayed scores at any common
+instant, since every score decays by the same factor. A song's weight is the
+sum of $w$ over all devices' stats for it (in device-id order, so every
+device adds the same floating-point numbers in the same order). `counts` is
+the sum of $n$ (shown nowhere yet; kept for later use).
+
+**Playlist order.** A playlist's weight is the sum of its songs' weights,
+over the distinct songs of its evaluation (§4; a broken playlist has none),
+added in `songId` order. The list starts in name order (`playlistOrder`)
+and is then stably sorted by weight, highest first: playlists with equal
+weight (for example never played) stay in name order.
+(`plays.json` → `weights`, `rank`.)
+
+All devices with the same files compute the same order. Doubles are
+IEEE 754; $2^x$ is `Math.pow(2.0, x)` / `math.pow(2.0, x)`. A rounding
+difference in the last bit could only swap two playlists of practically
+equal weight.

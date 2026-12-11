@@ -36,6 +36,11 @@ class ExoOutput(private val player: ExoPlayer) : AudioOutput {
                 // Load the next song after ExoPlayer has told every listener (the media
                 // session too) about this one: changing the player inside its own callback
                 // can leave the session, and so the screens, behind.
+                // Repeat one: ExoPlayer starts the song again by itself.
+                override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+                    if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) handler.post { engine.onTrackLooped() }
+                }
+
                 override fun onPlaybackStateChanged(state: Int) {
                     if (state == Player.STATE_ENDED) handler.post { engine.onTrackEnded() }
                 }

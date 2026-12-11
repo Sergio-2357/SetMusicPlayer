@@ -383,4 +383,43 @@ class PlaybackEngineTest {
         assertEquals("at most +12 dB", 3.981f, Normalization.PEAK.gain(Levels(0.01f, -50.0)), 1e-3f)
         assertEquals(1f, Normalization.PEAK.gain(Levels(0f, null)))
     }
+
+    @Test
+    fun `a song counts as listened after half of it, once per pass`() {
+        val listened = mutableListOf<String>()
+        engine.onListened = { listened += it }
+        val songs = listOf(Track("a", "uri:a", "A", "", durationMs = 60_000), Track("b", "uri:b", "B", "", durationMs = 60_000))
+        assertTrue(engine.play(songs, "a"))
+        engine.onPlayingChanged(true)
+        clock.time = 20_000
+        engine.onPlayingChanged(false) // paused at 20 s: not yet
+        clock.time = 100_000
+        engine.onPlayingChanged(true)
+        clock.time = 110_000
+        engine.onPlayingChanged(false) // 30 s in all
+        assertEquals(listOf("a"), listened)
+        engine.onPlayingChanged(true)
+        clock.time = 140_000
+        engine.onTrackEnded() // same pass: still once
+        assertEquals(listOf("a"), listened)
+        clock.time = 160_000
+        engine.next() // "b" played for 20 s only
+        assertEquals(listOf("a"), listened)
+    }
+
+    @Test
+    fun `a repeat-one loop or a restart starts a new pass`() {
+        val listened = mutableListOf<String>()
+        engine.onListened = { listened += it }
+        engine.setMode(PlayMode.REPEAT_ONE)
+        start("a") // length unknown: 4 minutes count
+        clock.time = PlaybackEngine.LISTEN_MAX_MS
+        engine.onTrackLooped()
+        clock.time += PlaybackEngine.LISTEN_MAX_MS
+        output.positionMs = 10_000
+        engine.previous()
+        clock.time += 1_000
+        engine.release()
+        assertEquals(listOf("a", "a"), listened)
+    }
 }

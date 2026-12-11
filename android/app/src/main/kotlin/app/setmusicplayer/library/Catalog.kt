@@ -1,5 +1,6 @@
 package app.setmusicplayer.library
 
+import app.setmusicplayer.core.Plays
 import app.setmusicplayer.core.Candidates
 import app.setmusicplayer.core.Expr
 import app.setmusicplayer.core.LibraryView
@@ -33,14 +34,18 @@ data class PlaylistItem(
  * Everything the screens list, derived from one library view and one file-index
  * snapshot. Immutable; rebuilt off the main thread whenever either changes.
  */
-class Catalog(val view: LibraryView, files: List<FileEntry>) {
+/**
+ * What the screens show, from the library, the files on this phone and the
+ * songs' play weights (SEMANTICS §15: songId → weight; none = never played).
+ */
+class Catalog(val view: LibraryView, files: List<FileEntry>, songWeights: Map<String, Double> = emptyMap()) {
     /** Marked songs, newest first. */
     val allSongs: List<SongItem>
 
     /** Unmarked candidates, newest first, one per songId. */
     val newSongs: List<SongItem>
 
-    /** Visible playlists in list order. */
+    /** Visible playlists, most listened first (SEMANTICS §15), then by name. */
     val playlists: List<PlaylistItem>
 
     private val songsById: Map<String, SongItem>
@@ -69,7 +74,7 @@ class Catalog(val view: LibraryView, files: List<FileEntry>) {
             SongItem(id, f.title, f.artist, f.durationMs, true, Search.songText(f.title, f.artist, f.name))
         }
         songsById = (allSongs + newSongs).associateBy { it.id }
-        playlists = view.playlistOrder.map { id ->
+        playlists = Plays.rank(view.playlistOrder, { view.evaluate(it).songs }, songWeights).map { id ->
             val info = view.playlists.getValue(id)
             val evaluation = view.evaluate(id)
             PlaylistItem(id, info.name, info.kind, evaluation.songs.size, evaluation.broken, Search.normalize(info.name))
@@ -88,12 +93,12 @@ class Catalog(val view: LibraryView, files: List<FileEntry>) {
 
     /** What to play for a playlist, All songs, or [NEW_LIST] (to try New files before adding them): its songs that have a file on this device (SEMANTICS §7). */
     fun tracks(listId: String): List<Track> = (if (listId == NEW_LIST) newSongs else playlistSongs(listId)).mapNotNull { song ->
-        localFiles[song.id]?.let { Track(song.id, it, song.title, song.artist) }
+        localFiles[song.id]?.let { Track(song.id, it, song.title, song.artist, song.durationMs) }
     }
 
     /** What to play for a combination that is not saved as a playlist. */
     fun tracks(expr: Expr): List<Track> = view.evaluateExpression(expr).songs.mapNotNull(songsById::get).mapNotNull { song ->
-        localFiles[song.id]?.let { Track(song.id, it, song.title, song.artist) }
+        localFiles[song.id]?.let { Track(song.id, it, song.title, song.artist, song.durationMs) }
     }
 
     /** Metadata to mark a candidate with (FORMAT §4). */
