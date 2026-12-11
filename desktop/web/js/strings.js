@@ -135,6 +135,13 @@ export const S = {
   volumeBoostTitle: "Volume up to 200%",
   volumeBoostDetail:
     "Lets the app volume slider on the player screen go up to 200% for quiet songs. Above 100% the sound may distort and use a little more battery.",
+  playlistOrderTitle: "Playlist order",
+  playlistOrderValue: (k) =>
+    k === 1 ? "Divide by the number of songs (average per song)"
+      : k === 2 ? "Divide by the square root of the number of songs"
+        : `Divide by the ${k}th root of the number of songs`,
+  playlistOrderDetail:
+    "Playlists are sorted by their songs' listens. Their total is divided by this root of the playlist's number of songs: 1 favors small playlists, 10 is almost the plain total, so big playlists come first.",
   normalizationTitle: "Volume normalization",
   normalizationDetail:
     "Plays every song at the same volume. Same loudness makes songs sound equally loud; same peak raises each song's loudest moment to the maximum (most songs barely change). Each song is read once, the first time it plays, so it may take a moment to start.",

@@ -334,7 +334,7 @@ desktop/
 | `GET /api/sync`, `POST /api/sync/on`, `/off`, `/now`, `/signin` | sync switch, Google sign-in, status and last error |
 | `POST /api/player/listened` `{songId}` | the page heard a song long enough: one listen (SEMANTICS §15), stamped with the server's clock |
 | `GET /api/downloads`, `POST /api/downloads` `{url}`, `POST /api/downloads/{id}/ok`, `DELETE /api/downloads/{id}` | YouTube downloads (PC only): list, start, keep (OK), delete a wrong one |
-| `GET/PUT /api/settings` | play mode, last timer minutes, music folder, app volume, volume boost, volume slider, normalization |
+| `GET/PUT /api/settings` | play mode, last timer minutes, music folder, app volume, volume boost, volume slider, normalization, playlist order root (`playlistSizeRoot`, 1–10) |
 
 There is one command endpoint instead of one route per action. Adding a
 command to core makes it available to the page with no new route.

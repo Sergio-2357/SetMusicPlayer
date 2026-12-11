@@ -72,6 +72,24 @@ export function mountSettings(root) {
   };
   const stopSound = sound.subscribe(drawVolume);
 
+  // --- playlist order (SEMANTICS §15): the root of the song count that divides a playlist's total
+  const rootValue = h("div", { class: "setting-value" });
+  const rootSlider = h("input", { type: "range", class: "seek", min: "1", max: "10", step: "1", value: "2",
+    "aria-label": S.playlistOrderTitle });
+  const drawRoot = () => {
+    const k = rootSlider.valueAsNumber;
+    rootValue.textContent = S.playlistOrderValue(k);
+    rootSlider.style.setProperty("--fill", `${((k - 1) / 9) * 100}%`);
+  };
+  rootSlider.addEventListener("input", drawRoot);
+  rootSlider.addEventListener("change", () => send("PUT", "/api/settings", { playlistSizeRoot: rootSlider.valueAsNumber }));
+  const playlistOrder = h("div", { class: "playlist-order" },
+    h("div", { class: "setting-title", text: S.playlistOrderTitle }),
+    rootValue,
+    h("div", { class: "setting-detail", text: S.playlistOrderDetail }),
+    rootSlider);
+  drawRoot();
+
   root.append(
     toolbar(S.settings, { back: () => router.back() }),
     h("div", { class: "settings" },
@@ -83,12 +101,17 @@ export function mountSettings(root) {
       status,
       h("p", { class: "explanation", text: S.syncExplanation }),
       h("div", { class: "volume-settings" }, slider.el, boost.el, normalization),
+      playlistOrder,
       h("div", { class: "setting-title", text: S.musicFolder }),
       h("div", { class: "setting-detail", text: S.musicFolderDetail }),
       h("div", { class: "folder-row" }, folderInput, pill(S.save, saveFolder, { kind: "tonal" })),
       folderError));
 
-  get("/api/settings").then((s) => (folderInput.value = s.musicFolder));
+  get("/api/settings").then((s) => {
+    folderInput.value = s.musicFolder;
+    rootSlider.value = String(s.playlistSizeRoot ?? 2);
+    drawRoot();
+  });
 
   const update = () => {
     const s = store.syncStatus;

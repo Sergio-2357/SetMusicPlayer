@@ -161,9 +161,11 @@ def test_merge(case):
     expected = codec.canonical(case["expected"])
 
     # every order
-    perms = list(itertools.permutations(ops)) if len(ops) <= 6 else [
-        _shuffled(ops, seed) for seed in range(200)
-    ]
+    perms = (
+        list(itertools.permutations(ops))
+        if len(ops) <= 6
+        else [_shuffled(ops, seed) for seed in range(200)]
+    )
     for perm in perms:
         state = LibraryState()
         for op in perm:
@@ -386,9 +388,11 @@ def test_plays_weights(case):
 @pytest.mark.parametrize("case", load("plays.json")["rank"], ids=lambda c: c["name"])
 def test_plays_rank(case):
     w = plays.weights(_plays_devices(case["devices"]))
-    assert plays.rank(case["order"], lambda p: case["songs"][p], w) == case["expect"]
+    root = case.get("root", plays.DEFAULT_SIZE_ROOT)
+    assert plays.rank(case["order"], lambda p: case["songs"][p], w, root) == case["expect"]
     for p, expected in case.get("playlistWeights", {}).items():
-        assert plays.playlist_weight(case["songs"][p], w) == pytest.approx(expected, rel=1e-12)
+        got = plays.playlist_weight(case["songs"][p], w, root)
+        assert got == pytest.approx(expected, rel=1e-12)
 
 
 @pytest.mark.parametrize("case", load("plays.json")["file"], ids=lambda c: c["name"])

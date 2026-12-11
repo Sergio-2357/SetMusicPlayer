@@ -404,22 +404,28 @@ the sum of $n$ (shown nowhere yet; kept for later use).
 
 **Playlist order.** A playlist's weight is the sum of its songs' weights,
 over the distinct songs of its evaluation (§4; a broken playlist has none),
-added in `songId` order, divided by the square root of how many songs that
+added in `songId` order, divided by the $k$-th root of how many songs that
 is, so a big playlist doesn't win only by being big:
 
 $$
-W(p) = \frac{\sum_{s \in p} w(s)}{\sqrt{|p|}}, \qquad W(p) = 0 \text{ if } p \text{ has no songs}
+W(p) = \frac{\sum_{s \in p} w(s)}{|p|^{1/k}}, \qquad W(p) = 0 \text{ if } p \text{ has no songs}
 $$
 
-Every song of the playlist counts in $|p|$, played or not.
+Every song of the playlist counts in $|p|$, played or not. $k$ is a setting
+of each device (`playlistSizeRoot`, FORMAT §7): a whole number from 1 to 10,
+default 2 (the square root). $k = 1$ ranks by the average per song; a large
+$k$ comes close to the plain total, where big playlists come first.
 The list starts in name order (`playlistOrder`)
 and is then stably sorted by weight, highest first: playlists with equal
 weight (for example never played) stay in name order.
 (`plays.json` → `weights`, `rank`; a `rank` case may also give
-`playlistWeights`, each playlist's exact $W$.)
+`playlistWeights`, each playlist's exact $W$, and `root`, its $k$ (2 if
+missing).)
 
-All devices with the same files compute the same order. Doubles are
-IEEE 754; $2^x$ is `Math.pow(2.0, x)` / `math.pow(2.0, x)`, and $\sqrt{n}$
-is `Math.sqrt(n.toDouble())` / `math.sqrt(n)` (both correctly rounded). A rounding
+All devices with the same files and the same $k$ compute the same order.
+Doubles are IEEE 754; $2^x$ is `Math.pow(2.0, x)` / `math.pow(2.0, x)`. The
+divisor $|p|^{1/k}$ is $|p|$ itself for $k = 1$, `Math.sqrt(n.toDouble())` /
+`math.sqrt(n)` for $k = 2$ (correctly rounded), and `Math.pow(n.toDouble(),
+1.0 / k)` / `math.pow(n, 1.0 / k)` otherwise. A rounding
 difference in the last bit could only swap two playlists of practically
 equal weight.

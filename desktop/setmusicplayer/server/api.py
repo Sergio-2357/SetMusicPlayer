@@ -17,6 +17,7 @@ from ..core.codec import FormatError, decode_expr, encode_expr, encode_meta
 from ..core.commands import CommandError, decode_command
 from ..core.ids import ALL
 from ..core.model import PlaylistCreate
+from ..core.plays import MAX_SIZE_ROOT, MIN_SIZE_ROOT
 from ..data.levels import Levels
 from ..data.settings import NORMALIZATIONS, max_app_volume
 from ..data.tags import sample_rate
@@ -285,6 +286,7 @@ def router(c: Container) -> APIRouter:
             "volumeBoost": s.volume_boost,
             "volumeSlider": s.volume_slider,
             "normalization": s.normalization,
+            "playlistSizeRoot": s.playlist_size_root,
         }
 
     @api.put("/api/settings")
@@ -315,8 +317,20 @@ def router(c: Container) -> APIRouter:
             ):
                 return _error(400, "malformed", message="volume out of range")
             changes["app_volume"] = volume
+        if "playlistSizeRoot" in body:
+            root = body["playlistSizeRoot"]
+            if (
+                not isinstance(root, int)
+                or isinstance(root, bool)
+                or not MIN_SIZE_ROOT <= root <= MAX_SIZE_ROOT
+            ):
+                return _error(400, "malformed", message="playlistSizeRoot must be 1 to 10")
+            changes["playlist_size_root"] = root
         if changes:
+            before = c.settings.load().playlist_size_root
             c.settings.update(**changes)
+            if c.settings.load().playlist_size_root != before:
+                c.playlist_order_changed()
         folder = body.get("musicFolder")
         if folder is not None:
             problem = await asyncio.to_thread(_check_folder, folder)

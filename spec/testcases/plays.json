@@ -249,6 +249,152 @@
         "pHalf",
         "pEmpty"
       ]
+    },
+    {
+      "name": "root 1: the average per song; equal averages keep the name order",
+      "devices": {
+        "d1": {
+          "sA": {
+            "n": 1,
+            "s": 1000000,
+            "at": 1767225600000
+          },
+          "sB": {
+            "n": 1,
+            "s": 1000000,
+            "at": 1767225600000
+          },
+          "sX": {
+            "n": 2,
+            "s": 1500000,
+            "at": 1767225600000
+          }
+        }
+      },
+      "order": [
+        "pBig",
+        "pDup",
+        "pEmpty",
+        "pHalf",
+        "pMixed",
+        "pOne"
+      ],
+      "songs": {
+        "pBig": [
+          "sA",
+          "sB",
+          "sU1",
+          "sU2"
+        ],
+        "pDup": [
+          "sX",
+          "sX"
+        ],
+        "pEmpty": [],
+        "pHalf": [
+          "sA",
+          "sU1"
+        ],
+        "pMixed": [
+          "sX",
+          "sA",
+          "sU1",
+          "sU2"
+        ],
+        "pOne": [
+          "sX"
+        ]
+      },
+      "playlistWeights": {
+        "pBig": 0.5,
+        "pDup": 1.5,
+        "pEmpty": 0.0,
+        "pHalf": 0.5,
+        "pMixed": 0.625,
+        "pOne": 1.5
+      },
+      "expect": [
+        "pDup",
+        "pOne",
+        "pMixed",
+        "pBig",
+        "pHalf",
+        "pEmpty"
+      ],
+      "root": 1
+    },
+    {
+      "name": "root 10: close to the plain total, big playlists come first",
+      "devices": {
+        "d1": {
+          "sA": {
+            "n": 1,
+            "s": 1000000,
+            "at": 1767225600000
+          },
+          "sB": {
+            "n": 1,
+            "s": 1000000,
+            "at": 1767225600000
+          },
+          "sX": {
+            "n": 2,
+            "s": 1500000,
+            "at": 1767225600000
+          }
+        }
+      },
+      "order": [
+        "pBig",
+        "pDup",
+        "pEmpty",
+        "pHalf",
+        "pMixed",
+        "pOne"
+      ],
+      "songs": {
+        "pBig": [
+          "sA",
+          "sB",
+          "sU1",
+          "sU2"
+        ],
+        "pDup": [
+          "sX",
+          "sX"
+        ],
+        "pEmpty": [],
+        "pHalf": [
+          "sA",
+          "sU1"
+        ],
+        "pMixed": [
+          "sX",
+          "sA",
+          "sU1",
+          "sU2"
+        ],
+        "pOne": [
+          "sX"
+        ]
+      },
+      "playlistWeights": {
+        "pBig": 1.7411011265922482,
+        "pDup": 1.5,
+        "pEmpty": 0.0,
+        "pHalf": 0.9330329915368074,
+        "pMixed": 2.1763764082403103,
+        "pOne": 1.5
+      },
+      "expect": [
+        "pMixed",
+        "pBig",
+        "pDup",
+        "pOne",
+        "pHalf",
+        "pEmpty"
+      ],
+      "root": 10
     }
   ],
   "file": [

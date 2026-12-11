@@ -181,6 +181,8 @@ img.cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit:
 .radio.on .radio-mark { border-color: var(--color-accent); background: radial-gradient(circle, var(--color-accent) 0 5px, transparent 6px); }
 .setting-value { margin-top: 2px; color: var(--color-accent); font-size: var(--text-body-small); }
 .settings .volume-settings { margin-top: var(--space-xl); }
+.settings .playlist-order { margin: var(--space-xl) 0; }
+.playlist-order .seek { margin-top: var(--space-s); }
 .settings .setting + .setting { margin-top: var(--space-m); }
 .setting { display: flex; align-items: center; gap: var(--space-l); padding: var(--space-s) 0; cursor: pointer; }
 .setting-text { flex: 1; }

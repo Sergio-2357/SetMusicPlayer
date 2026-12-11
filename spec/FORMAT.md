@@ -282,7 +282,7 @@ files/index.json       see §7.2
 settings.json          {"format":1, "playMode":"in_order", "lastTimerMinutes":30,
                         "syncEnabled":false, "lastSyncAt":0, "appVolume":100,
                         "volumeBoost":false, "volumeSlider":false,
-                        "normalization":"off", "lastPlayed":{…}}
+                        "normalization":"off", "playlistSizeRoot":2, "lastPlayed":{…}}
 levels.json            {"format":1, "songs":{"<songId>":{"peak":0.98, "loudness":-9.3}}}
 plays.json             {"format":1, "version":7, "uploaded":6, "mine":{…}, "others":[…]}
 ```
@@ -309,6 +309,8 @@ Files dropped on the page and songs downloaded from Drive are written into it
   (default off; while off, `appVolume` is at most 100). `volumeSlider` is the
   *Volume slider* switch (default off: the slider is hidden and counts as 100 %).
   `normalization` is `off`, `loudness` or `peak` (SEMANTICS §14).
+  `playlistSizeRoot` is the playlist order's $k$ (SEMANTICS §15): a whole
+  number from 1 to 10, default 2; a value out of range is brought into it.
 - `levels.json`: each measured song's sample peak (full scale = 1) and integrated
   loudness in LUFS (SEMANTICS §14; `loudness` left out for silence). A cache:
   losing it only means songs are measured again.

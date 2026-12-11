@@ -9,6 +9,7 @@ from typing import Any
 
 from ..core import FORMAT_VERSION
 from ..core.playqueue import IN_ORDER, PLAY_MODES
+from ..core.plays import DEFAULT_SIZE_ROOT, MAX_SIZE_ROOT, MIN_SIZE_ROOT
 from .files import read_json, write_json
 from .paths import default_music_folder
 
@@ -52,6 +53,8 @@ class Settings:
     volume_slider: bool = False
     """*Volume slider*; while off the slider is hidden and counts as 100 %."""
     normalization: str = NORMALIZATION_OFF
+    playlist_size_root: int = DEFAULT_SIZE_ROOT
+    """Playlist order (SEMANTICS §15): a total is divided by the k-th root of its song count."""
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -64,6 +67,7 @@ class Settings:
             "volumeBoost": self.volume_boost,
             "volumeSlider": self.volume_slider,
             "normalization": self.normalization,
+            "playlistSizeRoot": self.playlist_size_root,
         }
 
     @staticmethod
@@ -76,6 +80,9 @@ class Settings:
         if not isinstance(volume, int) or isinstance(volume, bool):
             volume = d.app_volume
         normalization = obj.get("normalization")
+        root = obj.get("playlistSizeRoot")
+        if not isinstance(root, int) or isinstance(root, bool):
+            root = d.playlist_size_root
         return Settings(
             play_mode=mode if mode in PLAY_MODES else d.play_mode,
             last_timer_minutes=minutes
@@ -87,6 +94,7 @@ class Settings:
             volume_boost=boost,
             volume_slider=obj.get("volumeSlider") is True,
             normalization=normalization if normalization in NORMALIZATIONS else d.normalization,
+            playlist_size_root=min(max(root, MIN_SIZE_ROOT), MAX_SIZE_ROOT),
         )
 
 

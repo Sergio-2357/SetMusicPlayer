@@ -47,8 +47,11 @@ class Catalog:
         view: LibraryView,
         files: list[FileEntry],
         song_weights: Mapping[str, float] | None = None,
+        size_root: int = plays.DEFAULT_SIZE_ROOT,
     ) -> None:
-        """`song_weights`: songId → listen weight (SEMANTICS §15; none = never played)."""
+        """`song_weights`: songId → listen weight (SEMANTICS §15; none = never played);
+        `size_root`: the playlist order's setting (a total is divided by the k-th root
+        of the playlist's number of songs)."""
         self.view = view
         local: dict[str, str] = {}
         mtimes: dict[str, int] = {}
@@ -99,7 +102,7 @@ class Catalog:
         # Most listened first, then by name (SEMANTICS §15).
         self.playlists: list[PlaylistItem] = []
         order = plays.rank(
-            view.playlist_order, lambda p: view.evaluate(p).songs, song_weights or {}
+            view.playlist_order, lambda p: view.evaluate(p).songs, song_weights or {}, size_root
         )
         for pl_id in order:
             info = view.playlists[pl_id]

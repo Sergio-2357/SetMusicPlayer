@@ -3,7 +3,7 @@
 Where the Android code and `spec/` disagree, the PC does what the Android code
 does; open items go here until they are settled.
 
-Open: none. Settled:
+Open: §6 below. Settled:
 
 1. Downloaded file names: FORMAT §7 now describes the code
    (`<artist> - <title>.<ext>`). No code change.
@@ -17,6 +17,31 @@ Open: none. Settled:
 5. A playlist's listen weight is divided by √(number of songs) (SEMANTICS §15):
    done on Android in 0.12.1 (`core/Plays.kt`, `SpecTest` checks
    `playlistWeights`).
+
+## 6. Playlist order setting: the k-th root instead of the square root (asked by the owner)
+
+SEMANTICS §15 changed again: a playlist's total is divided by $|p|^{1/k}$,
+where $k$ is a new **setting**, `playlistSizeRoot` in `settings.json`
+(FORMAT §7): a whole number from 1 to 10, default 2, so nothing changes until
+someone moves it. The PC has it (`core/plays.py`: `size_divisor`,
+`playlist_weight(..., root)`, `rank(..., root)`; Settings page: *Playlist
+order* slider under the volume settings).
+
+- `core/Plays.kt`: `rank` and the playlist weight take `root`; the divisor is
+  `n.toDouble()` for 1, `Math.sqrt(n.toDouble())` for 2 (as now), otherwise
+  `Math.pow(n.toDouble(), 1.0 / root)`.
+- `SettingsFile`: read `playlistSizeRoot` (not an int → 2; clamp to 1–10) and
+  write it; `Catalog` ranks with it and is rebuilt when it changes.
+- Settings screen (UI.md §3): **Playlist order** slider, 1–10, steps of 1,
+  under *Volume normalization*. Value line in the accent color: *Divide by the
+  number of songs (average per song)* / *Divide by the square root of the
+  number of songs* / *Divide by the kth root of the number of songs*; detail
+  line: *Playlists are sorted by their songs' listens. Their total is divided
+  by this root of the playlist's number of songs: 1 favors small playlists, 10
+  is almost the plain total, so big playlists come first.*
+- `SpecTest.kt`: `rank` cases may carry `root` (2 if missing); two new cases
+  (`root` 1 and 10).
+- The setting is per device (not synced), like the volume settings.
 
 ## PC-only differences (by design, nothing for Android to do)
 

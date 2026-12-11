@@ -126,13 +126,20 @@ class Container:
         """Rebuilt only when the library or the file index changed."""
         if self._catalog is None:
             self._catalog = Catalog(
-                self.store.view, self.index.entries, self.plays.weights(self.store.device_id)
+                self.store.view,
+                self.index.entries,
+                self.plays.weights(self.store.device_id),
+                self.settings.load().playlist_size_root,
             )
         return self._catalog
 
     def _library_changed(self) -> None:
         self._catalog = None
         self.events.publish(LIBRARY)
+
+    def playlist_order_changed(self) -> None:
+        """The playlist order's setting changed: the page lists them again."""
+        self._library_changed()
 
     def set_music_folder(self, folder: str) -> None:
         """Switches to another music folder and rescans it."""
