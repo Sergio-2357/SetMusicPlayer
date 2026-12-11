@@ -251,7 +251,7 @@ on the same single thread, so there are no locks or races.
 ```
 desktop/
   start_setmusicplayer.pyw     launcher (Startup folder shortcut, or `python start_setmusicplayer.pyw --open`)
-  requirements.txt             fastapi, uvicorn, httpx, google-auth, google-auth-oauthlib, mutagen, python-multipart
+  requirements.txt             fastapi, uvicorn, httpx, google-auth, google-auth-oauthlib, mutagen, python-multipart, pillow
   setmusicplayer/
     core/                      same modules as §2
     launcher.py                single-instance check, logging, uvicorn on 127.0.0.1, --open
@@ -259,8 +259,9 @@ desktop/
       paths.py                 %APPDATA%\SetMusicPlayer and the default music folder
       files.py                 atomic JSON writes, OutboxFile
       device.py                device.json (id, name = host name)
-      settings.py              settings.json (play mode, timer, sync switch) and config.json (port, musicFolder)
-      tags.py                  mutagen → title/artist/duration
+      settings.py              settings.json (play mode, timer, sync switch, volume settings) and config.json (port, musicFolder)
+      levels.py                levels.json: each song's measured peak and loudness (SEMANTICS §14)
+      tags.py                  mutagen → title/artist/duration, sample rate
       drive.py                 DriveRest (httpx), port of DriveRest.kt
       auth.py                  OAuth loopback flow (Desktop client), token.json
     library/
@@ -270,6 +271,7 @@ desktop/
       watcher.py               FolderWatcher: rescans the music folder every 30 s; its lock guards the folder
       importer.py              dropped uploads → (already present? just mark) else copy into the music folder → mark
       catalog.py               view + file index → what the page shows (songs, New, playlists, playable files)
+      covers.py                embedded covers → 600 px JPEGs in covers/ (empty file = none), port of Covers.kt
     sync/
       drive.py                 the Drive interface the engine needs (port of Drive.kt)
       state.py                 sync.json
@@ -285,6 +287,7 @@ desktop/
   web/
     index.html  style.css  generated/ (tokens.css, icons.js from design/)
     js/ main.js  api.js  store.js  router.js  player.js  media.js  timer.js  search.js  files.js  strings.js  ui.js
+        covers.js  sound.js  volume.js  normalizer.js  levels.js  levelsWorker.js
     js/views/ common.js  playlists.js  playlist.js  dynamicEditor.js  allSongs.js  new.js  nowPlaying.js  settings.js
 ```
 
@@ -310,15 +313,17 @@ desktop/
 | Method & path | Purpose |
 |---|---|
 | `GET /api/ping` | liveness and instance check |
-| `GET /api/library` | effective library: songs, All songs, New, playlists (evaluated song ids, broken flag, formula, `usedBy`, `dependents`), scan progress, music folder |
+| `GET /api/library` | effective library: songs (with `cover`, the file's version), All songs, New, playlists (evaluated song ids, broken flag, formula, `usedBy`, `dependents`), scan progress, music folder |
 | `GET /api/events` | SSE stream: `library`, `sync` events → the page refetches |
 | `POST /api/commands` | `{"type": "addSongs", ...}`, one endpoint mapping 1:1 to core commands; errors are core's `CommandError` (409) |
 | `POST /api/upload` | multipart `files` (drag & drop, "Add songs") → import and mark |
-| `GET /api/queue`, `POST /api/queue` `{list, start}` | current queue; start playing a list (core `PlayQueue`) |
+| `GET /api/queue`, `POST /api/queue` `{list, start}` or `{expr, start}` | current queue (with the `upcoming` song); play a list, or a combination that isn't saved (core `PlayQueue`) |
 | `POST /api/queue/next`, `/previous`, `/ended`, `PUT /api/queue/mode` | queue steps and play mode |
 | `GET /audio/{songId}` | audio stream (Range support) |
+| `GET /cover/{songId}?v=` | the embedded cover as a JPEG (cached for good: `v` changes with the file), or 404 |
+| `GET /api/levels`, `PUT /api/levels/{songId}`, `GET /api/levels/{songId}/source` | measured levels (the page measures); the file's sample rate to decode at |
 | `GET /api/sync`, `POST /api/sync/on`, `/off`, `/now`, `/signin` | sync switch, Google sign-in, status and last error |
-| `GET/PUT /api/settings` | play mode, last timer minutes, music folder |
+| `GET/PUT /api/settings` | play mode, last timer minutes, music folder, app volume, volume boost, volume slider, normalization |
 
 There is one command endpoint instead of one route per action. Adding a
 command to core makes it available to the page with no new route.
@@ -330,6 +335,18 @@ command to core makes it available to the page with no new route.
 - `player.js` drives a single `<audio>` element. The server decides the queue
   (core `PlayQueue`); the page asks for the next or previous song. "Previous"
   more than 5 s into a song restarts it.
+- `covers.js` shows a song's cover over its tile's icon (rows, mini player, Now
+  playing); without one the icon stays.
+- `sound.js` sets the output volume, normalization × app volume × timer fade
+  (SEMANTICS §13). `audio.volume` stops at 1, so after the first click or key
+  press the `<audio>` element plays through a Web Audio `GainNode`; it is
+  connected only once the `AudioContext` runs, so music never goes silent. The
+  gain formulas are in `volume.js` (pure).
+- `normalizer.js` (SEMANTICS §14): a song is fetched, decoded with an
+  `OfflineAudioContext` at the file's own sample rate (no resampling) and
+  measured in a worker (`levels.js`, a port of `LevelMeter.kt`), one song at a
+  time; the result goes to `levels.json`. Playback waits for a measurement at
+  most 3 s; the queue's `upcoming` song is measured ahead.
 - `media.js` mirrors the player into the Media Session API: keyboard media
   keys and the Windows media overlay show the current song and play, pause,
   skip and seek through the same `player.js` functions as the page's buttons.
